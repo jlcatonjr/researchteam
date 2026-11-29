@@ -19,6 +19,7 @@
 | `conflict-auditor` | ✓ | ✓ | ✓ | ✓ |
 | `conflict-resolution` | ✓ | ✓ | ✓ | ✓ |
 | `content-enricher` | ✓ | ✓ | ✓ | ✓ |
+| `devops-bloat` | ✓ | ✓ | ✓ | ✓ |
 | `format-converter` | ✓ | ✓ | ✓ | ✓ |
 | `git-operations` | ✓ | ✓ | ✓ | ✓ |
 | `interpretation-advisor` | ✓ | ✓ | — | ✓ |
@@ -27,6 +28,8 @@
 | `navigator` | ✓ | ✓ | ✓ | ✓ |
 | `orchestrator` | ✓ | ✓ | ✓ | ✓ |
 | `output-compiler` | ✓ | ✓ | ✓ | ✓ |
+| `pr-manager` | ✓ | ✓ | ✓ | ✓ |
+| `pr-notifier` | ✓ | ✓ | ✓ | ✓ |
 | `primary-producer` | ✓ | ✓ | ✓ | ✓ |
 | `quality-auditor` | ✓ | ✓ | ✓ | ✓ |
 | `reference-manager` | ✓ | ✓ | ✓ | ✓ |
@@ -43,7 +46,7 @@
 | `work-summarizer` | ✓ | ✓ | ✓ | ✓ |
 | `workstream-expert` | ✓ | — | — | — |
 
-## Gaps (4 of 34 agents)
+## Gaps (4 of 37 agents)
 
 ### `bridge-orchestrator` — missing on claude, copilot, codex
 
@@ -67,7 +70,7 @@
 
 ## Project-Specific Notes that differ by surface
 
-Rules in an agent's notes reach only the surfaces that carry them: `conclusion-expert`, `conflict-resolution`, `interpretation-advisor`, `literature-review-expert`, `main-analysis-expert`, `navigator`, `orchestrator`, `quality-auditor`, `reference-manager`, `repo-liaison`, `security`, `tool-doc-researcher`, `tool-pandoc`, `topic-scoping-expert`.
+Rules in an agent's notes reach only the surfaces that carry them: `conclusion-expert`, `conflict-resolution`, `devops-bloat`, `interpretation-advisor`, `literature-review-expert`, `main-analysis-expert`, `navigator`, `orchestrator`, `pr-manager`, `pr-notifier`, `quality-auditor`, `reference-manager`, `repo-liaison`, `security`, `tool-doc-researcher`, `tool-pandoc`, `topic-scoping-expert`.
 
 ## Skills by surface
 

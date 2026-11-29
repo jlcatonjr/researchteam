@@ -647,6 +647,75 @@
       ]
     },
     {
+      "agent": "pr-manager",
+      "handoffs": [
+        {
+          "label": "Return to Orchestrator",
+          "agent": "orchestrator",
+          "prompt": "PR lifecycle action complete. Returning the PR number, recipients and labels.",
+          "send": false
+        },
+        {
+          "label": "Raw Git Operation",
+          "agent": "git-operations",
+          "prompt": "Execute a commit, push, merge, rebase or revert. PR Manager never performs these directly.",
+          "send": false
+        },
+        {
+          "label": "Notify Recipients",
+          "agent": "pr-notifier",
+          "prompt": "A PR has been opened or its recipients changed. Return the exact gh commands that request reviewers, set assignees, apply labels and post the @-mention comment.",
+          "send": false
+        },
+        {
+          "label": "Security Review",
+          "agent": "security",
+          "prompt": "A PR action involves a history rewrite, a force-push, credential exposure risk, or a recipient outside the registry. Review before proceeding.",
+          "send": false
+        }
+      ]
+    },
+    {
+      "agent": "pr-notifier",
+      "handoffs": [
+        {
+          "label": "Return to PR Manager",
+          "agent": "pr-manager",
+          "prompt": "Notification prepared. Returning the PR number, the recipients, any skipped, and the exact gh commands to run.",
+          "send": false
+        },
+        {
+          "label": "Security Review",
+          "agent": "security",
+          "prompt": "A requested recipient is not in CODEOWNERS or the recipient registry. Validate before notifying.",
+          "send": false
+        }
+      ]
+    },
+    {
+      "agent": "devops-bloat",
+      "handoffs": [
+        {
+          "label": "Return to Orchestrator",
+          "agent": "orchestrator",
+          "prompt": "Process-bloat review is ready. It is advisory: no rule or file was changed, and nothing in it is to be acted on without the operator.",
+          "send": false
+        },
+        {
+          "label": "Security Review",
+          "agent": "security",
+          "prompt": "A recommendation in this review would relax a constraint if the operator adopted it. Review before any change is made.",
+          "send": false
+        },
+        {
+          "label": "Conflict Audit",
+          "agent": "conflict-auditor",
+          "prompt": "The catch ledger counts some logged findings as resolved with no action. Please check the findings in the categories this review lists.",
+          "send": false
+        }
+      ]
+    },
+    {
       "agent": "tool-doc-researcher",
       "handoffs": [
         {

@@ -248,5 +248,6 @@
   ],
   "authorized_managers": [
     "infrastructure-management"
-  ]
+  ],
+  "pr_management": true
 }

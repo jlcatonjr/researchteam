@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-11-28T20:07:55.834799+00:00",
+  "generated_at": "2026-11-29T04:32:52.995389+00:00",
   "source_framework": "copilot-vscode",
   "target_framework": "claude",
   "source_dir": ".github/agents",
@@ -46,6 +46,10 @@
       "sha256": "6574a79bc3912546249ede8b622c2041f1f12e7e9caebf234b868f5bf784cd05"
     },
     {
+      "path": "agents/devops-bloat.agent.md",
+      "sha256": "0f0d9a6b9255584b040678b4ff0d878286074ec45abbbbb7a3ebf484a68fb4df"
+    },
+    {
       "path": "agents/format-converter.agent.md",
       "sha256": "d207c65fe468dcbc4c181814291721b820889c31226ebd744f25fbe5d7636415"
     },
@@ -78,6 +82,14 @@
       "sha256": "2fa4f0796f13dbfd1bfd7470f28c3e47490cf87f026b11ce34c4bbaacde3733d"
     },
     {
+      "path": "agents/pr-manager.agent.md",
+      "sha256": "27d1da7d508ab7cecc57295348d0ed43f0d5669312ef0a1c3754f24e12c4cca8"
+    },
+    {
+      "path": "agents/pr-notifier.agent.md",
+      "sha256": "4c3a0fb6895aa703522adc7343a3f85f3b17cf708215e83e662eaaa19d609880"
+    },
+    {
       "path": "agents/primary-producer.agent.md",
       "sha256": "f4f8b5c95244f5ec47b13f9395c849b08394493582453c2a767ee94e030654f8"
     },
@@ -103,7 +115,7 @@
     },
     {
       "path": "agents/security.agent.md",
-      "sha256": "5240c8023cd924962e48a29ec31e47140291c0ab602ecb1716d867a0eed66113"
+      "sha256": "3e82b846f4860a0dde1dc1b1c88bdbdd5ba387f4a221d3f31f63fff91d44c77e"
     },
     {
       "path": "agents/team-builder.agent.md",
@@ -135,9 +147,9 @@
     },
     {
       "path": "copilot-instructions.md",
-      "sha256": "1d28c017b6f92a2c9717a968d22344ab6b898e3760b908fb20f42f923244bcf8"
+      "sha256": "99fc67d410151cfef48a9f1882c29335fe6fda96959e2f4abe5785cf4eb75468"
     }
   ],
-  "inventory_count": 32,
+  "inventory_count": 35,
   "bridge_version": "1"
 }
