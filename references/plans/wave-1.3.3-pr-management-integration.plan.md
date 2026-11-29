@@ -108,6 +108,14 @@ recommendation is that it does not.
 
 ## Part B: the integration branch model (plan only)
 
+### The operator's ruling (picker, 2026-11-29): "Wait for 1.4.0"
+
+researchteam does not adopt the integration branch model in the 1.3.3 wave. No `dev` branch is created, the
+brief gets no `git_workflow` keys, and no workflow, policy or rule text changes for it now. The repository stays
+on the trunk model, with every merge on the operator's live answer. The managing repository's session is told.
+What follows in this part is kept as the list of what must change at 1.4.0; decisions W3 to W7 are asked then,
+in that wave's own plan. Steps B1 to B4 are deferred.
+
 ### What it is
 
 Brief keys `git_workflow.branch_model: "integration"` and `integration_branch: "dev"`. Work branches then merge
