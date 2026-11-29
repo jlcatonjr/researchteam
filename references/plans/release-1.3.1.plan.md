@@ -240,6 +240,33 @@ checked again at the backport head in step 14, and `@security` reads it with the
   regeneration moves.
 - Rehearsed and then done: both picks apply to `release/1.3`, and only `CHANGELOG.md` conflicts.
 
+## Steps 13 to 16: the backport and the filled script (2026-11-28)
+
+- **The backport** is pull request #287 into `release/1.3`, head `9250432733856cdd483aa814049141af64237e40`: the
+  pick `e3f14f3` of `199cc61`, the regeneration `5cf39ea` (38 generated files; corresponds to `main` commit
+  `5388570`) and the pick `9250432` of `24761a8`. Both picks equal their `main` commits by patch-id and line for
+  line (outside `CHANGELOG.md` for the second). The trust state equals `v1.3.0`; no workflow differs. On the
+  line with agentteams 1.3.3: 1117 passed, 2 skipped; `--verify-toolchain-pin` exit 0; the term-index core equals
+  the signed tag. It is not merged with the button.
+- **Step 14, `@security`: PASS at that head,** after the second regeneration of `e3f14f3` under R6. It names
+  `toolchain.lock`, the `pyproject.toml` pins, `.github/agentteams-autosync-ref`,
+  `scripts/term-index-core/PINNED.json`, the four agent surfaces, `AGENTS.md` and `CLAUDE.md`, and it clears
+  `5cf39ea` to be named as the regeneration commit. `CLAUDE.md` differs from `v1.3.0` in the install line only.
+  The PASS approves neither the line's move nor the tag.
+- **Step 6, the root-owned install.** No new install is needed. The cut runs its checks with the root-owned
+  agentteams 1.3.2 install, built from the signed tag `v1.3.2` (tag object `beabb1fd`, peeled `142f9e0c`) by the
+  managing repository's procedure. agentteams 1.3.2 to 1.3.3 changes 25 files and none of the code that verifies
+  a pin, checks a clearance or verifies the group file (`cli/toolchain_group.py`, `cli/security_gate.py` and the
+  decision-log modules are unchanged). The script refuses an install whose version is not the one it names. The
+  install named in script 30 reports 1.2.1 and was refused by that check in the first rehearsal.
+- **Step 15, the dry run.** A scratch derived repository scaffolded from the backport branch: `researchteam init`,
+  `researchteam update --dry-run` and `researchteam doctor` exit 0, and its lock pins agentteams `v1.3.3`.
+  `init` refuses a bare commit that is on neither `main` nor a release branch, so the branch name was used.
+- **Step 16, the filled script.** The runnable copy differs from the tracked copy in seven lines: the pull
+  request number, the four commits, the install's version and the install's location. A scratch copy that stops
+  before the first question passed every check at the head. `@security`: CONDITIONAL PASS, the conditions being
+  these records and a hand-over command that checks the hash of the script and of its settings file.
+
 ## The handoff report
 
 `post-1.3.0-high-items.handoff.md` listed the next cut script (H3 step 16) for the next agent session; this plan
