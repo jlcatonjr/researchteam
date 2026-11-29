@@ -267,6 +267,23 @@ checked again at the backport head in step 14, and `@security` reads it with the
   before the first question passed every check at the head. `@security`: CONDITIONAL PASS, the conditions being
   these records and a hand-over command that checks the hash of the script and of its settings file.
 
+## Steps 17 to 19: the cut (2026-11-28)
+
+- **The cut.** The operator answered "Move release/1.3 to 9250432" and ran script 35 from a plain terminal. Every
+  check passed. `release/1.3` moved forward to `9250432733856cdd483aa814049141af64237e40`, and `v1.3.1` was
+  signed there and pushed: tag object `1e7e297b798f107d455ba145c8c59b802f4b9d11`. The GitHub release was
+  created. GitHub then showed pull request #287 as merged and deleted its head branch.
+- **Verified as a consumer does it,** from a fresh clone with repository configuration neutralised: an annotated
+  tag, a good signature by the release key, the remote object equal, the lock pinned to agentteams `v1.3.3`.
+- **Merged forward.** Pull request #290, resolved to `main`'s side throughout; its tree equals `main`'s tree before
+  the merge. Merged as `9a469fc` after the operator's answer "Merge #290 at ec2e108". The tagged commit is an
+  ancestor of `main`, `main`'s key stores hold one decision key as before, and `main` builds `1.3.2.devN`.
+- **One precision** on "no package code differs from 1.3.0": one Python file differs, the test
+  `tests/test_term_core_pin.py`, which names the pin. Package code and workflows are unchanged.
+- **Told:** the managing repository's session has the tag object and commit and reports its own verification.
+- **Left:** the operator resumes the autosync. The run log of the cut exists only in the ignored working folder,
+  like the two earlier ones (see the handoff report).
+
 ## The handoff report
 
 `post-1.3.0-high-items.handoff.md` listed the next cut script (H3 step 16) for the next agent session; this plan
