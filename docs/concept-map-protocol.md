@@ -6,6 +6,18 @@ in `templates/concept-map/CONTRACT.md`; the exporter is `scripts/build_concept_m
 `templates/concept-map/concept-map.js`. This protocol is the procedure around them: who drafts, who audits, what
 is checked, and what is written down.
 
+**Where these files are.** `researchteam update` syncs this protocol into a derived repository. It does not sync
+`templates/concept-map/` or `scripts/build_concept_map.py`, so a derived repository does not have them until it
+copies them. They are in the researchteam repository (`https://github.com/jlcatonjr/researchteam`), from release
+`v1.3.1` onward. To use the protocol in a derived repository:
+
+1. Check out researchteam at a signed release tag and record that tag's commit.
+2. In that checkout, run `shasum -a 256 -c templates/concept-map/FILES.sha256` from the repository root.
+3. Copy the four files the list names into the same paths in the derived repository. Read
+   `templates/concept-map/README.md` in the checkout for the rest of the setup.
+
+Until that is done, the paths this protocol names do not exist in the derived repository, and that is expected.
+
 It generalises the process first used for a reception map in a derived project. There, an independent audit of the
 first draft returned findings that changed the map. The checklist in section 5 is drawn from those findings.
 
