@@ -26,7 +26,7 @@ SHA="${1:?usage: $0 <40-hex reviewed backport head>}"
 # Filled in the runnable copy once the backport exists and @security has reviewed it (plan steps 13 to 16).
 BP_PR="<backport pull request number>"
 PICK_PIN="<main commit of the pin files>"            # 40 hex; on origin/main
-REGEN="<regeneration commit on the line>"            # 40 hex; reproduced by @security
+REGEN="<regeneration commit on the line>"            # 40 hex; regenerated a second time by the session; comparison reviewed by @security
 REGEN_MAIN="<main commit of the regeneration>"       # 40 hex; on origin/main; named in the line commit's message
 PICK_REL="<main commit of the release files>"        # 40 hex; on origin/main
 SIGNER_VERSION="<agentteams version of the root-owned install>"   # X.Y.Z; the script refuses another
@@ -119,7 +119,7 @@ done
 [ -n "$(patch_id "$PICK_PIN")" ] && [ "$(patch_id "$C_PIN")" = "$(patch_id "$PICK_PIN")" ] || die "${C_PIN:0:12} is not the same patch as the main commit ${PICK_PIN:0:12}"
 [ -n "$(exact "$PICK_PIN")" ] && [ "$(exact "$C_PIN")" = "$(exact "$PICK_PIN")" ] || die "${C_PIN:0:12} is not line for line the patch of the main commit ${PICK_PIN:0:12}"
 ngit log -1 --format=%B "$C_PIN" | grep -xF "(cherry picked from commit $PICK_PIN)" >/dev/null || die "${C_PIN:0:12} does not record its source $PICK_PIN"
-# 2. The regeneration commit: the one @security reproduced, generated output only, and its message names the
+# 2. The regeneration commit: the one whose second regeneration @security reviewed, generated output only, and its message names the
 # main commit it corresponds to (release policy).
 [ "$C_REGEN" = "$REGEN" ] || die "the second commit is ${C_REGEN:0:12}, not the reviewed regeneration ${REGEN:0:12}"
 ngit log -1 --format=%B "$C_REGEN" | grep -F "$REGEN_MAIN" >/dev/null || die "the regeneration commit's message does not name the main commit $REGEN_MAIN"
