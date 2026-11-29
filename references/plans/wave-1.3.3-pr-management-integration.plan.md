@@ -84,6 +84,28 @@ against it, and a difference is explained before review.
 Whether part A's pull request also carries the `git_workflow` keys is decision W1 below. This plan's
 recommendation is that it does not.
 
+### Part A as done (2026-11-28 and 2026-11-29)
+
+- **Operator answers (picker).** W1: "Only pr_management". The autosync: "Keep it paused until part A merges".
+  After `@security`'s review, on 2026-11-29: the duty map, "Split: pr-manager opens, git-operations acts"; the
+  `devops-bloat` note, "I rule it: keep the label".
+- **Pull request #293,** three commits: the brief's one line (`588768d`); the render and the `devops-bloat` note
+  (`ae2eef1`); the duty map in PS-2 and the note that confines `pr-manager` (`9631993`). Merged as `8bb6d77`
+  after the operator's answer "Merge #293 at 9631993". CI on `main` green.
+- **What `@security` found** in the 16 new files: nothing that weakens a rule, and three things to change. The
+  generated sentence gives pull requests to two agents, so PS-2 now says who does what. `pr-manager`'s shell is
+  limited only by its text, which did not forbid closing or reopening a pull request or other `gh` writes and
+  offered a push to the default branch; a note in its file on each surface confines it to six `gh pr` commands.
+  The `devops-bloat` note called itself an operator ruling before the operator had given one in those words; the
+  operator then gave it.
+- **Not reconciled.** Under `write_policy: orchestrator-only` the render leaves the orchestrator's front matter as
+  it is on the Claude, Copilot and Codex surfaces; only the Goose orchestrator gained the three sub-recipes.
+  Wiring the new agents into the other orchestrators is its own change with its own review.
+- **For upstream, as information:** the generated "Who does what" sentence names two owners for pull requests;
+  three orchestrators still route pull-request work only to `@git-operations`.
+- **Left:** the operator resumes the autosync. A stale autosync branch exists on the remote with no open pull
+  request; the workflow rewrites it on its next run.
+
 ## Part B: the integration branch model (plan only)
 
 ### What it is
