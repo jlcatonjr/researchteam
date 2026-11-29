@@ -1,11 +1,11 @@
 {
   "artifact_type": "delivery-receipt",
   "receipt_schema_version": "1.0",
-  "delivered_at": "2026-11-24T18:59:38Z",
+  "delivered_at": "2026-11-29T00:26:17Z",
   "project_name": "ResearchTeam",
   "framework": "codex",
-  "manifest_fingerprint": "3623de59f815e40b",
+  "manifest_fingerprint": "9786dd7ac17cc7a1",
   "fingerprint_algo_version": 1,
   "output_dir": ".codex/agents",
-  "agentteams_version": "1.3.0"
+  "agentteams_version": "1.3.3"
 }
