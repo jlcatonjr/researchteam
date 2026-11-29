@@ -70,7 +70,8 @@ requests, wires reviewers and labels; "never merges").
 One governance pull request on a `governance/` branch, from a clean worktree, in two commits: the one-line brief
 edit, then the render. The brief is edited as text, so that no other line of it moves. The pull request touches
 the four agent surfaces, `AGENTS.md`, `.github/copilot-instructions.md` and a generated section of
-`.claude/CLAUDE.md`, so it needs a `@security` PASS naming those paths, `@conflict-auditor` after it, green checks and the operator's live answer (PS-2).
+`.claude/CLAUDE.md`, so it needs a `@security` PASS naming those paths, `@conflict-auditor` after it, green checks
+and the operator's live answer (PS-2).
 
 A second render in a clean worktree is compared with the first (volatile values only may differ). That shows
 the render is reproducible; it is **not** the review. Nothing this render adds has been reviewed before, and
