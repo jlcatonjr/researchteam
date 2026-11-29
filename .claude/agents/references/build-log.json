@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.3.0",
+  "agentteams_version": "1.3.3",
   "agentteams_source": {
     "kind": "vcs-pin",
-    "commit": "536306d2502e3db338846677f2d37489531ac8e7",
+    "commit": "894d688ab830a1164160f035691d8927105d739f",
     "branch": null,
     "dirty": false,
     "on_remote": null
   },
-  "generated_at": "2026-11-24T18:58:14.247446+00:00",
+  "generated_at": "2026-11-28T20:05:25.126066+00:00",
   "project_name": "ResearchTeam",
   "framework": "claude",
   "project_type": "research",
@@ -560,25 +560,22 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "ea6bd2c21228ae2c",
+  "manifest_fingerprint": "bc802f1d4717fa09",
   "fingerprint_algo_version": 1,
   "file_hashes": {
-    "references/security-vulnerability-watch.reference.md": "1db29e9ca2fb19eb",
-    "references/security-vulnerability-watch.json": "e96abbec469bbc45",
-    "references/security-infrastructure-layers.reference.md": "37535c61bbdd9aeb",
-    "references/framework-watch.reference.md": "00d387f1c541ac5c",
-    "../CLAUDE.md": "923c550bcb34dcd8",
-    "references/runtime-handoffs.json": "9a765041d28a0a34",
-    "security.md": "254b5d06f1522dd9",
-    "../hooks/work-summary-stop.py": "c82d72eb635013b3",
-    "../settings.worksummary.example.json": "2686d9dc1d3fe45f",
+    "references/security-vulnerability-watch.reference.md": "a7976a5d0730e4a5",
+    "references/security-vulnerability-watch.json": "d144989dd26488e8",
+    "references/framework-watch.reference.md": "8d4c46afc3e0375a",
+    "security.md": "0daaa65f2afe1051",
     "references/code-hygiene-rules.reference.md": "e3b2626d4ecd06f5",
     "references/unix-philosophy-mapping.reference.md": "1c17df4a08712e1a",
     "references/adjacent-repos.md": "9b88cb119c4a99e6",
     "references/github-workflows-merge.reference.md": "0f4f56c13205baf5",
     "references/retrospective-remediation.reference.md": "a2d6dd32503117dd",
     "references/skill-generation.reference.md": "7fde17640c5bc1eb",
+    "../CLAUDE.md": "c4105579f640fd10",
     "SETUP-REQUIRED.md": "ec5cc6c80bcbe2ea",
+    "references/runtime-handoffs.json": "9a765041d28a0a34",
     "orchestrator.md": "be993b3122b072ca",
     "navigator.md": "723c418bb092c99f",
     "code-hygiene.md": "767f6d8084896d21",
@@ -774,18 +771,24 @@
   "front_matter_baseline_version": 2,
   "fence_baseline": {
     "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "d31d2c88108f151afd21b2ddbf8131bcad1c81cfa615b06c86101a86dccba06f",
+      "threat_data": "d8e33d359fbfe155dad78e967804f83230b54a91a41a73faca23442e1986e123",
       "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
     },
-    "references/security-infrastructure-layers.reference.md": {
-      "infra_security_model": "bb30e4cb582cba66c8c99005bb81df079890d86a877f22e87dedc2aceba19a32",
-      "infra_security_layers": "4c248440b2927abd1c7b79026ad6940ff9ec22039e5a51206bf603e3262703fb",
-      "infra_security_tool_catalog": "1296e81c813b20ccba729d7b86c68117c80d652f2c485734df2e350b59e33a8e",
-      "operational_integration": "1869f338d8985f347bfbfb5eb4574d801a4f48c1b45e5c9f7e67cd906cb6f865"
-    },
     "references/framework-watch.reference.md": {
-      "framework_data": "098df62ceb07621e081f59119a7b96e4d521ee28acbfabaa8e26021f82e471fe",
+      "framework_data": "df661f6816f6343b859275e86de176b6f5af1c7bc3462530bf8440be6c1b610d",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
+    },
+    "security.md": {
+      "security_authority": "f5c4fee8bdc57380e24f5c9abefc68aee4e17d0caaa59555f050f87df3f0db4b",
+      "invariant_core": "ff22ac3ecdf1e94935ebec4ef2960946be13a0362b416ada020c97065d6e8f87",
+      "security_rules_invariant": "bd246f0fcd409493797fc2e2a549a1a51bbcb6c7762105412b43b922e097c86e",
+      "threat_intelligence": "70ce17301a6eaa3ef4e095f8ab1342367a66ffbe5c2fc2c79ad9d0178ebd1c7a",
+      "security_verdict_contract": "b716341cc2321f62c266f85cae69c7b639cf678396cec2d7ce4b933ea9c0b029"
+    },
+    "references/adjacent-repos.md": {
+      "registry_header": "d02144704af3d27cdc93d526731ba08706ef34d8b8c46aa0c03a0a2771aa4c2a",
+      "cross_orchestrator_coordination_log": "ef5dcca20d4a2a51a7724bbe176f9546c5b0281590a89f8a0312bf9155547ceb",
+      "retired_entries": "4ca30cab8d0e2bcc2b3d38a8775a062d2fbf3dac303dc8aac5c9ce0d4c4ea7ef"
     },
     "../CLAUDE.md": {
       "project_overview": "07dcb3e732c748cc1c71e38b9d2f3e570325f2c2bf036d5f02accf6571a092fa",
@@ -797,18 +800,6 @@
       "toolchain_group_rule": "b298e556b034532ccb790b7180c8ebf0d9034240d11f636e334ffbda126b425d",
       "github_management_rule": "03ca62add9f498fdc120b8e89fd9fb81dbc813f57a2c2533fb7e1ae7bdebcf4b",
       "dev_merge_rule": "181ced5afc7d1e7e490eaf870d3bebf2e1fa0134a76b1187d335e6f169eba28b"
-    },
-    "security.md": {
-      "security_authority": "f5c4fee8bdc57380e24f5c9abefc68aee4e17d0caaa59555f050f87df3f0db4b",
-      "invariant_core": "ff22ac3ecdf1e94935ebec4ef2960946be13a0362b416ada020c97065d6e8f87",
-      "security_rules_invariant": "bd246f0fcd409493797fc2e2a549a1a51bbcb6c7762105412b43b922e097c86e",
-      "threat_intelligence": "c8166623802a390e55d0f5c05fb97d796dafe06a1bc8cb3ce86b87f8efd356f6",
-      "security_verdict_contract": "b716341cc2321f62c266f85cae69c7b639cf678396cec2d7ce4b933ea9c0b029"
-    },
-    "references/adjacent-repos.md": {
-      "registry_header": "d02144704af3d27cdc93d526731ba08706ef34d8b8c46aa0c03a0a2771aa4c2a",
-      "cross_orchestrator_coordination_log": "ef5dcca20d4a2a51a7724bbe176f9546c5b0281590a89f8a0312bf9155547ceb",
-      "retired_entries": "4ca30cab8d0e2bcc2b3d38a8775a062d2fbf3dac303dc8aac5c9ce0d4c4ea7ef"
     },
     "orchestrator.md": {
       "constitutional_core": "f05ead693f33d316cc83453eb195d232f5ac76cd36d8cce45b3605e14747def4",
@@ -1076,7 +1067,7 @@
       "security_authority": "f5c4fee8bdc57380e24f5c9abefc68aee4e17d0caaa59555f050f87df3f0db4b",
       "invariant_core": "ff22ac3ecdf1e94935ebec4ef2960946be13a0362b416ada020c97065d6e8f87",
       "security_rules_invariant": "bd246f0fcd409493797fc2e2a549a1a51bbcb6c7762105412b43b922e097c86e",
-      "threat_intelligence": "c8166623802a390e55d0f5c05fb97d796dafe06a1bc8cb3ce86b87f8efd356f6",
+      "threat_intelligence": "70ce17301a6eaa3ef4e095f8ab1342367a66ffbe5c2fc2c79ad9d0178ebd1c7a",
       "security_verdict_contract": "b716341cc2321f62c266f85cae69c7b639cf678396cec2d7ce4b933ea9c0b029"
     },
     ".claude/agents/team-builder.md": {
