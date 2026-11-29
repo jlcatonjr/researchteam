@@ -26,7 +26,7 @@ SHA="${1:?usage: $0 <40-hex reviewed backport head>}"
 # Filled in the runnable copy once the backport exists and @security has reviewed it (plan steps 13 to 16).
 BP_PR="<backport pull request number>"
 PICK_PIN="<main commit of the pin files>"            # 40 hex; on origin/main
-REGEN="<regeneration commit on the line>"            # 40 hex; reproduced by @security
+REGEN="<regeneration commit on the line>"            # 40 hex; regenerated a second time by the session; comparison reviewed by @security
 REGEN_MAIN="<main commit of the regeneration>"       # 40 hex; on origin/main; named in the line commit's message
 PICK_REL="<main commit of the release files>"        # 40 hex; on origin/main
 SIGNER_VERSION="<agentteams version of the root-owned install>"   # X.Y.Z; the script refuses another
@@ -119,18 +119,21 @@ done
 [ -n "$(patch_id "$PICK_PIN")" ] && [ "$(patch_id "$C_PIN")" = "$(patch_id "$PICK_PIN")" ] || die "${C_PIN:0:12} is not the same patch as the main commit ${PICK_PIN:0:12}"
 [ -n "$(exact "$PICK_PIN")" ] && [ "$(exact "$C_PIN")" = "$(exact "$PICK_PIN")" ] || die "${C_PIN:0:12} is not line for line the patch of the main commit ${PICK_PIN:0:12}"
 ngit log -1 --format=%B "$C_PIN" | grep -xF "(cherry picked from commit $PICK_PIN)" >/dev/null || die "${C_PIN:0:12} does not record its source $PICK_PIN"
-# 2. The regeneration commit: the one @security reproduced, generated output only, and its message names the
+# 2. The regeneration commit: the one whose second regeneration @security reviewed, generated output only, and its message names the
 # main commit it corresponds to (release policy).
 [ "$C_REGEN" = "$REGEN" ] || die "the second commit is ${C_REGEN:0:12}, not the reviewed regeneration ${REGEN:0:12}"
 ngit log -1 --format=%B "$C_REGEN" | grep -F "$REGEN_MAIN" >/dev/null || die "the regeneration commit's message does not name the main commit $REGEN_MAIN"
 REGEN_PATHS="$(ngit diff-tree --no-renames --no-commit-id --name-only -r "$C_REGEN")" || die "cannot list the regeneration commit's paths"
 [ -n "$REGEN_PATHS" ] || die "the regeneration commit changes nothing"
 # An allow-list of the generated surfaces first. Hook, settings and sandbox files are not on it; if the reviewed
-# regeneration writes one, it is added by name in the runnable copy after @security's second review.
-OUTSIDE="$(printf '%s\n' "$REGEN_PATHS" | grep -vE '^(\.github/agents/|\.claude/agents/|\.codex/agents/|\.goose/recipes/|\.claude/(agent-team|README|quickstart-snippet|CLAUDE)\.md$|AGENTS\.md$|\.github/copilot-instructions\.md$)' || true)"
+# regeneration writes one, it is added by name in the runnable copy after @security's second review. Four generated
+# files under references/ are named one by one (the two bridge manifests and the architecture graph, which the
+# regeneration of 2026-11-28 rewrote on main and on the line); nothing else under references/ is allowed.
+GENERATED_REFS='references/bridges/copilot-vscode-to-(claude|goose)/bridge-manifest\.json|references/architecture-graph\.md|references/architecture-modules\.svg'
+OUTSIDE="$(printf '%s\n' "$REGEN_PATHS" | grep -vE '^(\.github/agents/|\.claude/agents/|\.codex/agents/|\.goose/recipes/|\.claude/(agent-team|README|quickstart-snippet|CLAUDE)\.md$|AGENTS\.md$|\.github/copilot-instructions\.md$)' | grep -vxE "$GENERATED_REFS" || true)"
 [ -z "$OUTSIDE" ] || die "the regeneration commit touches paths outside the generated surfaces: $(printf '%s' "$OUTSIDE" | tr '\n' ' ')"
 # Then a deny-list, which also catches a trust root that sits inside a generated surface.
-NOT_GENERATED="$(printf '%s\n' "$REGEN_PATHS" | grep -E '^(toolchain\.lock|pyproject\.toml|brief\.json|CHANGELOG\.md|\.agentteams/|\.github/workflows/|\.github/ci/|\.github/agentteams-autosync-ref$|scripts/|researchteam/|tests/|docs/|docs_src/|Projects/|references/)|/authorized-verify-keys/|\.log\.csv$|allowed_signers|roster|/exception-registry\.json$' || true)"
+NOT_GENERATED="$(printf '%s\n' "$REGEN_PATHS" | grep -E '^(toolchain\.lock|pyproject\.toml|brief\.json|CHANGELOG\.md|\.agentteams/|\.github/workflows/|\.github/ci/|\.github/agentteams-autosync-ref$|scripts/|researchteam/|tests/|docs/|docs_src/|Projects/|references/)|/authorized-verify-keys/|\.log\.csv$|allowed_signers|roster|/exception-registry\.json$' | grep -vxE "$GENERATED_REFS" || true)"
 [ -z "$NOT_GENERATED" ] || die "the regeneration commit touches paths that are not generated output: $(printf '%s' "$NOT_GENERATED" | tr '\n' ' ')"
 # 3. The release files: the same patch as the main commit, except CHANGELOG.md, which was resolved by the plan's
 # fixed rule: the line's own file plus the 1.3.1 entry of the main commit, and nothing else.

@@ -130,12 +130,12 @@ of that holds for a backport, so these parts are rewritten and the rest is kept:
 - **The commit to tag** is the reviewed head of the backport pull request. The script fetches `release/1.3`,
   requires it to be at `570724f` (the lease for the push) and an ancestor of the commit, and requires the pull
   request to be **open** at exactly that head (script 30 required it merged, which here would be circular).
-- **What lies between `570724f` and the commit** is exactly the three commits of D3, in order. For each
-  cherry-pick, the script requires the `main` commit named in the plan (not only in the commit's own text), on
-  `origin/main`, with an equal `git patch-id`; for the release-files pick, where `CHANGELOG.md` was resolved, it
-  compares every other file by patch and `CHANGELOG.md` by the fixed rule of D3. The regeneration commit is
-  named by its id in the runnable copy after `@security` has reproduced it; the script checks that it touches
-  only generated paths.
+- **What lies between `570724f` and the commit** is exactly the three commits of D3, in order. For each cherry-pick,
+  the script requires the `main` commit named in the plan (not only in the commit's own text), on `origin/main`,
+  with an equal `git patch-id`; for the release-files pick, where `CHANGELOG.md` was resolved, it compares every
+  other file by patch and `CHANGELOG.md` by the fixed rule of D3. The regeneration commit is named by its id in the
+  runnable copy after `@security` has reviewed its second regeneration; the script checks that it touches only
+  generated paths.
 - **H3 step 16.** Script 30 required four rows as text lines `,<action>,PASS,`, among them
   `s10-release-cooldown-restored`. That row is history (release policy, "Pins"; operator ruling 2026-11-25) and no
   check may depend on it. Script 35 has no text requirement. Each row the cut rests on is checked with the gate's
@@ -183,7 +183,15 @@ and is handed over with one hash-checked command (PS-3).
   `@security` before the cut and named in the cut script. `docs/release-policy.md` gets a sentence allowing this
   for generated output only, in the pull request of step 4.
 
-R3 and R4 are asked when they fall due.
+- **R6 (picker, 2026-11-28): "Rerun, volatile values only".** The policy first said `@security` reproduces the
+  regeneration commit byte for byte. That cannot be met: `@security` runs no commands, and a render carries
+  timestamps. The gate now reads: the session regenerates a second time in a clean worktree, `@security` reviews
+  the comparison, and only volatile values may differ. The second regeneration of `e3f14f3` against `5cf39ea`:
+  12 of the 38 files byte-identical; the other 26 differ only in generation timestamps, the fingerprints and
+  hashes derived from them, the vulnerability-feed fetch time, and the memory indexes' file times, build time
+  and build id (the indexes are otherwise equal).
+
+R4 is asked when it falls due.
 
 ## Gates
 
@@ -217,6 +225,20 @@ line holds both decision keys, and a decisions log on each of the four surfaces.
 
 Script 30 required all four as lines of text. Script 35 requires none as text and one to clear. The list is
 checked again at the backport head in step 14, and `@security` reads it with the filled copy in step 16.
+
+## Steps 8 to 13: what the regeneration writes (2026-11-28)
+
+- The tag: agentteams `v1.3.3`, tag object `bdca94c1a02d4588ba0aeff92b7b059d1eb6a83a`, peeled
+  `894d688ab830a1164160f035691d8927105d739f`, verified here.
+- The pin pull request on `main` has three commits, not two. A commit hook refreshes the architecture graph when
+  a Python file is committed from a checkout with the pinned toolchain, and the graph was stale since the survey
+  tools merged. It was committed on its own first, so that the pin-files commit holds the pin files only.
+- The regeneration rewrites four generated files under `references/` besides the agent surfaces: the two bridge
+  manifests and, on the line, the architecture graph. Script 35 as first merged refused every path under
+  `references/`. It now names those four files one by one and still refuses everything else there.
+- D2 named eight files for the install line. Seven carry it; `AGENTS.md` names only the agentteams tag, which the
+  regeneration moves.
+- Rehearsed and then done: both picks apply to `release/1.3`, and only `CHANGELOG.md` conflicts.
 
 ## The handoff report
 
