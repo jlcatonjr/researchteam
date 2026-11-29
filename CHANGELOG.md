@@ -239,6 +239,30 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   proposes the agentteams update as one evergreen pull request and merges nothing, and keeps the 1.0-era pause
   and the pause during the 1.3.0 cut as dated history; `docs/CONTRIBUTING.md` says the same.
 
+## 1.3.1 (tag `v1.3.1`, on `release/1.3`)
+
+A patch of the 1.3 line whose one change is the agentteams pin: this release pins agentteams **`v1.3.3`**
+(`894d688a`), up from `v1.3.0`. It is `1.3.0` plus the pin files, the agent team regenerated with agentteams 1.3.3,
+this section, the release notes and the install instructions. No package code and no workflow differs from
+`1.3.0`. The survey tools merged to `main` since `1.3.0` are not in this release; they follow in the next minor.
+
+- **The pin.** `toolchain.lock`, the `update` and `research` extras and the autosync ref name agentteams `v1.3.3`.
+  The copied term-index core is unchanged, because agentteams did not change it; its manifest names the new tag
+  and commit. Review record: `docs/release/pin-agentteams-v1.3.3.decision-spec.json`.
+- **What agentteams 1.3.1 to 1.3.3 change for a repository that updates.** The `agentteams` command now starts at
+  `agentteams.cli.entry:main`, and `agentteams --merge-pr` requires `--team-id` (both since 1.3.2). 1.3.3 adds
+  agents and a module for teams whose brief turns pull-request management on; a brief that does not set it renders
+  the same team as before. See agentteams' own changelog for the full list.
+- **Install instructions** name `v1.3.1`.
+- **The trust state of `release/1.3` is unchanged from `1.3.0`.** The retirement of an earlier decision key on
+  `main` (2026-11-26) is not part of this line.
+
+Derived repositories on the 1.3 line take it as they took `1.3.0`: verify both signed tags first (Rule S-9),
+researchteam `v1.3.1` and agentteams `v1.3.3`, each in a clone, against the release key and with repository config
+neutralised (`docs/CONTRIBUTING.md`, "Verifying a release"); install `researchteam[update]` at the commit the
+researchteam tag peels to; run `researchteam update`; then record the pin in `toolchain.lock` with the tags. A
+pin move is a security event in the repository that makes it (`docs/agentteams-update-policy.md`).
+
 ## 1.3.0 (tag `v1.3.0`, on `release/1.3`)
 
 The first release of the 1.3 line. It is `1.3.0rc1` plus: this section, the release notes, the cut record and the
