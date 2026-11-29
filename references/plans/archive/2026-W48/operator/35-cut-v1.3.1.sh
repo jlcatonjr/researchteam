@@ -126,11 +126,14 @@ ngit log -1 --format=%B "$C_REGEN" | grep -F "$REGEN_MAIN" >/dev/null || die "th
 REGEN_PATHS="$(ngit diff-tree --no-renames --no-commit-id --name-only -r "$C_REGEN")" || die "cannot list the regeneration commit's paths"
 [ -n "$REGEN_PATHS" ] || die "the regeneration commit changes nothing"
 # An allow-list of the generated surfaces first. Hook, settings and sandbox files are not on it; if the reviewed
-# regeneration writes one, it is added by name in the runnable copy after @security's second review.
-OUTSIDE="$(printf '%s\n' "$REGEN_PATHS" | grep -vE '^(\.github/agents/|\.claude/agents/|\.codex/agents/|\.goose/recipes/|\.claude/(agent-team|README|quickstart-snippet|CLAUDE)\.md$|AGENTS\.md$|\.github/copilot-instructions\.md$)' || true)"
+# regeneration writes one, it is added by name in the runnable copy after @security's second review. Four generated
+# files under references/ are named one by one (the two bridge manifests and the architecture graph, which the
+# regeneration of 2026-11-28 rewrote on main and on the line); nothing else under references/ is allowed.
+GENERATED_REFS='references/bridges/copilot-vscode-to-(claude|goose)/bridge-manifest\.json|references/architecture-graph\.md|references/architecture-modules\.svg'
+OUTSIDE="$(printf '%s\n' "$REGEN_PATHS" | grep -vE '^(\.github/agents/|\.claude/agents/|\.codex/agents/|\.goose/recipes/|\.claude/(agent-team|README|quickstart-snippet|CLAUDE)\.md$|AGENTS\.md$|\.github/copilot-instructions\.md$)' | grep -vxE "$GENERATED_REFS" || true)"
 [ -z "$OUTSIDE" ] || die "the regeneration commit touches paths outside the generated surfaces: $(printf '%s' "$OUTSIDE" | tr '\n' ' ')"
 # Then a deny-list, which also catches a trust root that sits inside a generated surface.
-NOT_GENERATED="$(printf '%s\n' "$REGEN_PATHS" | grep -E '^(toolchain\.lock|pyproject\.toml|brief\.json|CHANGELOG\.md|\.agentteams/|\.github/workflows/|\.github/ci/|\.github/agentteams-autosync-ref$|scripts/|researchteam/|tests/|docs/|docs_src/|Projects/|references/)|/authorized-verify-keys/|\.log\.csv$|allowed_signers|roster|/exception-registry\.json$' || true)"
+NOT_GENERATED="$(printf '%s\n' "$REGEN_PATHS" | grep -E '^(toolchain\.lock|pyproject\.toml|brief\.json|CHANGELOG\.md|\.agentteams/|\.github/workflows/|\.github/ci/|\.github/agentteams-autosync-ref$|scripts/|researchteam/|tests/|docs/|docs_src/|Projects/|references/)|/authorized-verify-keys/|\.log\.csv$|allowed_signers|roster|/exception-registry\.json$' | grep -vxE "$GENERATED_REFS" || true)"
 [ -z "$NOT_GENERATED" ] || die "the regeneration commit touches paths that are not generated output: $(printf '%s' "$NOT_GENERATED" | tr '\n' ' ')"
 # 3. The release files: the same patch as the main commit, except CHANGELOG.md, which was resolved by the plan's
 # fixed rule: the line's own file plus the 1.3.1 entry of the main commit, and nothing else.

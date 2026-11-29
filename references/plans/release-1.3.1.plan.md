@@ -218,6 +218,20 @@ line holds both decision keys, and a decisions log on each of the four surfaces.
 Script 30 required all four as lines of text. Script 35 requires none as text and one to clear. The list is
 checked again at the backport head in step 14, and `@security` reads it with the filled copy in step 16.
 
+## Steps 8 to 13: what the regeneration writes (2026-11-28)
+
+- The tag: agentteams `v1.3.3`, tag object `bdca94c1a02d4588ba0aeff92b7b059d1eb6a83a`, peeled
+  `894d688ab830a1164160f035691d8927105d739f`, verified here.
+- The pin pull request on `main` has three commits, not two. A commit hook refreshes the architecture graph when
+  a Python file is committed from a checkout with the pinned toolchain, and the graph was stale since the survey
+  tools merged. It was committed on its own first, so that the pin-files commit holds the pin files only.
+- The regeneration rewrites four generated files under `references/` besides the agent surfaces: the two bridge
+  manifests and, on the line, the architecture graph. Script 35 as first merged refused every path under
+  `references/`. It now names those four files one by one and still refuses everything else there.
+- D2 named eight files for the install line. Seven carry it; `AGENTS.md` names only the agentteams tag, which the
+  regeneration moves.
+- Rehearsed and then done: both picks apply to `release/1.3`, and only `CHANGELOG.md` conflicts.
+
 ## The handoff report
 
 `post-1.3.0-high-items.handoff.md` listed the next cut script (H3 step 16) for the next agent session; this plan
