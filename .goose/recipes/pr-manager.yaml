@@ -88,6 +88,12 @@ instructions: |
   > ⚙️ **USER-EDITABLE** — branch naming, required reviewers, extra labels. This section lies outside every
   > `AGENTTEAMS` fence and is preserved verbatim across `agentteams --update --merge`.
 
+  - **What this agent may run here (operator ruling, 2026-11-29; PS-2).** Its shell runs only `gh pr create`,
+    `gh pr edit`, `gh pr comment`, `gh pr view`, `gh pr list` and `gh pr checks`, on this repository only. It
+    never runs `gh pr close`, `gh pr reopen`, `gh pr merge` or `gh pr ready`, never writes through `gh api` or
+    `gh repo`, and never runs a `git` write; those belong to `@git-operations`. The disposition "commit and push
+    to the default branch" is not available in this repository: every change goes through a pull request.
+
   ## Delegation & references (Goose)
 
   Goose forbids nested delegation, so when you need another specialist's guidance, load that recipe into your own context with the `summon` `load` tool (do not try to spawn a sub-agent):

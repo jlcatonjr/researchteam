@@ -111,7 +111,7 @@ instructions: |
   > ⚙️ **USER-EDITABLE** — a review date for this agent, additions to the floor, the scope it should cover.
   > This section lies outside every `AGENTTEAMS` fence and is preserved verbatim across `agentteams --update --merge`.
 
-  - **Advisory only (operator ruling, 2026-11-28).** What this agent reports is advisory data. No agent may cite it
+  - **Advisory only (operator ruling, 2026-11-29).** What this agent reports is advisory data. No agent may cite it
     to skip, defer or weaken a gate, an audit, a clearance or a required artifact. A gate changes only by the
     operator's ruling, recorded in the Project-Specific Rules or the release policy.
 
