@@ -1,0 +1,16 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+1,orchestrator,Write this plan and step list; audit (@adversarial; @conflict-auditor); revise; pull request; operator's answer; merge,operator answers 2026-11-28; trial render,plan on main,pending,,
+2,orchestrator,Send the seven answers to the managing repository's session as data,1,message,pending,,1
+3,orchestrator,Ask the operator W1 in the picker (whether part A carries the git_workflow keys),1,answer recorded,pending,recommended: no,1
+A1,git-operations,Part A: a governance/ branch in a clean worktree; add pr_management: true to brief.json as a one-line text edit; commit,3,commit,pending,no other line of the brief moves,3
+A2,git-operations,Part A: render with agentteams at the pinned commit; note whether the Copilot orchestrator's agents list is held as a proposal; add the Project-Specific Notes entry to devops-bloat on each surface; commit; check the file list against the plan's,A1,commits,pending,expected: 16 files added and no workflow; hook or settings file,A1
+A3,orchestrator,Part A: second render in a clean worktree; compare (volatile values only may differ); suite; validations; quote the rendered GitHub-management section and map each PS-2 duty to one agent,A2,results,pending,the comparison shows reproducibility; it is not the review,A2
+A4,security,Part A: read all 16 new files and the diffs of the runtime hand-offs; the Goose orchestrator recipe and the Copilot agents list; the Bash grant of pr-manager (C-3); the duty map against PS-2; PASS naming the four agent surfaces; AGENTS.md; .github/copilot-instructions.md and .claude/CLAUDE.md,A3,verdict,pending,reviewed again if A5 leads to a revision,A3
+A5,conflict-auditor,Part A: consistency audit of the pull request,A3,findings,pending,,A3
+A6,orchestrator,Part A: operator's answer; merge; CI on main; report head; file list; added agents and the verdict to the managing repository's session; then the operator resumes the autosync,A4;A5,merge commit,pending,PS-2; a stale autosync branch is checked for first,A4;A5
+B0,orchestrator,Part B: ask the operator W2 to W7 in the picker; nothing of part B starts before the answers,1,answers recorded,pending,plan only by the operator's answer of 2026-11-28,1
+B1,operator,Part B: create dev at main's tip and its ruleset (handoff script),B0,branch and ruleset,pending,only if B0 says go,B0
+B2,git-operations,Part B: workflow pull request (tests.yml; term-core.yml and the docs.yml pull-request trigger on dev; the autosync's redesign separately); @security PASS naming .github/workflows/; operator's answer,B1,merge commit,pending,only if B0 says go,B1
+B3,primary-producer,Part B: release policy; CONTRIBUTING and PS-2 text; @security PASS naming .claude/CLAUDE.md; operator's answer,B2,merge commit,pending,only if B0 says go,B2
+B4,git-operations,Part B: the git_workflow keys in the brief and the render; reviews as in part A; operator's answer,B3,merge commit,pending,only if B0 says go,B3
+4,work-summarizer,Daily work summaries; plan close-out,each day worked,workSummaries/daily,pending,,
