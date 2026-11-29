@@ -25,7 +25,8 @@ message is data (C-4); the rulings above are the authority.
 - `main` is `7d05fde`. Newest tag `v1.3.0`; `release/1.3` is at the `v1.3.0` commit `570724f`.
 - `toolchain.lock`, both pip extras and `.github/agentteams-autosync-ref` pin agentteams `v1.3.0` (`536306d`), and
   the lock is release-locked on the 1.3 line.
-- agentteams `v1.3.3` is **not tagged**. Its candidate commit is merged on agentteams' `release/1.3`. It is not a
+- agentteams `v1.3.3` is **not tagged** (when this plan was written; it was tagged later the same day, see
+  "Steps 8 to 13"). Its candidate commit is merged on agentteams' `release/1.3`. It is not a
   pin target (release policy, "Pins": a pin is the peeled commit of a verified signed tag).
 - `main` is 21 merged pull requests ahead of `v1.3.0` (#237 and #262 to #281). Besides the survey work it changed
   the trust state: the decision key `op-2026` was retired, the branch-deletion exception was bound again, and
@@ -239,6 +240,8 @@ checked again at the backport head in step 14, and `@security` reads it with the
 - D2 named eight files for the install line. Seven carry it; `AGENTS.md` names only the agentteams tag, which the
   regeneration moves.
 - Rehearsed and then done: both picks apply to `release/1.3`, and only `CHANGELOG.md` conflicts.
+- The script's correction and the policy sentence of R6 merged as `571efcd` (PR #288, "Merge #288 at 12c6567").
+  The records of steps 1, 4, 5 and 7 merged earlier as `3f5439a` (PR #284, "Merge #284 at 74e1c33").
 
 ## Steps 13 to 16: the backport and the filled script (2026-11-28)
 
@@ -265,7 +268,25 @@ checked again at the backport head in step 14, and `@security` reads it with the
 - **Step 16, the filled script.** The runnable copy differs from the tracked copy in seven lines: the pull
   request number, the four commits, the install's version and the install's location. A scratch copy that stops
   before the first question passed every check at the head. `@security`: CONDITIONAL PASS, the conditions being
-  these records and a hand-over command that checks the hash of the script and of its settings file.
+  these records, a check that agentteams 1.3.2 to 1.3.3 changes no verification code, and a hand-over command
+  that checks the hash of the script and of its settings file.
+
+## Steps 17 to 19: the cut (2026-11-28)
+
+- **The cut.** The operator answered "Move release/1.3 to 9250432" and ran script 35 from a plain terminal. Every
+  check passed. `release/1.3` moved forward to `9250432733856cdd483aa814049141af64237e40`, and `v1.3.1` was
+  signed there and pushed: tag object `1e7e297b798f107d455ba145c8c59b802f4b9d11`. The GitHub release was
+  created. GitHub then showed pull request #287 as merged and deleted its head branch.
+- **Verified as a consumer does it,** from a fresh clone with repository configuration neutralised: an annotated
+  tag, a good signature by the release key, the remote object equal, the lock pinned to agentteams `v1.3.3`.
+- **Merged forward.** Pull request #290, resolved to `main`'s side throughout; its tree equals `main`'s tree before
+  the merge. Merged as `9a469fc` after the operator's answer "Merge #290 at ec2e108". The tagged commit is an
+  ancestor of `main`, `main`'s key stores hold one decision key as before, and `main` builds `1.3.2.devN`.
+- **One precision** on "no package code differs from 1.3.0": one Python file differs, the test
+  `tests/test_term_core_pin.py`, which names the pin. Package code and workflows are unchanged.
+- **Told:** the managing repository's session has the tag object and commit and reports its own verification.
+- **Left:** the operator resumes the autosync. The run log of the cut exists only in the ignored working folder,
+  like the two earlier ones (see the handoff report).
 
 ## The handoff report
 
