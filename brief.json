@@ -213,6 +213,7 @@
     "trigger_contract_version": "v1"
   },
   "enforce_decision_signing": true,
+  "pr_management": true,
   "write_policy": "orchestrator-only",
   "write_policy_frameworks": [
     "codex"

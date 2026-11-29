@@ -95,6 +95,9 @@ SECTION MANIFEST — copilot-instructions.template.md
 - `@interpretation-advisor` — specialized domain agent
 - `@retrieval-integrator` — validates retrieval query, maintenance, and trigger contracts
 - `@research-analyst` — specialized domain agent
+- `@pr-manager` — specialized domain agent
+- `@pr-notifier` — specialized domain agent
+- `@devops-bloat` — specialized domain agent
 - `@tool-doc-researcher` — specialized domain agent
 
 ### Workstream Experts
@@ -250,7 +253,7 @@ GitHub management through the `gh` and `git` CLIs is authorized for this team by
 question.
 
 - **Who does what.** `@git-operations` runs git and the `gh` writes: branches, pushes of work branches, pull
-  requests, issue comments, labels and closing, re-running CI, and checking CI and Pages runs. `@git-operations` also owns the pull-request lifecycle. The orchestrator coordinates and
+  requests, issue comments, labels and closing, re-running CI, and checking CI and Pages runs. `@pr-manager` owns the pull-request lifecycle and never merges; `@pr-notifier` proposes the notices. The orchestrator coordinates and
   may run read-only `gh` queries itself (`gh pr view`, `gh pr checks`, `gh run list`, `gh issue view`). Every other
   agent routes GitHub work through these roles. When the operator has activated the `github-read` / `github-write`
   MCP servers, the same split applies (`github-write` has no merge).
@@ -356,6 +359,17 @@ No project-specific style rules defined.
     operator's live answer in the session (the host's picker, or their own typed reply) naming that PR number and
     head SHA, as the generated "GitHub management" section requires (operator ruling, 2026-11-19). PS-2 is not a
     standing approval of any merge. If the head moves after the answer, the agent asks again.
+  - Who does what for pull requests (operator ruling, 2026-11-29, with `pr_management` on). Where the generated
+    "GitHub management" section reads otherwise, this bullet governs for this repository:
+    - `@pr-manager` opens and edits pull requests and sets reviewers, labels and comments. It uses only
+      `gh pr create`, `gh pr edit`, `gh pr comment`, `gh pr view`, `gh pr list` and `gh pr checks`, on this
+      repository only.
+    - `@git-operations` commits, pushes work branches, closes and reopens pull requests (an autosync pull request
+      included) and runs the merge path.
+    - `@pr-notifier` only proposes notices; `@pr-manager` posts them.
+    - `@pr-manager` never closes, reopens, merges or marks a pull request ready, never writes through `gh api` or
+      `gh repo`, and never runs a `git` write. A push to the default branch is not available to any agent here.
+    - Merging is unchanged: only after the operator's live answer naming the pull request and head.
   - Every merge names the reviewed head SHA (`--match-head-commit`), waits for green CI, and follows the
     reviews this repository requires (`@security` for security-relevant changes, `@code-hygiene` for code
     changes, `@conflict-auditor` after multi-file changes).
