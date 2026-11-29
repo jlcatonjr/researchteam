@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-11-28",
+  "date": "2026-11-28",
+  "requesting_agent": "security",
+  "author": "operator",
+  "key_id": "opr-2026-11",
+  "action_reviewed": "pin-agentteams-v1.3.3",
+  "verdict": "PASS",
+  "scope": "pin-agentteams-v1.3.3",
+  "conditions": "Pin = peeled commit of the verified signed tag v1.3.3 (tag object bdca94c1a02d4588ba0aeff92b7b059d1eb6a83a, release key SHA256:IPdnLwlFdHNhr7QGKVWU40BOKyYzv2u8qxP/qxnzTNM), published as the latest stable agentteams release, so the latest-stable rule is met; the candidate v1.3.3-rc.1 is not adopted. The lock stays on the agentteams 1.3 line, so no line move is involved (release-line-agentteams-1.3 stands). Adopted inside the 14-day cooldown: agentteams is a first-party toolchain group member (operator rulings T2/R9; the signed group file). Under T2 a group release needs this repository's @security review and a verified tag, and no operator-signed row. This spec is the lasting copy of that review; it enters the signed log only if the operator chooses to sign it. agentteams' pyproject differs from v1.3.0 (the previous pin) in the version line and the console-script target only; its declared dependencies and its build requirement are unchanged, so the vetted set in constraints-2026-11-13.txt is unchanged. A fresh OSV search ran for this pin (2026-11-28 20:14Z, api.osv.dev, PyPI ecosystem): agentteams 1.3.3 none, and no entry of any kind for the name; setuptools 84.2.1, cryptography 50.0.2, cffi 2.1.1, pycparser 3.12, jsonschema 4.26.0, attrs 26.1.0, jsonschema-specifications 2025.9.1, referencing 0.37.0, rpds-py 2026.9.1, typing-extensions 4.16.0 none. The copied term-index core is unchanged upstream since v1.3.0; its manifest is re-pinned to the tag and commit. Render delta (local `researchteam update --layer1-only` with agentteams at the pinned commit, all four surfaces and both bridges): 36 generated files; the security agent's vulnerability watch, the framework watch, the build logs, the delivery receipts, the memory index and the bridge manifests are refreshed, and the install example in AGENTS.md names v1.3.3. No file is added or removed, no project-owned section changes, and no key store, decisions log, registry or roster changes. The brief does not set pr_management, so the agents 1.3.3 adds for it are not rendered. The shrink guard kept 68 enriched fences, as before the pin.",
+  "conditions_verified": "tag v1.3.3 object bdca94c1a02d4588ba0aeff92b7b059d1eb6a83a peeled 894d688ab830a1164160f035691d8927105d739f, read from the remote on 2026-11-28; release-key signature verified in researchteam's session with neutralised git against the allowed-signers file and by scripts/check_toolchain.py --verify-tag agentteams v1.3.3; pyproject at the tag reads version 1.3.3; the tag's commit contains the commit tested on 2026-11-28 and differs from it in four release files only; agentteams installed at 894d688a with its signing extra, then `pip check` clean (CPython 3.13); agentteams --verify-toolchain-pin toolchain.lock rc 0 (1 group pin verifies); researchteam._term_core_upstream: every listed file equals agentteams v1.3.3 at 894d688a and the core's commit is the commit the lock pins; scripts/validate_agentteams_update.sh passed on the regenerated team; the bridge validate passed; the test suite passed (2209 passed, 2 skipped) with agentteams 1.3.3 installed",
+  "evidence": "references/plans/release-1.3.1.plan.md, step 9; Scope: toolchain.lock (the agentteams lines), the update/research extras, .github/agentteams-autosync-ref and scripts/term-index-core/PINNED.json: agentteams 536306d2502e3db338846677f2d37489531ac8e7 (v1.3.0) -> 894d688ab830a1164160f035691d8927105d739f (v1.3.3)",
+  "derives_from": "release-policy-1.0; s10-first-party-releases-2026-11; release-line-agentteams-1.3",
+  "effect_grants": "",
+  "effect_targets": "toolchain.lock; pyproject.toml; .github/agentteams-autosync-ref; scripts/term-index-core/PINNED.json",
+  "effect_relaxes": "",
+  "effect_destructive": "false",
+  "effect_cross_repo": "false",
+  "effect_bulk": "false"
+}

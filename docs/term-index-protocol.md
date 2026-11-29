@@ -317,7 +317,7 @@ and researchteam runs a pinned copy of it. This is the placement as built in res
 | The research adapters: `Projects/` discovery, the research-project predicate, the reference-section skip, the generator and banner names, the hook's fast path, the `[NOREG]` wording, the `.bib` `[SRC]` check | `scripts/term_index_engine.py`, `scripts/check_term_index.py` | researchteam |
 | The commands, the hook, the bridge commands and the `doctor` check | `scripts/build_term_index.py`, `scripts/query_term_index.py`, the bridge, `researchteam doctor` | researchteam |
 
-The pin is agentteams `v1.3.0` at commit `536306d2502e3db338846677f2d37489531ac8e7`, the agentteams
+The pin is agentteams `v1.3.3` at commit `894d688ab830a1164160f035691d8927105d739f`, the agentteams
 commit `toolchain.lock` pins. Generated files did not change at the switch: the generator is still
 `researchteam-term-index/1`, and no index needs a rebuild. Two edge cases did change, because the core reads
 every file without following a symbolic link: a `terminology/index/` that is a symbolic link now reads as

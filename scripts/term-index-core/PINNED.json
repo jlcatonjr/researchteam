@@ -2,8 +2,8 @@
  "format": "researchteam-pinned-copy/1",
  "upstream": {
   "repository": "jlcatonjr/agentteams",
-  "tag": "v1.3.0",
-  "commit": "536306d2502e3db338846677f2d37489531ac8e7"
+  "tag": "v1.3.3",
+  "commit": "894d688ab830a1164160f035691d8927105d739f"
  },
  "entry": "term_index",
  "files": [
