@@ -19,7 +19,13 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
     prints launch prompts from the hashed prompts file.
   - `harvest` lists user-store templates that are not bundled and runs a mechanical sanitising check. It fails
     closed without the user's deny list.
-  - The bundled catalog is package data and is empty in this version. The protocol is not yet a managed file.
+  - The bundled catalog is package data. It holds eleven templates: the core procedure and a single-referee
+    variant, the report layouts, an economics field profile and referee team, two publisher profiles, and the
+    standards of two economics journals with their addenda. The journal and publisher files were transcribed from
+    pages read on 2026-11-30, several through archive captures.
+  - `docs/referee-simulation-protocol.md` and the `referee-lookup` skill are scholarly managed files, and Working
+    Rule 9 of the managed `CLAUDE.md` block sends an agent to `researchteam referee lookup` before it writes any
+    referee material.
 
 - **Survey toolkit, step D part 1: the frame** (`scripts/survey/survey_cells.py`, `survey_changelog.py`,
   `survey_frame.py`), with the operator's rulings of 2026-11-25. New bridge command

@@ -1,0 +1,34 @@
+{
+  "captures": [
+    {
+      "captured": "2026-11-30",
+      "covers": "books",
+      "state": "live",
+      "url": "https://press.uchicago.edu/resource/ai_guidelines.html"
+    },
+    {
+      "archive_url": "http://web.archive.org/web/20250725184919/https://www.journals.uchicago.edu/publication-ethics-statement",
+      "captured": "2025-07-25",
+      "covers": "journals",
+      "retrieved": "2026-11-30",
+      "state": "archived",
+      "url": "https://www.journals.uchicago.edu/publication-ethics-statement"
+    }
+  ],
+  "files": [
+    {
+      "path": "publisher-profile.md",
+      "sha256": "7f938965a569e850c2e4692e2a00f0de55415a54eb3ca366d08a823bf9ae0b15"
+    }
+  ],
+  "id": "university-of-chicago-press",
+  "keys": {
+    "publisher": "University of Chicago Press"
+  },
+  "layer": "L2",
+  "parents": [],
+  "schema": "researchteam.referee-template",
+  "schema_version": "1.0",
+  "title": "University of Chicago Press: AI guidelines (books), publication ethics, what is not stated for journals",
+  "version": 2
+}

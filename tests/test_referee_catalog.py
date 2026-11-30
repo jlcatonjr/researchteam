@@ -985,6 +985,15 @@ def test_the_bundled_catalog_holds_no_local_file_and_passes_the_mechanical_check
         assert (template.name, findings, notes) == (template.name, [], [])
 
 
+def test_the_catalog_index_and_file_manifest_are_the_generated_ones():
+    from researchteam.referee import _index
+    root = core.bundled_root()
+    assert (root / _index.INDEX).read_text(encoding="utf-8") == _index.catalog_index(root)
+    assert (root / _index.MANIFEST).read_text(encoding="utf-8") == _index.files_manifest(root)
+    listed = {entry["template"] for entry in json.loads((root / _index.INDEX).read_text())["templates"]}
+    assert listed == {t.name for t in core.templates_in(core.Store(root, "bundled", "bundled"))}
+
+
 def test_update_never_reads_or_writes_a_template_store():
     text = (ROOT / "researchteam" / "_update_cmd.py").read_text(encoding="utf-8")
     assert "referee" not in text and core.ENV_PATH not in text

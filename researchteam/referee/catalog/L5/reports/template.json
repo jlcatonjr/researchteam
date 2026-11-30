@@ -1,0 +1,24 @@
+{
+  "files": [
+    {
+      "path": "consolidated-report.md",
+      "sha256": "0db2739145290cd514628694ff3246e1c6f812b3ef5190185f0c8dd4e3422a97"
+    },
+    {
+      "path": "editor-decision.md",
+      "sha256": "7cf440d6248e447c3769a2866593cf3b1385d60b12d8e60baa883342f2222b90"
+    },
+    {
+      "path": "referee-report.md",
+      "sha256": "dc55bafae5ef490a1c65ad992cac749ef96d9781ab87336a0ce962e7855bcd6f"
+    }
+  ],
+  "id": "reports",
+  "keys": {},
+  "layer": "L5",
+  "parents": [],
+  "schema": "researchteam.referee-template",
+  "schema_version": "1.0",
+  "title": "Layouts: referee report, editor's decision, consolidated report",
+  "version": 2
+}
