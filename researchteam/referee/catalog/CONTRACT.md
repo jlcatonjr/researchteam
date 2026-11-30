@@ -81,6 +81,10 @@ catalog, holding its files and one record, `template.json`:
   session, the date and the local paths of the source material. It is never bundled (section 8).
 - At load, every file is hashed and compared with `files`. A mismatch, a missing file or an unlisted file is
   reported, and that template is not used until it is registered again.
+- **Real files only.** A template folder holds no symbolic link, and neither does a store's path to it. Dot-files
+  (a file manager's `.DS_Store`) are not part of a template: they are neither hashed nor copied.
+- `provenance.local.json` is written when a template is created or replaced. Registering the same content again
+  leaves the stored one as it is.
 
 ## 4. Lookup
 
@@ -99,8 +103,11 @@ review model, and whether the venue is a conference. It reads every store (secti
 - A `stale` template is *refreshed*: its pages are fetched again, the differences are shown to the user, and the
   new version is registered. It is not rebuilt from nothing.
 - The result is printed as text, or as JSON with `--json`, and is copied into the run's plan.
+- `review_model` and `venue` are recorded in the query and the result. No layer is matched by them.
+- A damaged copy blocks its layer even when another store holds a usable copy: it is repaired or removed first.
 - Exit codes: `0` every layer `found`; `1` at least one layer `missing` or `stale`; `2` a `collision` or `damaged`
-  template, or a usage error. A run does not start on exit `2`.
+  template, a standing check that does not hold (with `--run`), or a usage error. A run does not start on exit
+  `2`.
 
 ## 5. Stores
 
@@ -131,6 +138,11 @@ A *store* is a folder that contains `referee/`. Stores are read in this order:
 - **A collision between stores** (section 4) is settled with `researchteam referee rule <layer>/<id>`, which asks
   which store `lookup` should use. The answer is recorded and applies until either copy changes. Without a
   terminal the agent asks the user and passes `--winner <store>`.
+- **The differences end with the content hash of each side.** The hash of the differences therefore binds an
+  answer to the exact stored and offered contents, including a file shown only by name. A change to either side
+  after the question makes the answer stale.
+- **An interrupted replace** leaves a `.<id>.staging` folder beside the template. Every later write to that
+  template is refused, with the steps to recover, until it is put right. Nothing is written over it.
 - **Without a terminal** (an agent's shell), `register` writes nothing. It prints the differences, the choices and
   the SHA-256 of the differences, and exits `3`. The agent puts the choices to the user in the host's selection
   interface and runs `register` again with `--answer <choice> --diff-sha256 <hash>`. The answer is refused when
@@ -162,7 +174,9 @@ Before a run, `researchteam referee attest <run-folder>` records `attestation.js
 - An attestation is written once. `attest` refuses to replace one.
 - `lookup --run <run-folder>` and the generated launch prompts refuse a run folder with no attestation, with a
   manuscript hash that does not match, or with status `under-reviewer-duty` or `unknown`.
-- The attestation is one of the hashed inputs of the run.
+- The attestation is one of the hashed inputs of the run: attest first, then hash. `prompt` refuses when the
+  attestation is not among the hashes or has changed.
+- The manuscript is not under `reports/` or `audit/`, which are not hashed.
 - A run folder is outside every repository or in an ignored path. The run commands refuse any other.
 - The check records what the requester declared. It cannot verify it.
 
@@ -171,8 +185,9 @@ Before a run, `researchteam referee attest <run-folder>` records `attestation.js
 `researchteam referee harvest` lists every template in a user store that is not in the bundled catalog at the same
 content, and checks each one:
 
-- **Mechanical check.** It fails a template that contains a term of the deny list, an absolute or home-relative
-  path, an instance file name (`manuscript.*`, `claims-register.*`, `pre-briefing*`, `attestation.json`, and
+- **Mechanical check.** It fails a template that contains a term of the deny list (compared after Unicode
+  normalisation, case folding and collapsing white space, so a term broken across lines is found), an absolute or
+  home-relative path (`/a/b`, `~/x`, a drive letter, a network share, `$HOME`, `file://`; a URL's path is not one), an instance file name (`manuscript.*`, `claims-register.*`, `pre-briefing*`, `attestation.json`, and
   `referee-report.*` or `decision-letter.*` outside L5), or a quotation longer than the limit (300 characters).
   A `provenance.local.json` is reported and left out of any bundled copy.
 - **The deny list** is `deny-list.txt` in the first user store, one term per line, kept by the user. `harvest`
@@ -195,7 +210,8 @@ content, and checks each one:
 - `researchteam referee prompt <run-folder> <id>` prints the section `## <id>` of `inputs/run-prompts.md`, byte
   for byte. It refuses when the standing check fails, when the inputs were never hashed, or when the prompts file
   is not the one that was hashed. Launch prompts come from this command and are never typed by hand.
-- Every run command resolves the run folder to an absolute path and writes only inside it.
+- Every run command resolves the run folder to an absolute path and writes only inside it. A run folder holds
+  no symbolic link, and `attestation.json` and `inputs/hashes.txt` are created, never written over.
 
 ## 10. Exit codes
 

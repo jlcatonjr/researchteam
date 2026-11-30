@@ -1,7 +1,8 @@
 """The referee template catalog: stores, a template's record, lookup, and the single write path.
 
-Contract: ``researchteam/referee/catalog/CONTRACT.md``. Standard library only. Nothing here reads the network or
-prompts on its own: the command layer (``_cmd.py``) passes in the date, the environment and the ask function.
+Contract: ``researchteam/referee/catalog/CONTRACT.md``. Standard library only. Nothing here reads the network, the
+clock, the environment or the terminal: the command layer (``_cmd.py``) passes in the date, the environment and the
+user's answer.
 """
 from __future__ import annotations
 
@@ -130,17 +131,23 @@ def sha256_file(path: Path) -> str:
 
 
 def content_files(folder: Path) -> list[str]:
-    """Relative POSIX paths of a template's content files: everything but the record, the local provenance record
-    and the history folder."""
+    """Relative POSIX paths of a template's content files: everything but the record, the local provenance record,
+    the history folder and dot-files (a file manager's ``.DS_Store`` is not part of a template)."""
     out = []
     for path in sorted(folder.rglob("*")):
         rel = path.relative_to(folder)
-        if rel.parts[0] == HISTORY or not path.is_file():
+        if any(part.startswith(".") for part in rel.parts) or path.is_symlink() or not path.is_file():
             continue
         if len(rel.parts) == 1 and rel.name in _NOT_CONTENT:
             continue
         out.append(rel.as_posix())
     return out
+
+
+def symlinks_in(folder: Path) -> list[str]:
+    """Symbolic links under ``folder``. A template and a run folder hold real files only: a link could read from,
+    or write to, somewhere else."""
+    return [path.relative_to(folder).as_posix() for path in sorted(folder.rglob("*")) if path.is_symlink()]
 
 
 def _is_date(value) -> bool:
@@ -165,7 +172,7 @@ def validate_record(record) -> list[str]:
     layer = record.get("layer")
     if layer not in LAYERS:
         errors.append("layer must be one of " + ", ".join(LAYERS))
-    if not isinstance(record.get("id"), str) or not ID_RE.match(record["id"]):
+    if not isinstance(record.get("id"), str) or not ID_RE.fullmatch(record["id"]):
         errors.append("id must match ^[a-z0-9][a-z0-9-]*$")
     if not isinstance(record.get("title"), str) or not record["title"].strip():
         errors.append("title is required")
@@ -298,7 +305,9 @@ def load_template(store: Store, folder: Path) -> Template:
     if record["layer"] != folder.parent.name or record["id"] != folder.name:
         problems.append(f"the record names {record['layer']}/{record['id']} but the folder is "
                         f"{folder.parent.name}/{folder.name}")
-    listed = {item["path"]: item["sha256"] for item in record["files"]}
+    for rel in symlinks_in(folder):
+        problems.append(f"symbolic link: {rel}")
+    listed = {item["path"]: item["sha256"] for item in record.get("files", [])}
     on_disk = content_files(folder)
     for rel in on_disk:
         if rel not in listed:
@@ -366,7 +375,7 @@ def _norm(text) -> str:
 
 
 def _issns(values) -> set[str]:
-    return {str(value).upper() for value in (values or [])}
+    return {str(value).upper() for value in values} if isinstance(values, list) else set()
 
 
 def _journal_match(keys: dict, query: dict) -> bool:
@@ -397,6 +406,23 @@ def _matches(layer: str, template: Template, query: dict) -> bool:
         return _journal_match(keys, query) if ("journal" in keys or "issn" in keys) else True
     article_type = keys.get("article_type")                  # L5
     return article_type is None or _norm(article_type) == _norm(query.get("article_type"))
+
+
+def _damaged_may_match(layer: str, template: Template, query: dict) -> bool:
+    """Whether a damaged copy blocks this lookup. Its keys may be the damaged part, so anything that cannot be
+    shown not to match counts as a match."""
+    keys = template.keys
+    if not keys:
+        return True
+    try:
+        if _matches(layer, template, query):
+            return True
+        # Its ISSNs may be the damaged part, so a journal of the same name counts too.
+        venues = [keys] + [s for s in keys.get("siblings", []) if isinstance(s, dict)]
+        wanted = _norm(query.get("journal"))
+        return bool(wanted) and layer in ("L3", "L4") and any(_norm(v.get("journal")) == wanted for v in venues)
+    except (TypeError, AttributeError, ValueError):
+        return True
 
 
 def _narrow(layer: str, found: list[Template], query: dict) -> list[Template]:
@@ -430,9 +456,8 @@ def lookup(query: dict, all_stores: list[Store], today: _dt.date, window_days: i
             damaged = [t for t in copies if t.problems]
             usable = [t for t in copies if not t.problems]
             for template in damaged:
-                # A damaged copy that would have matched blocks the layer: its keys may be the damaged part, so
-                # every damaged template in the layer is reported.
-                if not template.keys or _matches(layer, template, query):
+                # A damaged copy that may have matched blocks the layer, even beside a usable copy.
+                if _damaged_may_match(layer, template, query):
                     entries.append({"template": name, "store": template.store.label, "state": "damaged",
                                     "problems": template.problems})
                     states.add("damaged")
@@ -491,7 +516,6 @@ CHOICES = ("keep", "replace", "version")
 @dataclass
 class Pending:
     """A write that needs the user's answer: what differs, and the hash an answer must quote."""
-    kind: str                 # "overwrite"
     template: str
     diff: str
     diff_sha256: str
@@ -526,6 +550,9 @@ def _read_source(source: Path) -> tuple[dict, list[str]]:
         raise RefereeError(f"{source / RECORD} is not a JSON object")
     if (source / HISTORY).exists():
         raise RefereeError(f"{source} holds a {HISTORY} folder: register a template's files, not a stored template")
+    links = symlinks_in(source)
+    if links or source.is_symlink():
+        raise RefereeError("a template holds real files only. Symbolic links: " + ", ".join(links or [str(source)]))
     files = content_files(source)
     record = dict(record)
     record["files"] = [{"path": rel, "sha256": sha256_file(source / rel)} for rel in files]
@@ -549,7 +576,9 @@ def _text(path: Path) -> list[str] | None:
 
 
 def describe_differences(existing: Template, record: dict, source: Path) -> str:
-    """A plain-text account of how the offered template differs from the stored one."""
+    """A plain-text account of how the offered template differs from the stored one. It ends with the content hash
+    of each side, so the hash of this text binds an answer to exactly these two contents: a file changed on either
+    side after the question was put makes the answer stale, even where only a file's name is shown."""
     lines: list[str] = []
     old_record = {key: value for key, value in existing.record.items() if key not in ("version", "files")}
     new_record = {key: value for key, value in record.items() if key not in ("version", "files")}
@@ -571,6 +600,8 @@ def describe_differences(existing: Template, record: dict, source: Path) -> str:
             lines.append(f"changed file (not text): {rel}")
         else:
             lines.extend(difflib.unified_diff(old_text, new_text, f"stored/{rel}", f"offered/{rel}", lineterm=""))
+    lines.append(f"stored content:  {content_hash(existing.record, existing.folder)}")
+    lines.append(f"offered content: {content_hash(record, source)}")
     return "\n".join(lines) + "\n"
 
 
@@ -597,10 +628,20 @@ def register(source: Path, store: Store, *, today: _dt.date, answer: str | None 
     if worktree is not None:
         raise RefereeError(f"the user store {store.base} is inside the git worktree {worktree}: a store may not "
                            "be inside a repository (contract section 5)")
-    record, files = _read_source(source.resolve())
+    if source.is_symlink():
+        raise RefereeError(f"{source} is a symbolic link: give the template folder itself")
     source = source.resolve()
+    record, files = _read_source(source)
     name = f"{record['layer']}/{record['id']}"
     target = store.root / record["layer"] / record["id"]
+    _refuse_links_on_the_way(store, target)
+    staging = target.parent / f".{target.name}.staging"
+    if staging.exists():
+        raise RefereeError(
+            f"{staging} is left over from an interrupted write. Do not delete it: it holds the version that was "
+            f"being written and may hold the template's {HISTORY} folder. If {target} is missing, rename the "
+            f"staging folder to {target.name}. If {target} is there, move {staging / HISTORY} back into it and "
+            "then remove the staging folder. Then run register again.")
 
     if not target.exists():
         record["version"] = 1
@@ -616,7 +657,7 @@ def register(source: Path, store: Store, *, today: _dt.date, answer: str | None 
         diff = ("the stored template fails its own check:\n  - " + "\n  - ".join(existing.problems) + "\n") + diff
     sha = hashlib.sha256(diff.encode("utf-8")).hexdigest()
     if answer is None:
-        return Pending("overwrite", name, diff, sha)
+        return Pending(name, diff, sha)
     if answer not in CHOICES:
         raise RefereeError("the answer must be one of: " + ", ".join(CHOICES))
     if diff_sha256 != sha:
@@ -631,9 +672,10 @@ def register(source: Path, store: Store, *, today: _dt.date, answer: str | None 
         return Written(name, "kept", old_version, target)
 
     if answer == "version":
-        if not new_id or not ID_RE.match(new_id):
+        if not new_id or not ID_RE.fullmatch(new_id):
             raise RefereeError("saving as a version needs a new id matching ^[a-z0-9][a-z0-9-]*$")
         new_target = store.root / record["layer"] / new_id
+        _refuse_links_on_the_way(store, new_target)
         if new_target.exists():
             raise RefereeError(f"{record['layer']}/{new_id} already exists: choose another id")
         record["id"], record["version"] = new_id, 1
@@ -642,9 +684,6 @@ def register(source: Path, store: Store, *, today: _dt.date, answer: str | None 
         return Written(f"{record['layer']}/{new_id}", "versioned", 1, new_target)
 
     # replace: build the new folder beside the old one, move the old one into its history, then swap.
-    staging = target.parent / f".{target.name}.staging"
-    if staging.exists():
-        raise RefereeError(f"{staging} is left over from an interrupted write: inspect it and remove it first")
     record["version"] = old_version + 1
     _copy_in(source, files, record, staging)
     history = staging / HISTORY
@@ -660,6 +699,17 @@ def register(source: Path, store: Store, *, today: _dt.date, answer: str | None 
     staging.rename(target)
     append_ruling(store, {**ruling, "kept_as": f"{HISTORY}/{slot.name}"})
     return Written(name, "replaced", record["version"], target)
+
+
+def _refuse_links_on_the_way(store: Store, target: Path) -> None:
+    """A store is real folders all the way down: a linked layer or template folder would send the write somewhere
+    else, past the worktree check."""
+    for path in (store.base, store.root, target.parent, target):
+        if path.is_symlink():
+            raise RefereeError(f"{path} is a symbolic link: a store holds real folders only")
+    base = store.base.resolve()
+    if base not in target.resolve().parents:
+        raise RefereeError(f"{target} is outside the store {base}")
 
 
 def record_collision_ruling(all_stores: list[Store], name: str, winner: str, *, today: _dt.date,

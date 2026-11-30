@@ -1,8 +1,9 @@
 # Referee Simulation Protocol
 
 **Status:** draft, 2026-11-30. The template catalog it uses is specified in
-`researchteam/referee/catalog/CONTRACT.md`. The commands named here (`researchteam referee lookup`, `register`,
-`harvest`, `attest`) are planned and not yet written
+`researchteam/referee/catalog/CONTRACT.md`. The commands named here are `researchteam referee lookup`,
+`register`, `harvest`, `attest`, `hash` and `prompt`. The bundled catalog is still empty: until templates are
+released, every layer is built on first use and kept in the user's own store
 (`references/plans/referee-simulation-protocol-2026-11-30.plan.md`).
 
 ## What it is
@@ -121,8 +122,9 @@ inside it (rule F5).
    Audit the manuscript's own citations.
 3. **Audit the pre-briefing.** If the orchestrator writes a pre-briefing for the referees, R6 audits it before any
    referee reads it. Errata are dated and stay visible (rule F2).
-4. **Fix the prompts.** Write every launch prompt into `inputs/run-prompts.md`. Review them for cues about an
-   expected outcome. Hash every input. Launch prompts are generated from that file, never typed by hand (rule F3).
+4. **Fix the prompts.** Write every launch prompt into `inputs/run-prompts.md`, one `## <id>` section each.
+   Review them for cues about an expected outcome. Fix every input with `researchteam referee hash`. Each launch
+   prompt is then printed by `researchteam referee prompt`, never typed by hand (rule F3).
 5. **Desk screen.** R0 runs alone and first, with no outcome suggested.
 6. **Referees, in two passes.** R1 to R5 run in parallel.
    - *Pass A, blind:* the manuscript, the journal's standards, the referee's own dossier and the perspective part
@@ -139,7 +141,7 @@ inside it (rule F5).
    requests the editor does not require. For an author's own manuscript it is headed "advice for revision".
 10. **Compile and check.** One consolidated report: the verdict at a glance, an action checklist, the letter, the
     audit summaries, and the reports as appendices. Every section the compiler wrote is checked against its
-    sources before delivery (rule F4). The inputs are hashed again and compared.
+    sources before delivery (rule F4). The inputs are compared with `researchteam referee hash --verify`.
 
 ## Rules from observed failures
 

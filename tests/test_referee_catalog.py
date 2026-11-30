@@ -9,6 +9,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -32,6 +33,9 @@ def record(layer, tid, **extra):
             "title": f"{layer} {tid}", "keys": {}}
     base.update(extra)
     return base
+
+
+# Every ISSN in this file has a wrong check digit, so none can belong to a real journal.
 
 
 def capture(date=FRESH):
@@ -70,12 +74,12 @@ SEED = [
     record("L1", "widgetry", keys={"field": "Widgetry"}),
     record("L2", "acme-press", keys={"publisher": "Acme Press"}, captures=capture()),
     record("L3", "widget-review", captures=capture(),
-           keys={"journal": "The Widget Review", "issn": ["1234-5679"],
+           keys={"journal": "The Widget Review", "issn": ["1234-5670"],
                  "siblings": [{"journal": "Widget Review Letters", "issn": ["2222-333X"]}]}),
     record("L4", "widgetry-referees", keys={"field": "Widgetry"}),
     record("L5", "reports"),
 ]
-QUERY = {"journal": "The Widget Review", "issn": ["1234-5679"], "publisher": "Acme Press", "field": "widgetry"}
+QUERY = {"journal": "The Widget Review", "issn": ["1234-5670"], "publisher": "Acme Press", "field": "widgetry"}
 
 
 def seeded(tmp_path):
@@ -161,10 +165,45 @@ def test_l2_and_l3_go_stale_after_the_window_and_other_layers_do_not(tmp_path):
 def test_an_l4_addendum_alone_does_not_supply_the_fields_personas(tmp_path):
     store = user_store(tmp_path)
     put(tmp_path, store, record("L4", "widget-review-addendum",
-                                keys={"field": "Widgetry", "journal": "The Widget Review", "issn": ["1234-5679"]}))
+                                keys={"field": "Widgetry", "journal": "The Widget Review", "issn": ["1234-5670"]}))
     result = core.lookup(QUERY, stores_with(tmp_path), TODAY, 90)
     assert result["layers"]["L4"]["state"] == "missing"
     assert [e["template"] for e in result["layers"]["L4"]["templates"]] == ["L4/widget-review-addendum"]
+
+
+def test_a_subfield_profile_is_preferred_to_the_fields_general_one(tmp_path):
+    store = user_store(tmp_path)
+    put(tmp_path, store, record("L1", "widgetry", keys={"field": "Widgetry"}))
+    put(tmp_path, store, record("L1", "widgetry-applied", keys={"field": "Widgetry", "subfield": "Applied"}))
+
+    def found(**query):
+        layer = core.lookup(dict(field="widgetry", **query), stores_with(tmp_path), TODAY, 90)["layers"]["L1"]
+        return [e["template"] for e in layer["templates"]]
+    assert found(subfield="applied") == ["L1/widgetry-applied"]
+    assert found(subfield="theoretical") == ["L1/widgetry"]
+    assert found() == ["L1/widgetry", "L1/widgetry-applied"]
+
+
+def test_a_record_with_bad_keys_or_no_file_list_is_damaged_and_does_not_crash_lookup(tmp_path):
+    all_stores = seeded(tmp_path)
+    folder = all_stores[0].root / "L3" / "widget-review"
+    rec = json.loads((folder / "template.json").read_text())
+    rec["keys"]["issn"] = 12345670
+    del rec["files"]
+    (folder / "template.json").write_text(json.dumps(rec))
+    result = core.lookup(QUERY, all_stores, TODAY, 90)
+    assert result["layers"]["L3"]["state"] == "damaged" and result["exit"] == 2
+
+
+def test_a_damaged_copy_blocks_the_layer_even_beside_a_usable_copy(tmp_path):
+    first, second = user_store(tmp_path), user_store(tmp_path, "second")
+    put(tmp_path, first, SEED[0])
+    put(tmp_path, second, SEED[0])
+    (second.root / "L0" / "core" / "body.md").write_text("edited by hand\n")
+    layer = core.lookup({}, stores_with(tmp_path, second), TODAY, 90)["layers"]["L0"]
+    assert layer["state"] == "damaged"
+    assert [(e["store"], e["state"]) for e in layer["templates"]] == [(second.label, "damaged"),
+                                                                     (first.label, "found")]
 
 
 def test_an_article_type_layout_is_preferred_to_the_default(tmp_path):
@@ -346,6 +385,98 @@ def test_save_as_a_version_leaves_the_stored_template_alone(tmp_path):
     assert core.load_template(store, out.folder).record["id"] == "core-b"
 
 
+def test_an_answer_is_bound_to_the_content_of_an_added_file(tmp_path):
+    # The differences show an added file by name only. Its content is still part of what the answer covers.
+    store = user_store(tmp_path)
+    put(tmp_path, store, SEED[0], {"body.md": "same\n"})
+    offered = source(tmp_path, SEED[0], {"body.md": "same\n", "notes.md": "what the user was shown\n"})
+    pending = core.register(offered, store, today=TODAY)
+    assert "added file: notes.md" in pending.diff
+    (offered / "notes.md").write_text("swapped after the answer\n", encoding="utf-8")
+    with pytest.raises(core.RefereeError, match="does not match the differences"):
+        core.register(offered, store, today=TODAY, answer="replace", diff_sha256=pending.diff_sha256)
+    assert not (store.root / "L0" / "core" / "notes.md").exists()
+
+
+def test_an_answer_goes_stale_when_the_stored_template_changes(tmp_path):
+    store = user_store(tmp_path)
+    offered, pending = changed(tmp_path, store)
+    third = source(tmp_path, SEED[0], {"body.md": "another session's version\n"})
+    other = core.register(third, store, today=TODAY)
+    core.register(third, store, today=TODAY, answer="replace", diff_sha256=other.diff_sha256)
+    with pytest.raises(core.RefereeError, match="does not match the differences"):
+        core.register(offered, store, today=TODAY, answer="replace", diff_sha256=pending.diff_sha256)
+
+
+def test_symbolic_links_are_refused_in_a_source_and_in_a_store(tmp_path):
+    secret = tmp_path / "secret.md"
+    secret.write_text("not part of any template\n")
+    src = source(tmp_path, SEED[0])
+    (src / "linked.md").symlink_to(secret)
+    store = user_store(tmp_path)
+    with pytest.raises(core.RefereeError, match="Symbolic links: linked.md"):
+        core.register(src, store, today=TODAY)
+    # A layer folder linked to somewhere else (here, a repository) does not carry the write there.
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / "L3").mkdir()
+    store.root.mkdir(parents=True)
+    (store.root / "L3").symlink_to(repo / "L3")
+    with pytest.raises(core.RefereeError, match="symbolic link"):
+        core.register(source(tmp_path, SEED[3]), store, today=TODAY)
+    assert list((repo / "L3").iterdir()) == []
+
+
+def test_a_dot_file_in_a_stored_template_does_not_damage_it(tmp_path):
+    store = user_store(tmp_path)
+    out = put(tmp_path, store, SEED[0])
+    (out.folder / ".DS_Store").write_bytes(b"\x00\x01")
+    assert core.load_template(store, out.folder).problems == []
+    src = source(tmp_path, SEED[5])
+    (src / ".DS_Store").write_bytes(b"\x00")
+    assert not (put_folder(core.register(src, store, today=TODAY)) / ".DS_Store").exists()
+
+
+def put_folder(written):
+    assert isinstance(written, core.Written)
+    return written.folder
+
+
+def test_an_interrupted_replace_is_reported_and_nothing_is_written_over_it(tmp_path):
+    store = user_store(tmp_path)
+    offered, pending = changed(tmp_path, store)
+    staging = store.root / "L0" / ".core.staging"
+    (staging / ".history" / "v1").mkdir(parents=True)
+    for answer in (None, "replace"):
+        with pytest.raises(core.RefereeError, match="Do not delete it"):
+            core.register(offered, store, today=TODAY, answer=answer, diff_sha256=pending.diff_sha256)
+    assert (staging / ".history" / "v1").is_dir()
+    shutil.rmtree(store.root / "L0" / "core")          # the other interrupted state: the target is gone
+    with pytest.raises(core.RefereeError, match="Do not delete it"):
+        core.register(offered, store, today=TODAY)
+    assert not (store.root / "L0" / "core").exists()
+
+
+@pytest.mark.parametrize("bad", ["x\n", "X", "a/b", "../up", ".hidden", ""])
+def test_a_new_id_must_be_a_plain_id(tmp_path, bad):
+    store = user_store(tmp_path)
+    offered, pending = changed(tmp_path, store)
+    with pytest.raises(core.RefereeError):
+        core.register(offered, store, today=TODAY, answer="version", diff_sha256=pending.diff_sha256, new_id=bad)
+    assert sorted(p.name for p in (store.root / "L0").iterdir()) == ["core"]
+    assert any("id must match" in e for e in core.validate_record(dict(SEED[0], id="core\n", files=[])))
+
+
+def test_an_unchanged_template_keeps_the_local_provenance_it_has(tmp_path):
+    store = user_store(tmp_path)
+    src = source(tmp_path, SEED[0])
+    (src / core.LOCAL_PROVENANCE).write_text('{"note": "first"}')
+    out = core.register(src, store, today=TODAY)
+    (src / core.LOCAL_PROVENANCE).write_text('{"note": "second"}')
+    assert core.register(src, store, today=TODAY).action == "unchanged"
+    assert (out.folder / core.LOCAL_PROVENANCE).read_text() == '{"note": "first"}'
+
+
 @pytest.mark.parametrize("layer, name, refused", [
     ("L0", "manuscript.md", True), ("L4", "claims-register.md", True), ("L1", "pre-briefing-notes.md", True),
     ("L3", "referee-report.md", True), ("L5", "referee-report.md", False), ("L5", "decision-letter.md", False),
@@ -507,6 +638,33 @@ def test_no_prompt_without_hashes_or_without_standing(tmp_path):
         run.launch_prompt(folder2, "R0-desk")
 
 
+def test_the_attestation_must_be_one_of_the_hashed_inputs(tmp_path):
+    folder = run_dir(tmp_path)
+    run.write_hashes(folder)                             # hashed first, attested afterwards
+    run.attest(folder, "submissionDocs/paper.md", "own-work", "Mine.", TODAY)
+    with pytest.raises(core.RefereeError, match="not among the hashed inputs"):
+        run.launch_prompt(folder, "R0-desk")
+
+
+def test_run_files_are_never_written_through_a_link(tmp_path):
+    folder = run_dir(tmp_path)
+    outside = tmp_path / "outside.json"
+    (folder / "attestation.json").symlink_to(outside)    # a dangling link: exists() is False
+    with pytest.raises(core.RefereeError, match="real files only"):
+        run.run_folder(folder)
+    with pytest.raises(core.RefereeError):
+        run.attest(folder, "submissionDocs/paper.md", "own-work", "Mine.", TODAY)
+    assert not outside.exists()
+
+
+def test_a_manuscript_where_outputs_go_is_refused(tmp_path):
+    folder = run_dir(tmp_path)
+    (folder / "reports").mkdir()
+    (folder / "reports" / "paper.md").write_text("a manuscript in the wrong place")
+    with pytest.raises(core.RefereeError, match="not hashed as an input"):
+        run.attest(folder, "reports/paper.md", "own-work", "Mine.", TODAY)
+
+
 def test_duplicate_prompt_ids_are_refused():
     with pytest.raises(core.RefereeError, match="two sections"):
         run.prompt_sections("## A\none\n## A\ntwo\n")
@@ -580,24 +738,54 @@ def test_a_deny_term_in_the_record_is_found(tmp_path):
         "template.json:13: deny-list term #1"]
 
 
-def test_local_provenance_is_reported_but_does_not_fail_the_check(tmp_path):
+def test_local_provenance_is_noted_but_does_not_fail_the_check(tmp_path):
     store = user_store(tmp_path)
     src = source(tmp_path, SEED[0])
     (src / core.LOCAL_PROVENANCE).write_text('{"from": "/Users/someone/pack"}')
     core.register(src, store, today=TODAY)
     deny(tmp_path, "zorblatt")
     row = harvest_row(run.harvest(stores_with(tmp_path)), "L0/core")
-    assert row["check"] == "pass" and row["findings"][0].startswith(core.LOCAL_PROVENANCE)
+    assert row["check"] == "pass" and row["findings"] == []
+    assert row["notes"] and row["notes"][0].startswith(core.LOCAL_PROVENANCE)
 
 
-def test_a_template_bundled_at_the_same_content_is_not_harvested(tmp_path, monkeypatch):
+@pytest.mark.parametrize("text", [
+    "see /opt/reviews/paper.pdf", "in /srv/data/x", "at $HOME/drafts", "at ${HOME}/drafts", "file:///Users/x/y.md",
+    "C:/Users/x/y.md", "C:\\Users\\x", "\\\\server\\share\\x", "~/notes.md", "~someone/notes.md", "(/docs/local/x.md)",
+])
+def test_local_paths_are_found(tmp_path, text):
+    store = user_store(tmp_path)
+    put(tmp_path, store, SEED[0], {"body.md": text + "\n"})
+    deny(tmp_path, "zorblatt")
+    assert "body.md:1: a local path" in harvest_row(run.harvest(stores_with(tmp_path)), "L0/core")["findings"]
+
+
+@pytest.mark.parametrize("text", [
+    "https://example.org/home/page/x", "http://example.org/a/b", "and/or", "L3/journal-x", "single/double/open",
+    "a ratio of 1/2", "see section 4.2/4.3", "//example.org/a/b",
+])
+def test_urls_and_ordinary_slashes_are_not_local_paths(tmp_path, text):
+    store = user_store(tmp_path)
+    put(tmp_path, store, SEED[0], {"body.md": text + "\n"})
+    deny(tmp_path, "zorblatt")
+    assert harvest_row(run.harvest(stores_with(tmp_path)), "L0/core")["findings"] == []
+
+
+def test_a_deny_term_is_found_across_lines_spacing_and_accent_forms(tmp_path):
+    store = user_store(tmp_path)
+    put(tmp_path, store, SEED[0], {"body.md": "The Zorblatt\nConjecture.\n", "b.md": "the ZORBLATT   conjecture\n",
+                                   "c.md": "Cafe\u0301 Gadget\n"})
+    deny(tmp_path, "zorblatt  conjecture", "caf\u00e9 gadget")
+    assert harvest_row(run.harvest(stores_with(tmp_path)), "L0/core")["findings"] == [
+        "b.md:1: deny-list term #1", "body.md (across lines): deny-list term #1", "c.md:1: deny-list term #2"]
+
+
+def test_a_template_bundled_at_the_same_content_is_not_harvested(tmp_path):
     store = user_store(tmp_path)
     out = put(tmp_path, store, SEED[0])
-    bundled = tmp_path / "bundled"
+    bundled = tmp_path / "bundled"                     # the bundled store stores_with() names
     (bundled / "L0").mkdir(parents=True)
-    import shutil
     shutil.copytree(out.folder, bundled / "L0" / "core")
-    monkeypatch.setattr(run, "bundled_root", lambda: bundled)
     deny(tmp_path, "zorblatt")
     assert run.harvest(stores_with(tmp_path))["templates"] == []
     (bundled / "L0" / "core" / "body.md").write_text("the bundled copy moved on\n")
@@ -634,7 +822,7 @@ def test_the_command_resolves_the_same_catalog_from_any_directory(tmp_path):
         assert cli(tmp_path, "register", str(source(tmp_path, rec))).returncode == 0
     elsewhere = tmp_path / "another-repository" / "deep"
     elsewhere.mkdir(parents=True)
-    args = ("lookup", "--journal", "The Widget Review", "--issn", "1234-5679", "--publisher", "Acme Press",
+    args = ("lookup", "--journal", "The Widget Review", "--issn", "1234-5670", "--publisher", "Acme Press",
             "--field", "Widgetry", "--json")
     here, there = cli(tmp_path, *args), cli(tmp_path, *args, cwd=elsewhere)
     assert here.returncode == there.returncode
@@ -672,6 +860,22 @@ def test_attest_without_a_terminal_asks_and_lookup_applies_the_standing_check(tm
     assert cli(tmp_path, "prompt", str(folder), "R0-desk").stdout == "Screen the paper.\n\n"
 
 
+def test_the_rule_command_settles_a_collision(tmp_path):
+    second = tmp_path / "second"
+    home_store = tmp_path / "home" / ".researchteam" / "templates"
+    assert cli(tmp_path, "register", str(source(tmp_path, SEED[0], {"body.md": "mine\n"}))).returncode == 0
+    put(tmp_path, core.Store(second / "referee", "user", str(second)), SEED[0], {"body.md": "theirs\n"})
+    (tmp_path / "home" / ".researchteam" / "config.json").write_text(json.dumps({"template_path": [str(second)]}))
+    assert cli(tmp_path, "lookup").returncode == 2
+    assert cli(tmp_path, "rule", "L0/core").returncode == 2             # no terminal and no --winner
+    assert cli(tmp_path, "rule", "L0/core", "--winner", "nowhere").returncode == 2
+    assert cli(tmp_path, "rule", "L0/core", "--winner", str(home_store.resolve())).returncode == 0
+    result = json.loads(cli(tmp_path, "lookup", "--json").stdout)
+    assert result["layers"]["L0"]["templates"][0]["store"] == str(home_store.resolve())
+    # The first store in reading order is the configured one: that is where the ruling is kept.
+    assert (second / "rulings.jsonl").is_file()
+
+
 def test_harvest_from_the_command_fails_closed(tmp_path):
     done = cli(tmp_path, "harvest")
     assert done.returncode == 2 and "no deny list" in done.stderr
@@ -684,6 +888,18 @@ def test_harvest_from_the_command_fails_closed(tmp_path):
 def test_every_bundled_template_passes_its_own_check():
     bundled = core.Store(core.bundled_root(), "bundled", "bundled")
     assert [(t.name, t.problems) for t in core.templates_in(bundled) if t.problems] == []
+
+
+def test_the_bundled_catalog_holds_no_local_file_and_passes_the_mechanical_check():
+    root = core.bundled_root()
+    local_only = {core.LOCAL_PROVENANCE, core.RULINGS, run.DENY_LIST, run.ATTESTATION}
+    bad = [p.relative_to(root).as_posix() for p in root.rglob("*")
+           if p.name in local_only or p.name.startswith(".") or p.is_symlink()]
+    assert bad == []
+    bundled = core.Store(root, "bundled", "bundled")
+    for template in core.templates_in(bundled):
+        findings, notes = run.sanitising_findings(template, [])
+        assert (template.name, findings, notes) == (template.name, [], [])
 
 
 def test_update_never_reads_or_writes_a_template_store():

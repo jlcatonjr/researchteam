@@ -100,29 +100,25 @@ def main(args: argparse.Namespace) -> int:
 
 
 def _dispatch(args) -> int:
-    command = args.referee_command
-    if command == "lookup":
-        return _lookup(args)
-    if command == "register":
-        return _register(args)
-    if command == "rule":
-        return _rule(args)
-    if command == "harvest":
-        return _harvest(args)
-    if command == "attest":
-        return _attest(args)
-    if command == "hash":
-        folder = _run_folder(args.run_folder)
-        if not args.verify:
-            print(f"inputs fixed: {run.write_hashes(folder)}")
-            return 0
-        changes = run.verify_hashes(folder)
-        for change in changes:
-            print(change)
-        print("inputs unchanged" if not changes else f"{len(changes)} input(s) differ from {run.HASHES}")
-        return 1 if changes else 0
-    folder = _run_folder(args.run_folder)                    # prompt
-    sys.stdout.write(run.launch_prompt(folder, args.prompt_id))
+    handlers = {"lookup": _lookup, "register": _register, "rule": _rule, "harvest": _harvest,
+                "attest": _attest, "hash": _hash, "prompt": _prompt}
+    return handlers[args.referee_command](args)
+
+
+def _hash(args) -> int:
+    folder = _run_folder(args.run_folder)
+    if not args.verify:
+        print(f"inputs fixed: {run.write_hashes(folder)}")
+        return 0
+    changes = run.verify_hashes(folder)
+    for change in changes:
+        print(change)
+    print("inputs unchanged" if not changes else f"{len(changes)} input(s) differ from {run.HASHES}")
+    return 1 if changes else 0
+
+
+def _prompt(args) -> int:
+    sys.stdout.write(run.launch_prompt(_run_folder(args.run_folder), args.prompt_id))
     return 0
 
 
@@ -227,6 +223,8 @@ def _harvest(args) -> int:
         print(f"{row['template']}: {row['check']}, bundled copy {row['bundled']}, store {row['store']}{note}")
         for finding in row["findings"]:
             print(f"    {finding}")
+        for note in row["notes"]:
+            print(f"    note: {note}")
     print("A pass is the mechanical check only. Each template still needs the @security review before it is "
           "copied to a branch. A failed template stays local and goes to the operator.")
     return result["exit"]

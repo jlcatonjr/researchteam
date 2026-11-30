@@ -8,10 +8,11 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import re
+import unicodedata
 from pathlib import Path
 
-from .core import (RECORD, LOCAL_PROVENANCE, SCHEMA_VERSION, RefereeError, Store, Template, bundled_root,
-                   content_files, first_user_store, inside_git_worktree, instance_names, sha256_file, templates_in)
+from .core import (RECORD, LOCAL_PROVENANCE, SCHEMA_VERSION, RefereeError, Store, Template, content_files,
+                   first_user_store, inside_git_worktree, instance_names, sha256_file, symlinks_in, templates_in)
 
 ATTESTATION = "attestation.json"
 ATTESTATION_SCHEMA = "researchteam.referee-attestation"
@@ -28,11 +29,29 @@ _NOT_INPUT_FILES = (HASHES, DEVIATIONS, "consolidated-report.md")
 
 
 def run_folder(raw: str | Path) -> Path:
-    """The run folder as an absolute path. It must exist, and it may not be a tracked path of a repository."""
+    """The run folder as an absolute path. It must exist and hold real files only."""
     folder = Path(raw).expanduser().resolve()
     if not folder.is_dir():
         raise RefereeError(f"{folder} is not a folder")
+    links = symlinks_in(folder)
+    if links:
+        raise RefereeError("a run folder holds real files only. Symbolic links: " + ", ".join(links[:10]))
     return folder
+
+
+def _write_new(folder: Path, rel: str, text: str) -> Path:
+    """Create ``rel`` inside the run folder. Never follows a link and never replaces a file."""
+    target = folder / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    resolved_parent = target.parent.resolve()
+    if resolved_parent != folder and folder not in resolved_parent.parents:
+        raise RefereeError(f"{target} is outside the run folder {folder}")
+    try:
+        with open(target, "x", encoding="utf-8") as handle:
+            handle.write(text)
+    except FileExistsError:
+        raise RefereeError(f"{target} already exists and is never rewritten")
+    return target
 
 
 def _inside(folder: Path, raw: str | Path) -> Path:
@@ -57,15 +76,18 @@ def attest(folder: Path, manuscript: str | Path, status: str, statement: str, to
     path = _inside(folder, manuscript)
     if not path.is_file():
         raise RefereeError(f"the manuscript {path} is not a file")
+    relative = path.relative_to(folder)
+    if relative.parts[0] in _NOT_INPUT_DIRS or relative.as_posix() in _NOT_INPUT_FILES:
+        raise RefereeError(f"{relative.as_posix()} is where a run writes its output, so it is not hashed as an "
+                           "input. Put the manuscript under submissionDocs/.")
     target = folder / ATTESTATION
-    if target.exists():
+    if target.exists() or target.is_symlink():
         raise RefereeError(f"{target} already exists. An attestation is not rewritten: start a new run folder, or "
                            "remove it yourself if it was recorded in error.")
     record = {"schema": ATTESTATION_SCHEMA, "schema_version": SCHEMA_VERSION,
-              "manuscript": path.relative_to(folder).as_posix(), "manuscript_sha256": sha256_file(path),
+              "manuscript": relative.as_posix(), "manuscript_sha256": sha256_file(path),
               "date": today.isoformat(), "status": status, "statement": statement.strip()}
-    target.write_text(json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    return target
+    return _write_new(folder, ATTESTATION, json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
 
 
 def check_attestation(folder: Path) -> list[str]:
@@ -135,14 +157,12 @@ def _read_hashes(folder: Path) -> dict[str, str]:
 def write_hashes(folder: Path) -> Path:
     """Fix the inputs before the run. The file is written once and never rewritten."""
     target = folder / HASHES
-    if target.exists():
+    if target.exists() or target.is_symlink():
         raise RefereeError(f"{target} already exists: the inputs of this run are fixed. Use --verify to compare.")
     hashes = _current_hashes(folder)
     if not hashes:
         raise RefereeError("the run folder has no input files")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("".join(f"{digest}  {rel}\n" for rel, digest in sorted(hashes.items())), encoding="utf-8")
-    return target
+    return _write_new(folder, HASHES, "".join(f"{digest}  {rel}\n" for rel, digest in sorted(hashes.items())))
 
 
 def verify_hashes(folder: Path) -> list[str]:
@@ -184,6 +204,9 @@ def launch_prompt(folder: Path, prompt_id: str) -> str:
     if reasons:
         raise RefereeError("the run may not start:\n  - " + "\n  - ".join(reasons))
     recorded = _read_hashes(folder)
+    if recorded.get(ATTESTATION) != sha256_file(folder / ATTESTATION):
+        raise RefereeError(f"{ATTESTATION} is not among the hashed inputs, or changed after hashing. Attest first, "
+                           "then hash: the standing check is one of the run's fixed inputs.")
     path = folder / PROMPTS
     if not path.is_file():
         raise RefereeError(f"no {PROMPTS}")
@@ -200,7 +223,11 @@ def launch_prompt(folder: Path, prompt_id: str) -> str:
 # Harvest (contract section 8)
 # ---------------------------------------------------------------------------------------------------------------
 
-_LOCAL_PATH = re.compile(r"(?<![\w/.:~-])(?:~[\w.-]*/|/(?:Users|home|private|tmp|var|Volumes|mnt|root)/|[A-Za-z]:\\)")
+# An absolute or home-relative path: ~/x, /a/b, a drive letter, a UNC share, $HOME, file://. A URL's path is not
+# one: the look-behind refuses a slash that follows a host name, a scheme or another slash.
+_LOCAL_PATH = re.compile(
+    r"(?<![\w/.:~-])(?:~[\w.-]*/|/(?:[\w.-]+/)+[\w.-]+|/(?:Users|home|private|tmp|var|opt|srv|mnt|root|Volumes)\b)"
+    r"|(?<!\w)[A-Za-z]:[\\/](?!/)|\\\\[\w.-]+\\|\$\{?HOME\b|file://", re.I)
 _CURLY = re.compile("\N{LEFT DOUBLE QUOTATION MARK}[^\N{LEFT DOUBLE QUOTATION MARK}\N{RIGHT DOUBLE QUOTATION MARK}]*"
                     "\N{RIGHT DOUBLE QUOTATION MARK}")
 
@@ -225,13 +252,19 @@ def read_deny_list(store: Store) -> list[str]:
     terms = []
     if path.is_file():
         for line in path.read_text(encoding="utf-8").splitlines():
-            term = line.strip()
+            term = _fold(line)
             if term and not term.startswith("#"):
-                terms.append(term.casefold())
+                terms.append(term)
     if not terms:
         raise RefereeError(f"no deny list: {path} is missing or empty. Harvest fails closed without it. Write one "
                            "term per line: titles, names, venues and anything else that must not be published.")
     return terms
+
+
+def _fold(text: str) -> str:
+    """Text as the deny list compares it: compatibility-normalised, case-folded, runs of white space as one space.
+    A term broken across lines, spaced differently or typed with a combining accent is still found."""
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", text).casefold()).strip()
 
 
 def _blockquote_runs(text: str) -> list[tuple[int, int]]:
@@ -247,15 +280,16 @@ def _blockquote_runs(text: str) -> list[tuple[int, int]]:
     return runs
 
 
-def sanitising_findings(template: Template, deny_terms: list[str]) -> list[str]:
-    """The mechanical check of contract section 8. Deny terms are reported by their line in the deny list, never
-    printed. A clean result is not the ``@security`` review."""
-    findings = list(template.problems)
+def sanitising_findings(template: Template, deny_terms: list[str]) -> tuple[list[str], list[str]]:
+    """The mechanical check of contract section 8, as (findings that fail the template, notes that do not). Deny
+    terms are reported by their place in the deny list, never printed. A clean result is not the ``@security``
+    review."""
+    findings, notes = list(template.problems), []
     files = content_files(template.folder)
     for rel in instance_names(template.layer, files):
         findings.append(f"{rel}: an instance file name")
     if (template.folder / LOCAL_PROVENANCE).exists():
-        findings.append(f"{LOCAL_PROVENANCE}: present in the store and never bundled (it is left out of the copy)")
+        notes.append(f"{LOCAL_PROVENANCE}: kept in the store and left out of any bundled copy")
     for rel in [RECORD] + files:
         path = template.folder / rel
         try:
@@ -263,12 +297,14 @@ def sanitising_findings(template: Template, deny_terms: list[str]) -> list[str]:
         except (OSError, UnicodeDecodeError):
             findings.append(f"{rel}: not readable as text, so it cannot be checked")
             continue
-        folded = text.casefold()
+        folded = _fold(text)
+        lines = [_fold(line) for line in text.splitlines()]
         for index, term in enumerate(deny_terms, 1):
-            position = folded.find(term)
-            if position >= 0:
-                line = folded.count("\n", 0, position) + 1
-                findings.append(f"{rel}:{line}: deny-list term #{index}")
+            if term not in folded:
+                continue
+            line = next((number for number, content in enumerate(lines, 1) if term in content), None)
+            where = f"{rel}:{line}" if line else f"{rel} (across lines)"
+            findings.append(f"{where}: deny-list term #{index}")
         for match in _LOCAL_PATH.finditer(text):
             findings.append(f"{rel}:{text.count(chr(10), 0, match.start()) + 1}: a local path")
         for line in _long_quotations(text):
@@ -276,15 +312,15 @@ def sanitising_findings(template: Template, deny_terms: list[str]) -> list[str]:
         for start, size in _blockquote_runs(text):
             if size > QUOTE_LIMIT:
                 findings.append(f"{rel}:{start}: a block quotation longer than {QUOTE_LIMIT} characters")
-    # The local-provenance note is information, not a failure: the bundled copy simply omits the file.
-    return findings
+    return findings, notes
 
 
 def harvest(all_stores: list[Store]) -> dict:
     """Every user-store template that is not bundled at the same content, with its mechanical check. Reads only."""
     user = first_user_store(all_stores)
     deny_terms = read_deny_list(user)
-    bundled = {t.name: t for t in templates_in(Store(bundled_root(), "bundled", "bundled")) if not t.problems}
+    bundled = {t.name: t for store in all_stores if store.kind == "bundled"
+               for t in templates_in(store) if not t.problems}
     rows, seen = [], set()
     for store in all_stores:
         if store.kind != "user":
@@ -296,12 +332,11 @@ def harvest(all_stores: list[Store]) -> dict:
             twin = bundled.get(template.name)
             if twin and not template.problems and twin.content_hash() == template.content_hash():
                 continue
-            findings = sanitising_findings(template, deny_terms)
-            blocking = [f for f in findings if not f.startswith(LOCAL_PROVENANCE)]
+            findings, notes = sanitising_findings(template, deny_terms)
             venue = template.layer in ("L3", "L4") and ("journal" in template.keys or "issn" in template.keys)
             rows.append({"template": template.name, "store": store.label,
                          "bundled": "different" if twin else "absent",
-                         "check": "fail" if blocking else "pass", "findings": findings,
+                         "check": "fail" if findings else "pass", "findings": findings, "notes": notes,
                          "names_a_venue": venue})
     code = 1 if any(row["check"] == "fail" for row in rows) else 0
     return {"schema": "researchteam.referee-harvest", "schema_version": SCHEMA_VERSION, "templates": rows,

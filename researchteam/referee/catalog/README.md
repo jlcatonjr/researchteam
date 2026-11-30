@@ -8,9 +8,9 @@ repository. Templates a user builds are kept in a user store outside every repos
   question, the standing check and harvest.
 - **Procedure:** `docs/referee-simulation-protocol.md`.
 
-**Status, 2026-11-30:** the contract is a draft and the catalog is empty. The commands
-(`researchteam referee lookup`, `register`, `harvest`, `attest`) are not written yet. Plan:
-`references/plans/referee-simulation-protocol-2026-11-30.plan.md`.
+**Status, 2026-11-30:** the contract is a draft and the bundled catalog is empty: no template has been
+reviewed for release yet. The commands (`researchteam referee lookup`, `register`, `rule`, `harvest`, `attest`,
+`hash`, `prompt`) are written. Plan: `references/plans/referee-simulation-protocol-2026-11-30.plan.md`.
 
 ## Why it is here and not under `templates/`
 
