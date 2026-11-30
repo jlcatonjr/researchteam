@@ -786,6 +786,7 @@ def test_local_paths_are_found(tmp_path, text):
 @pytest.mark.parametrize("text", [
     "https://example.org/home/page/x", "http://example.org/a/b", "and/or", "L3/journal-x", "single/double/open",
     "a ratio of 1/2", "see section 4.2/4.3", "//example.org/a/b", "about ~5/10 of them", "~3 weeks",
+    "Report structure follows the field profile: three points", "the standards file: fit and criteria",
 ])
 def test_urls_and_ordinary_slashes_are_not_local_paths(tmp_path, text):
     store = user_store(tmp_path)

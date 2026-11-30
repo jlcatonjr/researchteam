@@ -224,12 +224,12 @@ def launch_prompt(folder: Path, prompt_id: str) -> str:
 # ---------------------------------------------------------------------------------------------------------------
 
 # An absolute or home-relative path: ~/x, ~name/x, /a/b, a known root after anything but a host name, a drive
-# letter, a UNC share, $HOME, %USERPROFILE%, file:. The path of a URL with its host is not one: the look-behind
+# letter, a UNC share, $HOME, %USERPROFILE%, file:/. The path of a URL with its host is not one: the look-behind
 # refuses a slash that follows a host name, a scheme or another slash.
 _LOCAL_PATH = re.compile(
     r"(?<![\w/.:~-])(?:~/|~[A-Za-z][\w.-]*/|/(?:[\w.-]+/)+[\w.-]+)"
     r"|(?<![\w/.~-])/(?:Users|home|private|tmp|var|opt|srv|mnt|root|Volumes)\b"
-    r"|(?<!\w)[A-Za-z]:[\\/](?!/)|\\\\[\w.-]+\\|\$\{?HOME\b|%(?:USERPROFILE|HOMEPATH|APPDATA|LOCALAPPDATA)%|file:",
+    r"|(?<!\w)[A-Za-z]:[\\/](?!/)|\\\\[\w.-]+\\|\$\{?HOME\b|%(?:USERPROFILE|HOMEPATH|APPDATA|LOCALAPPDATA)%|(?<!\w)file:/",
     re.I)
 _CURLY = re.compile("\N{LEFT DOUBLE QUOTATION MARK}[^\N{LEFT DOUBLE QUOTATION MARK}\N{RIGHT DOUBLE QUOTATION MARK}]*"
                     "\N{RIGHT DOUBLE QUOTATION MARK}")
