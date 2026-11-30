@@ -60,6 +60,7 @@ nav:
       - workflow-sync: api-reference/workflow-sync.md
       - personalize: api-reference/personalize.md
       - doctor: api-reference/doctor.md
+      - referee: api-reference/referee.md
       - drift: api-reference/drift.md
       - frozen surfaces: api-reference/frozen.md
       - notes: api-reference/notes.md

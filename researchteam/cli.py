@@ -194,6 +194,9 @@ def main() -> None:
         "pinned commit, and --bridge-check per bridge (rewrites the gitignored bridge-check reports)",
     )
 
+    from .referee import _cmd as _referee_cmd
+    _referee_cmd.add_parser(sub)
+
     args = parser.parse_args()
 
     if args.command == "init":
@@ -246,6 +249,10 @@ def main() -> None:
         root = _find_repo_root(require_marker=False)
         from ._doctor_cmd import run_doctor
         run_doctor(root, drift=args.drift)
+
+    elif args.command == "referee":
+        # Works from any directory: the catalog is package data and the user store is under the home folder.
+        sys.exit(_referee_cmd.main(args))
 
 
 # ---------------------------------------------------------------------------

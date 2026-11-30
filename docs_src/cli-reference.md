@@ -16,9 +16,12 @@ researchteam [--version] <command> [options]
 | [`materialize`](#materialize) | Re-render the agent team from `brief.json` on every agent surface, then re-personalize |
 | [`status`](#status) | Show marker info and CLI version |
 | [`doctor`](#doctor) | Diagnose researchteam ↔ agentteams toolchain health |
+| [`referee`](#referee) | Referee template catalog and run checks for a simulated peer review |
 
 `update`, `personalize` and `materialize` run only inside a derived repo (they walk up from the current directory
 for a `.researchteam` marker and exit 1 without one). `status` and `doctor` also work in the upstream repo.
+`referee` works from any directory: its catalog is in the installed package and the user's store is under the
+home folder.
 
 ---
 
@@ -149,6 +152,52 @@ researchteam doctor [--drift]
 | `--drift` | Also check drift that needs the network or agentteams: seeded files vs upstream at the pinned commit, and `--bridge-check` per bridge (rewrites the gitignored bridge-check reports) |
 
 Implementation: [`doctor`](api-reference/doctor.md).
+
+---
+
+## `referee`
+
+The template catalog and run checks of the
+[Referee Simulation Protocol](https://github.com/jlcatonjr/researchteam/blob/main/docs/referee-simulation-protocol.md).
+The rules are in the catalog contract, `researchteam/referee/catalog/CONTRACT.md`.
+
+```text
+researchteam referee lookup [--journal NAME] [--issn ISSN]... [--publisher NAME] [--field NAME]
+                            [--subfield NAME] [--article-type TYPE] [--review-model single|double|open]
+                            [--conference] [--run RUN_FOLDER] [--json]
+researchteam referee register FOLDER [--answer keep|replace|version --diff-sha256 HASH [--new-id ID]]
+researchteam referee rule LAYER/ID [--winner STORE]
+researchteam referee harvest [--json]
+researchteam referee attest RUN_FOLDER --manuscript FILE [--status STATUS --statement TEXT]
+researchteam referee hash RUN_FOLDER [--verify]
+researchteam referee prompt RUN_FOLDER PROMPT_ID
+```
+
+| Subcommand | What it does |
+|---|---|
+| `lookup` | Reports, for each layer L0 to L5, whether the catalog holds a template for the journal: `found`, `stale`, `missing`, `collision` or `damaged`. Run it before writing any referee material. It never returns another journal's standards. With a run folder it also applies the standing check |
+| `register` | Saves a template folder into the first user store. If a different template of that layer and id exists, it shows the differences and asks: keep, replace (the stored version moves to `.history/`), or save as a new id. No flag skips the question |
+| `rule` | Records which store `lookup` uses for a template that two stores hold differently |
+| `harvest` | Lists user-store templates that are not bundled, with a mechanical sanitising check. Reads only. Fails closed without `deny-list.txt` in the first user store |
+| `attest` | Records the requester's declaration about the manuscript in the run folder, once |
+| `hash` | Fixes the SHA-256 of the run's inputs, once; with the verify flag, lists inputs changed since |
+| `prompt` | Prints one launch prompt from the hashed prompts file, byte for byte |
+
+Stores are read in this order: each folder in `RESEARCHTEAM_TEMPLATE_PATH`, each folder in `template_path` of
+`~/.researchteam/config.json`, the default store `~/.researchteam/templates/`, then the bundled catalog. A user
+store may not be inside a git worktree.
+
+Without a terminal, `register` and `attest` write nothing when an answer is needed. They print the question and
+exit `3`. The agent puts the question to the user and passes the answer back with the answer options shown above.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Done |
+| 1 | A finding: a missing or stale layer, a changed input, a failed sanitising check, or an attestation whose status stops the run |
+| 2 | A refusal or a usage error |
+| 3 | An answer is needed and there is no terminal to ask in |
+
+Implementation: [`referee`](api-reference/referee.md).
 
 ---
 

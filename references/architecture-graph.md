@@ -3,9 +3,9 @@
 
 > **Auto-generated.** Regenerated on every commit that touches the `researchteam` package. Do not edit manually — changes will be overwritten.
 
-- Modules mapped: **17**
-- Packages: **1**
-- Internal import edges: **39**
+- Modules mapped: **21**
+- Packages: **2**
+- Internal import edges: **43**
 - Distinct external dependencies: **1**
 
 ---
@@ -22,7 +22,8 @@ Inter-package import dependencies (module-level detail in the tables below).
 
 | Package | Modules | Depends on |
 | --- | --- | --- |
-| `researchteam` | 17 | — |
+| `researchteam` | 18 | `researchteam.referee` |
+| `researchteam.referee` | 3 | — |
 
 ---
 
@@ -54,7 +55,11 @@ Every module, coloured by package (full adjacency in the table below).
 | `researchteam._term_core_upstream` | `researchteam._release` | `researchteam._update_cmd` |
 | `researchteam._update_cmd` | `researchteam._agentteams_provenance`, `researchteam._drift`, `researchteam._fetch`, `researchteam._frozen`, `researchteam._manifest`, `researchteam._notes`, `researchteam._personalize`, `researchteam._term_core_upstream` | `researchteam._doctor_cmd`, `researchteam.cli` |
 | `researchteam._workflow_sync` | — | `researchteam.cli` |
-| `researchteam.cli` | `researchteam`, `researchteam._doctor_cmd`, `researchteam._drift`, `researchteam._fetch`, `researchteam._init_cmd`, `researchteam._manifest`, `researchteam._personalize`, `researchteam._release`, `researchteam._update_cmd`, `researchteam._workflow_sync` | `researchteam.__main__` |
+| `researchteam.cli` | `researchteam`, `researchteam._doctor_cmd`, `researchteam._drift`, `researchteam._fetch`, `researchteam._init_cmd`, `researchteam._manifest`, `researchteam._personalize`, `researchteam._release`, `researchteam._update_cmd`, `researchteam._workflow_sync`, `researchteam.referee._cmd` | `researchteam.__main__` |
+| `researchteam.referee` | — | — |
+| `researchteam.referee._cmd` | `researchteam.referee.core`, `researchteam.referee.run` | `researchteam.cli` |
+| `researchteam.referee.core` | — | `researchteam.referee._cmd`, `researchteam.referee.run` |
+| `researchteam.referee.run` | `researchteam.referee.core` | `researchteam.referee._cmd` |
 
 ---
 
@@ -77,6 +82,9 @@ flowchart LR
     classDef sub  fill:#eef6ee,stroke:#3f8f4f,color:#000
     researchteam["researchteam"]
     class researchteam root
+    researchteam_referee["researchteam.referee"]
+    class researchteam_referee sub
+    researchteam --> researchteam_referee
 ```
 
 ```dot
@@ -85,6 +93,8 @@ digraph "researchteam architecture" {
     node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eef6ee"];
     edge [fontsize=9];
     "researchteam" [fillcolor="#e8eefb"];
+    "researchteam.referee" [fillcolor="#eef6ee"];
+    "researchteam" -> "researchteam.referee";
 }
 ```
 
@@ -281,13 +291,56 @@ digraph "researchteam architecture" {
         "researchteam._personalize",
         "researchteam._release",
         "researchteam._update_cmd",
-        "researchteam._workflow_sync"
+        "researchteam._workflow_sync",
+        "researchteam.referee._cmd"
+      ],
+      "external": [],
+      "repo_local": []
+    },
+    "researchteam.referee": {
+      "package": "researchteam",
+      "path": "researchteam/referee/__init__.py",
+      "is_package": true,
+      "imports_internal": [],
+      "external": [],
+      "repo_local": []
+    },
+    "researchteam.referee._cmd": {
+      "package": "researchteam.referee",
+      "path": "researchteam/referee/_cmd.py",
+      "is_package": false,
+      "imports_internal": [
+        "researchteam.referee.core",
+        "researchteam.referee.run"
+      ],
+      "external": [],
+      "repo_local": []
+    },
+    "researchteam.referee.core": {
+      "package": "researchteam.referee",
+      "path": "researchteam/referee/core.py",
+      "is_package": false,
+      "imports_internal": [],
+      "external": [],
+      "repo_local": []
+    },
+    "researchteam.referee.run": {
+      "package": "researchteam.referee",
+      "path": "researchteam/referee/run.py",
+      "is_package": false,
+      "imports_internal": [
+        "researchteam.referee.core"
       ],
       "external": [],
       "repo_local": []
     }
   },
-  "package_edges": [],
+  "package_edges": [
+    {
+      "source": "researchteam",
+      "target": "researchteam.referee"
+    }
+  ],
   "module_edges": [
     {
       "source": "researchteam.__main__",
@@ -444,6 +497,22 @@ digraph "researchteam architecture" {
     {
       "source": "researchteam.cli",
       "target": "researchteam._workflow_sync"
+    },
+    {
+      "source": "researchteam.cli",
+      "target": "researchteam.referee._cmd"
+    },
+    {
+      "source": "researchteam.referee._cmd",
+      "target": "researchteam.referee.core"
+    },
+    {
+      "source": "researchteam.referee._cmd",
+      "target": "researchteam.referee.run"
+    },
+    {
+      "source": "researchteam.referee.run",
+      "target": "researchteam.referee.core"
     }
   ],
   "external_dependencies": [

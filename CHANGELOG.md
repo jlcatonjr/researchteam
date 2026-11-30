@@ -5,6 +5,22 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+- **Referee simulation: the protocol, the template catalog and `researchteam referee`** (draft).
+  `docs/referee-simulation-protocol.md` is a field-agnostic procedure for simulating the peer review of an author's
+  own manuscript against one journal's standards. Its reusable parts are templates in six layers, specified in
+  `researchteam/referee/catalog/CONTRACT.md`.
+  - `researchteam referee lookup` reports what the catalog holds for a journal, layer by layer, so that only the
+    missing layers are built. It never returns another journal's standards.
+  - `register` saves a template into a user store outside every repository. A change to an existing template stops
+    with a question (keep, replace, save as a version); no flag skips it, and a replaced version is kept in
+    `.history/`. `rule` settles a template two stores hold differently.
+  - `attest` records the requester's declaration about the manuscript. A run does not start without it, or when
+    the manuscript is held under a reviewer's confidentiality duty. `hash` fixes the run's inputs and `prompt`
+    prints launch prompts from the hashed prompts file.
+  - `harvest` lists user-store templates that are not bundled and runs a mechanical sanitising check. It fails
+    closed without the user's deny list.
+  - The bundled catalog is package data and is empty in this version. The protocol is not yet a managed file.
+
 - **Survey toolkit, step D part 1: the frame** (`scripts/survey/survey_cells.py`, `survey_changelog.py`,
   `survey_frame.py`), with the operator's rulings of 2026-11-25. New bridge command
   `survey-frame <project> <final file> --out <frame> --passages <path>`: the frame of a passage or work study and its
