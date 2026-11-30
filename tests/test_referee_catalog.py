@@ -455,7 +455,8 @@ def test_a_damaged_templates_problem_text_holds_no_absolute_path(tmp_path):
     all_stores = seeded(tmp_path)
     (all_stores[0].root / "L0" / "core" / "template.json").unlink()
     result = core.lookup({}, all_stores, TODAY, 90)
-    assert result["layers"]["L0"]["state"] == "damaged" and str(tmp_path) not in json.dumps(result)
+    problems = result["layers"]["L0"]["templates"][0]["problems"]      # (this test's store label is its path)
+    assert result["layers"]["L0"]["state"] == "damaged" and problems and "/" not in " ".join(problems)
 
 
 def test_a_dot_file_in_a_stored_template_does_not_damage_it(tmp_path):
