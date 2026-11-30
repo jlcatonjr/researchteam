@@ -148,7 +148,7 @@ def _lookup(args) -> int:
             if "version" in entry:
                 detail += f", version {entry['version']}"
             if "newest_capture" in entry:
-                detail += f", newest capture {entry['newest_capture']}"
+                detail += f", newest page version {entry['newest_capture']}, last checked {entry['last_checked']}"
             if "stores" in entry:
                 detail += ", in " + " and ".join(entry["stores"])
             print(f"      {entry['template']}: {detail}")

@@ -63,7 +63,7 @@ catalog, holding its files and one record, `template.json`:
   "parents": [ "L2/publisher-y" ],  // templates this one was built from or rests on
   "captures"?: [                    // required for L2 and L3: one entry per fetched page
     { "url", "captured": "YYYY-MM-DD", "state": "live" | "archived", "archive_url"?,
-      "covers"?: "journals" | "books" | "both" | "unstated" }
+      "retrieved"?: "YYYY-MM-DD", "covers"?: "journals" | "books" | "both" | "unstated" }
   ],
   "files": [ { "path", "sha256" } ] // every other file in the folder, paths relative to it
 }
@@ -72,6 +72,9 @@ catalog, holding its files and one record, `template.json`:
 - **`register` writes `version` and `files`.** The folder handed to `register` needs only the other fields. Any
   `files` list in it is replaced by the hashes of the files actually there.
 
+- **`captured` and `retrieved`.** `captured` is the date of the page version that was read: the day of the fetch
+  for a live page, the archive's capture date for an archived one. `retrieved` is the day it was read, and defaults
+  to `captured`. A file built from archived captures says so in its text.
 - **Provenance tags in the text.** Each statement in an L2 or L3 file carries one of `[JOURNAL]`, `[PUBLISHER]`,
   `[PROFESSION]` or `[SYN]` (the compiler's own synthesis). A statement not confirmed from a fetched page is marked
   `UNVERIFIED`.
@@ -99,7 +102,9 @@ review model, and whether the venue is a conference. It reads every store (secti
 | `collision` | Two stores hold the same layer and id with different content, and no ruling is recorded (section 6) |
 | `damaged` | A match failed the hash check of section 3 |
 
-- The freshness window is **90 days**, counted from the newest `captured` date. The user config can change it.
+- The freshness window is **90 days**, counted from the newest `retrieved` date: the last day the sources were
+  checked. An archived capture can be much older than that, and the result gives both dates. The user config can
+  change the window (`freshness_days`).
 - A `stale` template is *refreshed*: its pages are fetched again, the differences are shown to the user, and the
   new version is registered. It is not rebuilt from nothing.
 - The result is printed as text, or as JSON with `--json`, and is copied into the run's plan.

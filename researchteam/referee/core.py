@@ -240,6 +240,10 @@ def validate_record(record) -> list[str]:
             errors.append(f"{where}.url must be an http or https URL")
         if not _is_date(capture.get("captured")):
             errors.append(f"{where}.captured must be a date, YYYY-MM-DD")
+        if "retrieved" in capture and not _is_date(capture["retrieved"]):
+            errors.append(f"{where}.retrieved must be a date, YYYY-MM-DD")
+        elif _is_date(capture.get("captured")) and capture.get("retrieved", capture["captured"]) < capture["captured"]:
+            errors.append(f"{where}.retrieved is earlier than the page version it read")
         if capture.get("state") not in ("live", "archived"):
             errors.append(f"{where}.state must be live or archived")
         if capture.get("state") == "archived" and not isinstance(capture.get("archive_url"), str):
@@ -287,6 +291,15 @@ class Template:
     def newest_capture(self) -> str | None:
         dates = [capture["captured"] for capture in self.record.get("captures", [])
                  if isinstance(capture, dict) and _is_date(capture.get("captured"))]
+        return max(dates) if dates else None
+
+    def last_checked(self) -> str | None:
+        """The newest date a source was read. For a live page that is its capture date. For an archived capture it
+        is the day the archive was read, which can be long after the capture: the freshness window counts from
+        here, because reading the same archive again the next day would find nothing new."""
+        dates = [capture.get("retrieved", capture["captured"]) for capture in self.record.get("captures", [])
+                 if isinstance(capture, dict) and _is_date(capture.get("captured"))
+                 and _is_date(capture.get("retrieved", capture["captured"]))]
         return max(dates) if dates else None
 
     def content_hash(self) -> str:
@@ -494,10 +507,11 @@ def lookup(query: dict, all_stores: list[Store], today: _dt.date, window_days: i
         for template in _narrow(layer, candidates, query):
             entry = {"template": template.name, "store": template.store.label, "state": "found",
                      "version": template.record.get("version", 1), "title": template.record["title"]}
-            newest = template.newest_capture()
-            if newest:
+            newest, checked = template.newest_capture(), template.last_checked()
+            if newest and checked:
                 entry["newest_capture"] = newest
-                if layer in CAPTURE_LAYERS and (today - _dt.date.fromisoformat(newest)).days > window_days:
+                entry["last_checked"] = checked
+                if layer in CAPTURE_LAYERS and (today - _dt.date.fromisoformat(checked)).days > window_days:
                     entry["state"] = "stale"
             if "journal" in template.keys or "issn" in template.keys:
                 entry["journal_specific"] = True

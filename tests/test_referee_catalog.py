@@ -162,6 +162,20 @@ def test_l2_and_l3_go_stale_after_the_window_and_other_layers_do_not(tmp_path):
     assert core.lookup(QUERY, stores_with(tmp_path), TODAY, 365)["exit"] == 0
 
 
+def test_freshness_counts_from_the_day_an_archived_page_was_read(tmp_path):
+    # The journal's own pages were reachable only as an old archive capture, read a month ago: not stale yet.
+    archived = [{"url": "https://journal.example/guide", "captured": "2028-01-15", "state": "archived",
+                 "archive_url": "https://archive.example/2028/guide", "retrieved": FRESH}]
+    store = user_store(tmp_path)
+    put(tmp_path, store, dict(SEED[3], captures=archived))
+    entry = core.lookup(QUERY, stores_with(tmp_path), TODAY, 90)["layers"]["L3"]["templates"][0]
+    assert (entry["state"], entry["newest_capture"], entry["last_checked"]) == ("found", "2028-01-15", FRESH)
+    later = core.lookup(QUERY, stores_with(tmp_path), dt.date(2030, 9, 1), 90)["layers"]["L3"]
+    assert later["state"] == "stale"
+    bad = dict(SEED[3], files=[], captures=[dict(archived[0], retrieved="2027-01-01")])
+    assert any("retrieved is earlier" in e for e in core.validate_record(bad))
+
+
 def test_an_l4_addendum_alone_does_not_supply_the_fields_personas(tmp_path):
     store = user_store(tmp_path)
     put(tmp_path, store, record("L4", "widget-review-addendum",
