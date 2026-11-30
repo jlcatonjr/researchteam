@@ -38,7 +38,8 @@ Defaults adopted without a question (the operator can change either):
    `docs/historical-context-protocol.md` and `docs/term-index-protocol.md`.
 2. **The bundled catalog,** with the file set of `templates/concept-map/` (`CONTRACT.md`, `README.md`,
    `FILES.sha256`, `example/`, `tests/`) and a `catalog.json` index. Unlike concept-map, which is vendored and
-   not in the wheel, it ships inside the package. Step B fixes its path; hashes are relative to the package.
+   not in the wheel, it ships inside the package, at `researchteam/referee/catalog/` (fixed in step A, with
+   the contract). Hashes are relative to that folder.
    Layers:
 
    | Layer | Content | Scope |
