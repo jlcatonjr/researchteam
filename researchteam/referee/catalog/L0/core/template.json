@@ -1,0 +1,32 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "2aa9f4309227e34a51c17e70181bff8f6528de444b48172f1e5aa76458a20f19"
+    },
+    {
+      "path": "common-protocol.md",
+      "sha256": "09ac21ebea054be3a04515a2194662b84762dbee07b014ffa392cf47cb06e471"
+    },
+    {
+      "path": "reconciliation.md",
+      "sha256": "dfe06ec66126daa4cb2d397f75d3d88808860a2949f5c7fd377fe3672bf77eef"
+    },
+    {
+      "path": "run-deviations.md",
+      "sha256": "cf34a5e165cfe203a16b64b4d9808a9294bc5d415ed32d52a2d79c7d2950b7d2"
+    },
+    {
+      "path": "run-prompts.md",
+      "sha256": "07a96c2dd51b1540541c07adcb0cd425ba58b99979a3893bf76c38db9f3a97c3"
+    }
+  ],
+  "id": "core",
+  "keys": {},
+  "layer": "L0",
+  "parents": [],
+  "schema": "researchteam.referee-template",
+  "schema_version": "1.0",
+  "title": "Core procedure: common protocol, run prompts, deviations log, reconciliation",
+  "version": 1
+}

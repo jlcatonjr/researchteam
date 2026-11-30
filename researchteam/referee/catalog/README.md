@@ -8,9 +8,17 @@ repository. Templates a user builds are kept in a user store outside every repos
   question, the standing check and harvest.
 - **Procedure:** `docs/referee-simulation-protocol.md`.
 
-**Status, 2026-11-30:** the contract is a draft and the bundled catalog is empty: no template has been
-reviewed for release yet. The commands (`researchteam referee lookup`, `register`, `rule`, `harvest`, `attest`,
-`hash`, `prompt`) are written. Plan: `references/plans/referee-simulation-protocol-2026-11-30.plan.md`.
+**Status, 2026-11-30:** the contract is a draft. The catalog holds eleven templates, listed in `catalog.json`:
+the core procedure and a single-referee variant (L0), an economics field profile (L1), two publisher profiles
+(L2), two journals' standards (L3), an economics referee team with two journal addenda (L4), and the report
+layouts (L5). Each was sanitised and reviewed before it was added.
+
+The publisher and journal files (L2, L3) were transcribed from pages read on 2026-11-30, several of them through
+archive captures because the live pages refused the fetch. Check a quotation against its page before relying on
+it. `lookup` reports each file's newest page version and the day its sources were last checked.
+
+`catalog.json` and `FILES.sha256` are generated: run `python -m researchteam.referee._index` after a reviewed
+change to a template, never edit them by hand.
 
 ## Why it is here and not under `templates/`
 

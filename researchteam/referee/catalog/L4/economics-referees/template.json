@@ -1,0 +1,54 @@
+{
+  "files": [
+    {
+      "path": "R0-handling-editor.md",
+      "sha256": "4c97eedaf0f6e2f6db81f5d47f96fc3069b0157b2c0d2422edeae6c7996e9e44"
+    },
+    {
+      "path": "R1-economic-theorist.md",
+      "sha256": "0d8cfe6bc0bb54881eec4407ec9bebc924f7e0783cf57d414de431360396c058"
+    },
+    {
+      "path": "R2-experimental-economist.md",
+      "sha256": "cedbfa43b804f699ec6d9295e9c70bb0529cd26e5fca90510fe62d73a15cb299"
+    },
+    {
+      "path": "R3-methods-specialist.md",
+      "sha256": "f36b548d3c630c905fa966c918f7562aa569cf6b1047eb3fcfcf5fa71fec94e0"
+    },
+    {
+      "path": "R4-econometrician.md",
+      "sha256": "065ee26a05678376babf83df6b95c50ae15ffafd89debd91f2f0621ec97a5994"
+    },
+    {
+      "path": "R5-institutional-economist.md",
+      "sha256": "86b3e3dec0c8d8821492ac2243b7cbe8ff359e23058ad579a8779f36b4be614b"
+    },
+    {
+      "path": "R6-citation-claim-auditor.md",
+      "sha256": "d1df35d74e770ad854f66b33cdf113c593cd65ec231e0f2499ef3a6e9b39e5fe"
+    },
+    {
+      "path": "R7-fairness-reviewer.md",
+      "sha256": "e01485138a03d4295bdceb6f50b87a23e9b67df80bf18fd0ec6b1ba78b5fea56"
+    },
+    {
+      "path": "README.md",
+      "sha256": "184634253540ed18af8df4a86edfbed876f72b33c5838d3f6f4475d1173e87f8"
+    }
+  ],
+  "id": "economics-referees",
+  "keys": {
+    "field": "Economics"
+  },
+  "layer": "L4",
+  "parents": [
+    "L0/core",
+    "L1/economics",
+    "L5/reports"
+  ],
+  "schema": "researchteam.referee-template",
+  "schema_version": "1.0",
+  "title": "Economics referee team: editor, five perspectives, auditor, fairness reviewer",
+  "version": 2
+}

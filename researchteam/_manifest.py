@@ -49,6 +49,12 @@ SCHOLARLY_MANAGED_FILES = [
     "docs/news-perspective-protocol.md",
     "docs/historical-context-protocol.md",
     "docs/concept-map-protocol.md",                # procedure; the exporter and component are vendored (templates/concept-map)
+    # Referee simulation: the procedure and the skill that sends an agent to the catalog first. The catalog and
+    # the `referee` command are in the installed package, not synced files (researchteam/referee/).
+    "docs/referee-simulation-protocol.md",
+    # The skill is synced like any managed file: a derived repository's own edits to it are shown as a diff by an
+    # interactive update and replaced by `update --yes`. Project notes belong in the project's CLAUDE.md.
+    ".claude/skills/referee-lookup/SKILL.md",
     "scripts/check_methodology_coverage.sh",
     "scripts/check_historical_context.sh",
     "scripts/check_citation_integrity.sh",

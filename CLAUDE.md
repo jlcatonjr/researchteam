@@ -37,6 +37,12 @@ Primary outputs:
    Follow `docs/term-index-protocol.md`. A clean check means WELL-FORMED AND CURRENT, not that terms
    are used in their defined sense. This rule applies where the repository carries the term-index
    scripts (the scholarly profile).
+9. Before writing any referee report, referee persona or journal refereeing standard, run
+   `researchteam referee lookup` for the journal and build only the layers it reports as missing. Save a new
+   template with `researchteam referee register`, which asks before it changes an existing one. Review only a
+   manuscript the requester may put into an AI tool, recorded with `researchteam referee attest`. Follow
+   `docs/referee-simulation-protocol.md`. Every output is a simulation and is never submitted as a referee's
+   report. This rule applies where the installed researchteam has the `referee` command.
 
 ## Quick Start
 

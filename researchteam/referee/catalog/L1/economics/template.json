@@ -1,0 +1,40 @@
+{
+  "captures": [
+    {
+      "captured": "2026-11-30",
+      "state": "live",
+      "url": "https://doi.org/10.1257/jep.31.1.231"
+    },
+    {
+      "captured": "2026-11-30",
+      "state": "live",
+      "url": "https://econometricsociety.org/publications/econometrica/guidelines-referees"
+    },
+    {
+      "captured": "2026-11-30",
+      "state": "live",
+      "url": "https://www.econometricsociety.org/publications/theoretical-economics/policies/guidelines-for-referees"
+    },
+    {
+      "captured": "2026-11-30",
+      "state": "live",
+      "url": "https://www.aeaweb.org/journals/aer/reviewers"
+    }
+  ],
+  "files": [
+    {
+      "path": "field-profile.md",
+      "sha256": "956fa850e73a0d7bccfbe83a6f70cf34f09bb5d3c89904ba4ef7529dc8141181"
+    }
+  ],
+  "id": "economics",
+  "keys": {
+    "field": "Economics"
+  },
+  "layer": "L1",
+  "parents": [],
+  "schema": "researchteam.referee-template",
+  "schema_version": "1.0",
+  "title": "Economics: review culture, report form and referee perspectives",
+  "version": 2
+}

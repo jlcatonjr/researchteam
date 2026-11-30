@@ -1,0 +1,44 @@
+{
+  "captures": [
+    {
+      "captured": "2026-11-30",
+      "covers": "journals",
+      "state": "live",
+      "url": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals"
+    },
+    {
+      "captured": "2026-11-30",
+      "covers": "journals",
+      "state": "live",
+      "url": "https://www.elsevier.com/reviewer/how-to-review"
+    },
+    {
+      "captured": "2026-11-30",
+      "covers": "journals",
+      "state": "live",
+      "url": "https://www.elsevier.com/about/policies-and-standards/publishing-ethics"
+    },
+    {
+      "captured": "2026-11-30",
+      "covers": "books",
+      "state": "live",
+      "url": "https://www.elsevier.com/about/policies-and-standards/the-use-of-generative-ai-and-ai-assisted-technologies-in-the-review-process"
+    }
+  ],
+  "files": [
+    {
+      "path": "publisher-profile.md",
+      "sha256": "1256f71319c2a20586abbb566ee0f9925a0a1714b02d89b6abae4ac480c834e0"
+    }
+  ],
+  "id": "elsevier",
+  "keys": {
+    "publisher": "Elsevier"
+  },
+  "layer": "L2",
+  "parents": [],
+  "schema": "researchteam.referee-template",
+  "schema_version": "1.0",
+  "title": "Elsevier: reviewer AI policy, confidentiality, conduct and recommendation menu",
+  "version": 2
+}

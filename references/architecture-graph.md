@@ -3,9 +3,9 @@
 
 > **Auto-generated.** Regenerated on every commit that touches the `researchteam` package. Do not edit manually — changes will be overwritten.
 
-- Modules mapped: **21**
+- Modules mapped: **22**
 - Packages: **2**
-- Internal import edges: **43**
+- Internal import edges: **44**
 - Distinct external dependencies: **1**
 
 ---
@@ -23,7 +23,7 @@ Inter-package import dependencies (module-level detail in the tables below).
 | Package | Modules | Depends on |
 | --- | --- | --- |
 | `researchteam` | 18 | `researchteam.referee` |
-| `researchteam.referee` | 3 | — |
+| `researchteam.referee` | 4 | — |
 
 ---
 
@@ -58,7 +58,8 @@ Every module, coloured by package (full adjacency in the table below).
 | `researchteam.cli` | `researchteam`, `researchteam._doctor_cmd`, `researchteam._drift`, `researchteam._fetch`, `researchteam._init_cmd`, `researchteam._manifest`, `researchteam._personalize`, `researchteam._release`, `researchteam._update_cmd`, `researchteam._workflow_sync`, `researchteam.referee._cmd` | `researchteam.__main__` |
 | `researchteam.referee` | — | — |
 | `researchteam.referee._cmd` | `researchteam.referee.core`, `researchteam.referee.run` | `researchteam.cli` |
-| `researchteam.referee.core` | — | `researchteam.referee._cmd`, `researchteam.referee.run` |
+| `researchteam.referee._index` | `researchteam.referee.core` | — |
+| `researchteam.referee.core` | — | `researchteam.referee._cmd`, `researchteam.referee._index`, `researchteam.referee.run` |
 | `researchteam.referee.run` | `researchteam.referee.core` | `researchteam.referee._cmd` |
 
 ---
@@ -316,6 +317,16 @@ digraph "researchteam architecture" {
       "external": [],
       "repo_local": []
     },
+    "researchteam.referee._index": {
+      "package": "researchteam.referee",
+      "path": "researchteam/referee/_index.py",
+      "is_package": false,
+      "imports_internal": [
+        "researchteam.referee.core"
+      ],
+      "external": [],
+      "repo_local": []
+    },
     "researchteam.referee.core": {
       "package": "researchteam.referee",
       "path": "researchteam/referee/core.py",
@@ -509,6 +520,10 @@ digraph "researchteam architecture" {
     {
       "source": "researchteam.referee._cmd",
       "target": "researchteam.referee.run"
+    },
+    {
+      "source": "researchteam.referee._index",
+      "target": "researchteam.referee.core"
     },
     {
       "source": "researchteam.referee.run",

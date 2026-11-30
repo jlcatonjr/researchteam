@@ -1,0 +1,93 @@
+{
+  "captures": [
+    {
+      "archive_url": "http://web.archive.org/web/20250725191700/https://www.journals.uchicago.edu/journals/jpe/instruct",
+      "captured": "2025-07-25",
+      "retrieved": "2026-11-30",
+      "state": "archived",
+      "url": "https://www.journals.uchicago.edu/journals/jpe/instruct"
+    },
+    {
+      "archive_url": "http://web.archive.org/web/20250725212119/https://www.journals.uchicago.edu/journals/jpe/datapolicy",
+      "captured": "2025-07-25",
+      "retrieved": "2026-11-30",
+      "state": "archived",
+      "url": "https://www.journals.uchicago.edu/journals/jpe/datapolicy"
+    },
+    {
+      "archive_url": "http://web.archive.org/web/20260724123007/https://www.journals.uchicago.edu/journals/jpe/about",
+      "captured": "2026-07-24",
+      "retrieved": "2026-11-30",
+      "state": "archived",
+      "url": "https://www.journals.uchicago.edu/journals/jpe/about"
+    },
+    {
+      "archive_url": "http://web.archive.org/web/20250725190254/https://www.journals.uchicago.edu/journals/jpe/turnaround-times",
+      "captured": "2025-07-25",
+      "retrieved": "2026-11-30",
+      "state": "archived",
+      "url": "https://www.journals.uchicago.edu/journals/jpe/turnaround-times"
+    },
+    {
+      "archive_url": "http://web.archive.org/web/20250415203932/https://www.journals.uchicago.edu/journals/jpemi/instruct",
+      "captured": "2025-04-15",
+      "retrieved": "2026-11-30",
+      "state": "archived",
+      "url": "https://www.journals.uchicago.edu/journals/jpemi/instruct"
+    },
+    {
+      "archive_url": "http://web.archive.org/web/20260515233953/https://www.journals.uchicago.edu/journals/jpemi/about",
+      "captured": "2026-05-15",
+      "retrieved": "2026-11-30",
+      "state": "archived",
+      "url": "https://www.journals.uchicago.edu/journals/jpemi/about"
+    },
+    {
+      "archive_url": "http://web.archive.org/web/20220619125601/https://www.journals.uchicago.edu/journals/jpemi/ethics",
+      "captured": "2022-06-19",
+      "retrieved": "2026-11-30",
+      "state": "archived",
+      "url": "https://www.journals.uchicago.edu/journals/jpemi/ethics"
+    }
+  ],
+  "files": [
+    {
+      "path": "journal-standards.md",
+      "sha256": "a15fcc4e6f7df01bc9f56235ccb2eb5e54c11aef1d45559ac4f601e9aafc5e3c"
+    }
+  ],
+  "id": "journal-of-political-economy",
+  "keys": {
+    "field": "Economics",
+    "issn": [
+      "0022-3808"
+    ],
+    "journal": "Journal of Political Economy",
+    "publisher": "University of Chicago Press",
+    "review_model": "single",
+    "siblings": [
+      {
+        "issn": [
+          "2832-9368"
+        ],
+        "journal": "Journal of Political Economy Microeconomics"
+      },
+      {
+        "journal": "JPE Microeconomics"
+      },
+      {
+        "journal": "JPE Micro"
+      }
+    ],
+    "venue": "journal"
+  },
+  "layer": "L3",
+  "parents": [
+    "L1/economics",
+    "L2/university-of-chicago-press"
+  ],
+  "schema": "researchteam.referee-template",
+  "schema_version": "1.0",
+  "title": "Journal of Political Economy (with JPE Microeconomics): scope, process, data policy, checklist",
+  "version": 3
+}

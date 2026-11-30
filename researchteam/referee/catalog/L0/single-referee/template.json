@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "path": "single-referee.md",
+      "sha256": "16e7d28aa645f04e74c8584a0d5882ad4c1c2f3b66ae5897c0737dba03aef9fd"
+    }
+  ],
+  "id": "single-referee",
+  "keys": {},
+  "layer": "L0",
+  "parents": [],
+  "schema": "researchteam.referee-template",
+  "schema_version": "1.0",
+  "title": "Single-referee variant: one first-person report with a clustered audit",
+  "version": 1
+}

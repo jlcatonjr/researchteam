@@ -2,9 +2,9 @@
 
 **Status:** draft, 2026-11-30. The template catalog it uses is specified in
 `researchteam/referee/catalog/CONTRACT.md`. The commands named here are `researchteam referee lookup`,
-`register`, `harvest`, `attest`, `hash` and `prompt`. The bundled catalog is still empty: until templates are
-released, every layer is built on first use and kept in the user's own store
-(`references/plans/referee-simulation-protocol-2026-11-30.plan.md`).
+`register`, `harvest`, `attest`, `hash` and `prompt`. The bundled catalog holds the core procedure, the report
+layouts, an economics field profile and referee team, and the standards of two economics journals and their
+publishers. Every other field, publisher and journal is built on first use and kept in the user's own store.
 
 ## What it is
 

@@ -1,0 +1,26 @@
+{
+  "files": [
+    {
+      "path": "addendum.md",
+      "sha256": "32be30f58ffb0d5be82b724c99ac331dd02b17edbd51f2d4a04377d98e319b2e"
+    }
+  ],
+  "id": "journal-of-economic-theory-addendum",
+  "keys": {
+    "field": "Economics",
+    "issn": [
+      "0022-0531"
+    ],
+    "journal": "Journal of Economic Theory"
+  },
+  "layer": "L4",
+  "parents": [
+    "L0/core",
+    "L3/journal-of-economic-theory",
+    "L4/economics-referees"
+  ],
+  "schema": "researchteam.referee-template",
+  "schema_version": "1.0",
+  "title": "Journal of Economic Theory: addendum to the economics referee team",
+  "version": 1
+}
