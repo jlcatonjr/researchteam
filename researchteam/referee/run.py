@@ -77,7 +77,7 @@ def attest(folder: Path, manuscript: str | Path, status: str, statement: str, to
     if not path.is_file():
         raise RefereeError(f"the manuscript {path} is not a file")
     relative = path.relative_to(folder)
-    if relative.parts[0] in _NOT_INPUT_DIRS or relative.as_posix() in _NOT_INPUT_FILES:
+    if relative.parts[0].casefold() in _NOT_INPUT_DIRS or relative.as_posix().casefold() in _NOT_INPUT_FILES:
         raise RefereeError(f"{relative.as_posix()} is where a run writes its output, so it is not hashed as an "
                            "input. Put the manuscript under submissionDocs/.")
     target = folder / ATTESTATION
@@ -223,11 +223,14 @@ def launch_prompt(folder: Path, prompt_id: str) -> str:
 # Harvest (contract section 8)
 # ---------------------------------------------------------------------------------------------------------------
 
-# An absolute or home-relative path: ~/x, /a/b, a drive letter, a UNC share, $HOME, file://. A URL's path is not
-# one: the look-behind refuses a slash that follows a host name, a scheme or another slash.
+# An absolute or home-relative path: ~/x, ~name/x, /a/b, a known root after anything but a host name, a drive
+# letter, a UNC share, $HOME, %USERPROFILE%, file:. The path of a URL with its host is not one: the look-behind
+# refuses a slash that follows a host name, a scheme or another slash.
 _LOCAL_PATH = re.compile(
-    r"(?<![\w/.:~-])(?:~[\w.-]*/|/(?:[\w.-]+/)+[\w.-]+|/(?:Users|home|private|tmp|var|opt|srv|mnt|root|Volumes)\b)"
-    r"|(?<!\w)[A-Za-z]:[\\/](?!/)|\\\\[\w.-]+\\|\$\{?HOME\b|file://", re.I)
+    r"(?<![\w/.:~-])(?:~/|~[A-Za-z][\w.-]*/|/(?:[\w.-]+/)+[\w.-]+)"
+    r"|(?<![\w/.~-])/(?:Users|home|private|tmp|var|opt|srv|mnt|root|Volumes)\b"
+    r"|(?<!\w)[A-Za-z]:[\\/](?!/)|\\\\[\w.-]+\\|\$\{?HOME\b|%(?:USERPROFILE|HOMEPATH|APPDATA|LOCALAPPDATA)%|file:",
+    re.I)
 _CURLY = re.compile("\N{LEFT DOUBLE QUOTATION MARK}[^\N{LEFT DOUBLE QUOTATION MARK}\N{RIGHT DOUBLE QUOTATION MARK}]*"
                     "\N{RIGHT DOUBLE QUOTATION MARK}")
 
@@ -252,8 +255,8 @@ def read_deny_list(store: Store) -> list[str]:
     terms = []
     if path.is_file():
         for line in path.read_text(encoding="utf-8").splitlines():
-            term = _fold(line)
-            if term and not term.startswith("#"):
+            term = "" if line.lstrip().startswith("#") else _fold(line)
+            if term:
                 terms.append(term)
     if not terms:
         raise RefereeError(f"no deny list: {path} is missing or empty. Harvest fails closed without it. Write one "
@@ -262,9 +265,13 @@ def read_deny_list(store: Store) -> list[str]:
 
 
 def _fold(text: str) -> str:
-    """Text as the deny list compares it: compatibility-normalised, case-folded, runs of white space as one space.
-    A term broken across lines, spaced differently or typed with a combining accent is still found."""
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", text).casefold()).strip()
+    """Text as the deny list compares it: compatibility-normalised, case-folded, format characters (zero-width
+    spaces and joiners) dropped, and every run of anything but letters and digits as one space. A term broken
+    across lines, wrapped in emphasis marks, hyphenated, or typed with a curly apostrophe or a combining accent is
+    still found."""
+    text = unicodedata.normalize("NFKC", text).casefold()
+    text = "".join(char for char in text if unicodedata.category(char) != "Cf")
+    return re.sub(r"[\W_]+", " ", text).strip()
 
 
 def _blockquote_runs(text: str) -> list[tuple[int, int]]:
@@ -288,6 +295,10 @@ def sanitising_findings(template: Template, deny_terms: list[str]) -> tuple[list
     files = content_files(template.folder)
     for rel in instance_names(template.layer, files):
         findings.append(f"{rel}: an instance file name")
+    names = _fold(" / ".join([template.name] + files))
+    for index, term in enumerate(deny_terms, 1):
+        if term in names:
+            findings.append(f"the template's id or a file name holds deny-list term #{index}")
     if (template.folder / LOCAL_PROVENANCE).exists():
         notes.append(f"{LOCAL_PROVENANCE}: kept in the store and left out of any bundled copy")
     for rel in [RECORD] + files:

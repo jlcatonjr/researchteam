@@ -261,9 +261,14 @@ def test_stores_are_read_in_the_contracts_order(tmp_path):
     (home / ".researchteam" / "config.json").write_text(json.dumps({"template_path": [str(tmp_path / "cfg")]}))
     env = {core.ENV_PATH: os.pathsep.join([str(tmp_path / "env1"), str(tmp_path / "env2")])}
     found = core.stores(env, home)
-    assert [s.label for s in found] == [str((tmp_path / n).resolve()) for n in ("env1", "env2", "cfg")] + [
-        str((home / ".researchteam" / "templates").resolve()), "bundled"]
+    assert [s.root for s in found[:4]] == [(tmp_path / n).resolve() / "referee" for n in ("env1", "env2", "cfg")] + [
+        (home / ".researchteam" / "templates").resolve() / "referee"]
     assert found[-1].kind == "bundled" and found[-1].root == core.bundled_root()
+    # No label is an absolute path: a lookup result is copied into a tracked plan.
+    labels = [s.label for s in found]
+    assert labels[3:] == ["~/.researchteam/templates", "bundled"]
+    assert all(re.fullmatch(r"store-[0-9a-f]{8}", label) for label in labels[:3]) and len(set(labels)) == 5
+    assert str(tmp_path) not in json.dumps(core.lookup({}, found, TODAY, 90))
 
 
 def test_a_bad_freshness_window_is_refused():
@@ -445,16 +450,18 @@ def put_folder(written):
 def test_an_interrupted_replace_is_reported_and_nothing_is_written_over_it(tmp_path):
     store = user_store(tmp_path)
     offered, pending = changed(tmp_path, store)
-    staging = store.root / "L0" / ".core.staging"
-    (staging / ".history" / "v1").mkdir(parents=True)
+    layer = store.root / "L0"
+    (layer / ".core.staging").mkdir()                    # interrupted while the new version was being written
     for answer in (None, "replace"):
-        with pytest.raises(core.RefereeError, match="Do not delete it"):
+        with pytest.raises(core.RefereeError, match="was interrupted"):
             core.register(offered, store, today=TODAY, answer=answer, diff_sha256=pending.diff_sha256)
-    assert (staging / ".history" / "v1").is_dir()
-    shutil.rmtree(store.root / "L0" / "core")          # the other interrupted state: the target is gone
-    with pytest.raises(core.RefereeError, match="Do not delete it"):
+    assert (layer / "core" / "body.md").read_text() == "first\n"
+    (layer / ".core.staging").rmdir()
+    (layer / "core").rename(layer / ".core.old")         # interrupted between the two renames
+    with pytest.raises(core.RefereeError, match="Do not delete .core.old"):
         core.register(offered, store, today=TODAY)
-    assert not (store.root / "L0" / "core").exists()
+    assert not (layer / "core").exists() and (layer / ".core.old" / "body.md").read_text() == "first\n"
+    assert core.lookup({}, stores_with(tmp_path), TODAY, 90)["layers"]["L0"]["state"] == "missing"
 
 
 @pytest.mark.parametrize("bad", ["x\n", "X", "a/b", "../up", ".hidden", ""])
@@ -657,12 +664,13 @@ def test_run_files_are_never_written_through_a_link(tmp_path):
     assert not outside.exists()
 
 
-def test_a_manuscript_where_outputs_go_is_refused(tmp_path):
+@pytest.mark.parametrize("name", ["reports", "Reports", "AUDIT"])
+def test_a_manuscript_where_outputs_go_is_refused(tmp_path, name):
     folder = run_dir(tmp_path)
-    (folder / "reports").mkdir()
-    (folder / "reports" / "paper.md").write_text("a manuscript in the wrong place")
+    (folder / name).mkdir()
+    (folder / name / "paper.md").write_text("a manuscript in the wrong place")
     with pytest.raises(core.RefereeError, match="not hashed as an input"):
-        run.attest(folder, "reports/paper.md", "own-work", "Mine.", TODAY)
+        run.attest(folder, f"{name}/paper.md", "own-work", "Mine.", TODAY)
 
 
 def test_duplicate_prompt_ids_are_refused():
@@ -752,6 +760,7 @@ def test_local_provenance_is_noted_but_does_not_fail_the_check(tmp_path):
 @pytest.mark.parametrize("text", [
     "see /opt/reviews/paper.pdf", "in /srv/data/x", "at $HOME/drafts", "at ${HOME}/drafts", "file:///Users/x/y.md",
     "C:/Users/x/y.md", "C:\\Users\\x", "\\\\server\\share\\x", "~/notes.md", "~someone/notes.md", "(/docs/local/x.md)",
+    "file:/Users/x/y.md", "Location:/Users/x", "%USERPROFILE%\\notes", "/Users",
 ])
 def test_local_paths_are_found(tmp_path, text):
     store = user_store(tmp_path)
@@ -762,7 +771,7 @@ def test_local_paths_are_found(tmp_path, text):
 
 @pytest.mark.parametrize("text", [
     "https://example.org/home/page/x", "http://example.org/a/b", "and/or", "L3/journal-x", "single/double/open",
-    "a ratio of 1/2", "see section 4.2/4.3", "//example.org/a/b",
+    "a ratio of 1/2", "see section 4.2/4.3", "//example.org/a/b", "about ~5/10 of them", "~3 weeks",
 ])
 def test_urls_and_ordinary_slashes_are_not_local_paths(tmp_path, text):
     store = user_store(tmp_path)
@@ -774,10 +783,53 @@ def test_urls_and_ordinary_slashes_are_not_local_paths(tmp_path, text):
 def test_a_deny_term_is_found_across_lines_spacing_and_accent_forms(tmp_path):
     store = user_store(tmp_path)
     put(tmp_path, store, SEED[0], {"body.md": "The Zorblatt\nConjecture.\n", "b.md": "the ZORBLATT   conjecture\n",
-                                   "c.md": "Cafe\u0301 Gadget\n"})
-    deny(tmp_path, "zorblatt  conjecture", "caf\u00e9 gadget")
+                                   "c.md": "Cafe\u0301 Gadget\n", "d.md": "*Zorblatt*-Conjecture\n",
+                                   "e.md": "O\u2019Widget\u200b said so\n"})
+    deny(tmp_path, "zorblatt  conjecture", "caf\u00e9 gadget", "O'Widget")
     assert harvest_row(run.harvest(stores_with(tmp_path)), "L0/core")["findings"] == [
-        "b.md:1: deny-list term #1", "body.md (across lines): deny-list term #1", "c.md:1: deny-list term #2"]
+        "b.md:1: deny-list term #1", "body.md (across lines): deny-list term #1", "c.md:1: deny-list term #2",
+        "d.md:1: deny-list term #1", "e.md:1: deny-list term #3"]
+
+
+def test_a_deny_term_in_a_template_id_or_file_name_is_a_finding(tmp_path):
+    store = user_store(tmp_path)
+    put(tmp_path, store, record("L0", "zorblatt-core"))
+    put(tmp_path, store, SEED[5], {"zorblatt-notes.md": "nothing private inside\n"})
+    deny(tmp_path, "zorblatt")
+    result = run.harvest(stores_with(tmp_path))
+    for name in ("L0/zorblatt-core", "L5/reports"):
+        assert "the template's id or a file name holds deny-list term #1" in harvest_row(result, name)["findings"]
+
+
+def test_rulings_are_never_written_into_a_repository_or_through_a_link(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    in_repo, outside = core.Store(repo / "x" / "referee", "user", "store-in-repo"), user_store(tmp_path, "second")
+    put(tmp_path, outside, SEED[0], {"body.md": "theirs\n"})
+    (in_repo.root / "L0").mkdir(parents=True)
+    shutil.copytree(outside.root / "L0" / "core", in_repo.root / "L0" / "core")
+    (in_repo.root / "L0" / "core" / "body.md").write_text("mine\n")
+    rec = json.loads((in_repo.root / "L0" / "core" / "template.json").read_text())
+    rec["files"][0]["sha256"] = core.sha256_file(in_repo.root / "L0" / "core" / "body.md")
+    (in_repo.root / "L0" / "core" / "template.json").write_text(json.dumps(rec))
+    with pytest.raises(core.RefereeError, match="outside every repository"):
+        core.record_collision_ruling([in_repo, outside], "L0/core", outside.label, today=TODAY, from_terminal=False)
+    assert not (repo / "x" / core.RULINGS).exists()
+    elsewhere = tmp_path / "elsewhere.jsonl"
+    (outside.base / core.RULINGS).symlink_to(elsewhere)
+    with pytest.raises(core.RefereeError, match="symbolic link"):
+        core.append_ruling(outside, {"kind": "collision"})
+    assert not elsewhere.exists()
+
+
+def test_a_linked_template_folder_is_damaged_not_read_through(tmp_path):
+    store = user_store(tmp_path)
+    out = put(tmp_path, store, SEED[0])
+    moved = tmp_path / "moved-core"
+    out.folder.rename(moved)
+    out.folder.symlink_to(moved)
+    layer = core.lookup({}, stores_with(tmp_path), TODAY, 90)["layers"]["L0"]
+    assert layer["state"] == "damaged" and "symbolic link" in layer["templates"][0]["problems"][0]
 
 
 def test_a_template_bundled_at_the_same_content_is_not_harvested(tmp_path):
@@ -869,9 +921,12 @@ def test_the_rule_command_settles_a_collision(tmp_path):
     assert cli(tmp_path, "lookup").returncode == 2
     assert cli(tmp_path, "rule", "L0/core").returncode == 2             # no terminal and no --winner
     assert cli(tmp_path, "rule", "L0/core", "--winner", "nowhere").returncode == 2
-    assert cli(tmp_path, "rule", "L0/core", "--winner", str(home_store.resolve())).returncode == 0
-    result = json.loads(cli(tmp_path, "lookup", "--json").stdout)
-    assert result["layers"]["L0"]["templates"][0]["store"] == str(home_store.resolve())
+    assert cli(tmp_path, "rule", "L0/core", "--winner", str(home_store.resolve())).returncode == 2   # not a label
+    assert cli(tmp_path, "rule", "L0/core", "--winner", "~/.researchteam/templates").returncode == 0
+    looked = cli(tmp_path, "lookup", "--json")
+    result = json.loads(looked.stdout)
+    assert result["layers"]["L0"]["templates"][0]["store"] == "~/.researchteam/templates"
+    assert str(tmp_path) not in looked.stdout + cli(tmp_path, "lookup").stdout
     # The first store in reading order is the configured one: that is where the ruling is kept.
     assert (second / "rulings.jsonl").is_file()
 

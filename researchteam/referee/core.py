@@ -100,9 +100,19 @@ def stores(env: dict, home: Path) -> list[Store]:
         if resolved in seen:
             continue
         seen.add(resolved)
-        out.append(Store(resolved / "referee", "user", str(resolved)))
+        out.append(Store(resolved / "referee", "user", store_label(resolved, home)))
     out.append(Store(bundled_root(), "bundled", "bundled"))
     return out
+
+
+def store_label(folder: Path, home: Path) -> str:
+    """How a user store is named in reports and rulings: ``~/...`` under the home folder, otherwise ``store-`` and
+    eight characters of the hash of its path. Never an absolute path: a lookup result is copied into a run's plan,
+    and plans are tracked."""
+    try:
+        return "~/" + folder.relative_to(home.resolve()).as_posix()
+    except ValueError:
+        return "store-" + hashlib.sha256(str(folder).encode("utf-8")).hexdigest()[:8]
 
 
 def first_user_store(all_stores: list[Store]) -> Store:
@@ -295,6 +305,8 @@ def content_hash(record: dict, folder: Path) -> str:
 def load_template(store: Store, folder: Path) -> Template:
     """Read one template folder and check it against its own record (contract 3, last bullet)."""
     record_path = folder / RECORD
+    if folder.is_symlink() or folder.parent.is_symlink():
+        return Template(store, folder, {}, ["the template or its layer folder is a symbolic link"])
     try:
         record = json.loads(record_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -352,6 +364,11 @@ def read_rulings(store: Store) -> list[dict]:
 
 def append_ruling(store: Store, ruling: dict) -> None:
     path = store.base / RULINGS
+    worktree = inside_git_worktree(store.base)
+    if store.kind != "user" or worktree is not None:
+        raise RefereeError(f"rulings are kept in a user store outside every repository, not in {store.base}")
+    if path.is_symlink() or store.base.is_symlink():
+        raise RefereeError(f"{path} is a symbolic link: a store holds real files only")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(ruling, sort_keys=True, ensure_ascii=False) + "\n")
@@ -636,12 +653,15 @@ def register(source: Path, store: Store, *, today: _dt.date, answer: str | None 
     target = store.root / record["layer"] / record["id"]
     _refuse_links_on_the_way(store, target)
     staging = target.parent / f".{target.name}.staging"
-    if staging.exists():
+    retired = target.parent / f".{target.name}.old"
+    if staging.exists() or retired.exists():
         raise RefereeError(
-            f"{staging} is left over from an interrupted write. Do not delete it: it holds the version that was "
-            f"being written and may hold the template's {HISTORY} folder. If {target} is missing, rename the "
-            f"staging folder to {target.name}. If {target} is there, move {staging / HISTORY} back into it and "
-            "then remove the staging folder. Then run register again.")
+            f"an earlier replace of {name} was interrupted. Do not delete {retired.name}: it is the stored version "
+            f"and its {HISTORY}. To recover, in {target.parent}: if {target.name} is missing, rename "
+            f"{retired.name} back to {target.name}; if {target.name} is there, it is the new version, so move "
+            f"{retired.name}/{HISTORY} (if any) into it and then move {retired.name} to "
+            f"{target.name}/{HISTORY}/v<its version>. {staging.name}, if present, holds only a copy of the "
+            "version that was being written and can be removed. Then run register again.")
 
     if not target.exists():
         record["version"] = 1
@@ -683,20 +703,20 @@ def register(source: Path, store: Store, *, today: _dt.date, answer: str | None 
         append_ruling(store, {**ruling, "saved_as": f"{record['layer']}/{new_id}"})
         return Written(f"{record['layer']}/{new_id}", "versioned", 1, new_target)
 
-    # replace: build the new folder beside the old one, move the old one into its history, then swap.
+    # replace: write the new version beside the stored one, then swap with two renames. At every point the stored
+    # version is whole, in one folder: an interruption leaves `retired`, which the check above reports.
     record["version"] = old_version + 1
     _copy_in(source, files, record, staging)
-    history = staging / HISTORY
-    if (target / HISTORY).is_dir():
-        shutil.move(str(target / HISTORY), str(history))
+    target.rename(retired)
+    staging.rename(target)
+    history = target / HISTORY
+    if (retired / HISTORY).is_dir():
+        (retired / HISTORY).rename(history)
+    history.mkdir(exist_ok=True)
     slot = history / f"v{old_version}"
     while slot.exists():                                  # never write over an earlier kept version
         slot = slot.with_name(slot.name + "-again")
-    slot.mkdir(parents=True)
-    for entry in list(target.iterdir()):
-        shutil.move(str(entry), str(slot / entry.name))
-    target.rmdir()
-    staging.rename(target)
+    retired.rename(slot)
     append_ruling(store, {**ruling, "kept_as": f"{HISTORY}/{slot.name}"})
     return Written(name, "replaced", record["version"], target)
 

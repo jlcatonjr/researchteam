@@ -119,6 +119,9 @@ A *store* is a folder that contains `referee/`. Stores are read in this order:
 4. the bundled catalog, inside the installed `researchteam` package.
 
 - The same catalog is found from any working directory and any repository.
+- **A store's name in reports** is `~/...` when it is under the home folder, otherwise `store-` and eight
+  characters of a hash of its path, and `bundled` for the bundled catalog. A lookup result holds no absolute path,
+  so it can be copied into a plan. `rule --winner` takes this name.
 - `register` writes to the first user store in the order above. It never writes to the bundled catalog.
 - A user store may not be inside a git worktree. `register` refuses such a path. This keeps unreviewed templates out
   of every repository.
@@ -141,14 +144,16 @@ A *store* is a folder that contains `referee/`. Stores are read in this order:
 - **The differences end with the content hash of each side.** The hash of the differences therefore binds an
   answer to the exact stored and offered contents, including a file shown only by name. A change to either side
   after the question makes the answer stale.
-- **An interrupted replace** leaves a `.<id>.staging` folder beside the template. Every later write to that
-  template is refused, with the steps to recover, until it is put right. Nothing is written over it.
+- **A replace is two renames.** The stored version is whole, in one folder, at every point. An interrupted
+  replace leaves `.<id>.old` (the stored version) or `.<id>.staging` (a copy of the new one) beside the template.
+  Every later write to that template is refused, with the steps to recover, until it is put right.
 - **Without a terminal** (an agent's shell), `register` writes nothing. It prints the differences, the choices and
   the SHA-256 of the differences, and exits `3`. The agent puts the choices to the user in the host's selection
   interface and runs `register` again with `--answer <choice> --diff-sha256 <hash>`. The answer is refused when
   the hash no longer matches.
 - Every answer is appended to the store's `rulings.jsonl` with its date, the template, the choice, the hash and
-  whether it came from a terminal.
+  whether it came from a terminal. The file is written only in a user store outside every repository, and never
+  through a symbolic link.
 
 What this guarantees: no command replaces a template without an answer bound to the exact differences shown, and
 the earlier version is always kept. What it does not: that an agent asked the user before passing `--answer`, or
@@ -186,13 +191,16 @@ Before a run, `researchteam referee attest <run-folder>` records `attestation.js
 content, and checks each one:
 
 - **Mechanical check.** It fails a template that contains a term of the deny list (compared after Unicode
-  normalisation, case folding and collapsing white space, so a term broken across lines is found), an absolute or
-  home-relative path (`/a/b`, `~/x`, a drive letter, a network share, `$HOME`, `file://`; a URL's path is not one), an instance file name (`manuscript.*`, `claims-register.*`, `pre-briefing*`, `attestation.json`, and
+  normalisation and case folding, with format characters dropped and every run of punctuation or white space
+  read as one space, so a term broken across lines, hyphenated or wrapped in emphasis marks is found), an absolute or
+  home-relative path (`/a/b`, `~/x`, a drive letter, a network share, `$HOME`, `%USERPROFILE%`, `file:`; the path of a URL
+  with its host is not one, but a bare `/section/page` is read as a path), an instance file name (`manuscript.*`, `claims-register.*`, `pre-briefing*`, `attestation.json`, and
   `referee-report.*` or `decision-letter.*` outside L5), or a quotation longer than the limit (300 characters).
   A `provenance.local.json` is reported and left out of any bundled copy.
 - **The deny list** is `deny-list.txt` in the first user store, one term per line, kept by the user. `harvest`
   fails closed when it is absent or empty. It is never bundled or used in a test, and a hit is reported by the
-  term's line number in the list, not by the term.
+  term's place in the list, not by the term. A template's id and file names are printed as they are, and a deny
+  term in one of them is a finding.
 - **Review.** A template that passes is reviewed by `@security` before it is copied to a working branch. A clean
   mechanical check is not that review.
 - **A template that fails** stays in the user store and goes to the operator for a ruling: rewrite, keep local, or
