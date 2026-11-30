@@ -3,7 +3,7 @@
 **Status:** draft, version `1.0`, written 2026-11-30 before any code. Schema ids `researchteam.referee-template`
 (one template's record), `researchteam.referee-catalog` (the index) and `researchteam.referee-attestation` (the
 standing check of one run). The procedure that uses the catalog is `docs/referee-simulation-protocol.md`. The
-commands are `researchteam referee lookup`, `register`, `harvest` and `attest`. Where the code and this contract
+commands are `researchteam referee lookup`, `register`, `rule`, `harvest`, `attest`, `hash` and `prompt`. Where the code and this contract
 differ, the contract is right and the code is corrected.
 
 A *referee template* is a reusable part of a simulated peer review: a procedure, a field's review culture, a
@@ -47,7 +47,8 @@ A sibling or cascade venue is listed in its parent journal's L3 record (`sibling
 
 ## 3. A template
 
-A template is one folder, `<store>/referee/<layer>/<id>/`, holding its files and one record, `template.json`:
+A template is one folder, `<store>/referee/<layer>/<id>/` in a user store and `<layer>/<id>/` in the bundled
+catalog, holding its files and one record, `template.json`:
 
 ```
 {
@@ -67,6 +68,9 @@ A template is one folder, `<store>/referee/<layer>/<id>/`, holding its files and
   "files": [ { "path", "sha256" } ] // every other file in the folder, paths relative to it
 }
 ```
+
+- **`register` writes `version` and `files`.** The folder handed to `register` needs only the other fields. Any
+  `files` list in it is replaced by the hashes of the files actually there.
 
 - **Provenance tags in the text.** Each statement in an L2 or L3 file carries one of `[JOURNAL]`, `[PUBLISHER]`,
   `[PROFESSION]` or `[SYN]` (the compiler's own synthesis). A statement not confirmed from a fetched page is marked
@@ -124,8 +128,9 @@ A *store* is a folder that contains `referee/`. Stores are read in this order:
   - *keep* the existing template and discard the new one;
   - *replace* it: the existing folder moves to `.history/v<n>/`, and the new one is written at `version` n+1;
   - *save as a version* under a new id the user gives, leaving the existing one as it is.
-- **A collision between stores** (section 4) asks which one `lookup` should use. The answer is recorded and
-  applies until either template changes.
+- **A collision between stores** (section 4) is settled with `researchteam referee rule <layer>/<id>`, which asks
+  which store `lookup` should use. The answer is recorded and applies until either copy changes. Without a
+  terminal the agent asks the user and passes `--winner <store>`.
 - **Without a terminal** (an agent's shell), `register` writes nothing. It prints the differences, the choices and
   the SHA-256 of the differences, and exits `3`. The agent puts the choices to the user in the host's selection
   interface and runs `register` again with `--answer <choice> --diff-sha256 <hash>`. The answer is refused when
@@ -145,17 +150,20 @@ Before a run, `researchteam referee attest <run-folder>` records `attestation.js
 ```
 {
   "schema": "researchteam.referee-attestation", "schema_version": "1.0",
+  "manuscript": "submissionDocs/...",  // relative to the run folder
   "manuscript_sha256": "...", "date": "YYYY-MM-DD",
   "status": "own-work" | "authors-permission" | "preprint-or-published" | "under-reviewer-duty" | "unknown",
   "statement": "..."               // the requester's own words
 }
 ```
 
-- The requester, not the agent, gives the status.
+- The requester, not the agent, gives the status. In a terminal `attest` asks. Without one it writes nothing and
+  exits `3`; the agent asks the requester and passes `--status` and `--statement` (their own words).
+- An attestation is written once. `attest` refuses to replace one.
 - `lookup --run <run-folder>` and the generated launch prompts refuse a run folder with no attestation, with a
   manuscript hash that does not match, or with status `under-reviewer-duty` or `unknown`.
 - The attestation is one of the hashed inputs of the run.
-- A run folder is outside every repository or in an ignored path.
+- A run folder is outside every repository or in an ignored path. The run commands refuse any other.
 - The check records what the requester declared. It cannot verify it.
 
 ## 8. Harvest and the public catalog
@@ -164,11 +172,12 @@ Before a run, `researchteam referee attest <run-folder>` records `attestation.js
 content, and checks each one:
 
 - **Mechanical check.** It fails a template that contains a term of the deny list, an absolute or home-relative
-  path, an instance file name (`manuscript.*`, `claims-register.*`, `pre-briefing*`, `referee-report.*` outside
-  L5, `decision-letter.*` outside L5, `attestation.json`, `provenance.local.json`), or a quotation longer than the
-  limit (300 characters).
-- **The deny list** is `deny-list.txt` in the user store, one term per line, kept by the user. `harvest` fails
-  closed when it is absent or empty. It is never bundled, printed in full or used in a test.
+  path, an instance file name (`manuscript.*`, `claims-register.*`, `pre-briefing*`, `attestation.json`, and
+  `referee-report.*` or `decision-letter.*` outside L5), or a quotation longer than the limit (300 characters).
+  A `provenance.local.json` is reported and left out of any bundled copy.
+- **The deny list** is `deny-list.txt` in the first user store, one term per line, kept by the user. `harvest`
+  fails closed when it is absent or empty. It is never bundled or used in a test, and a hit is reported by the
+  term's line number in the list, not by the term.
 - **Review.** A template that passes is reviewed by `@security` before it is copied to a working branch. A clean
   mechanical check is not that review.
 - **A template that fails** stays in the user store and goes to the operator for a ruling: rewrite, keep local, or
@@ -177,8 +186,26 @@ content, and checks each one:
 - `harvest` writes nothing into a store and nothing into a repository. Copying passed templates into the bundled
   catalog is a reviewed change in a pull request.
 
-## 9. Tests
+## 9. Run integrity
+
+- `researchteam referee hash <run-folder>` writes `inputs/hashes.txt`, the SHA-256 of every input, once. It is
+  never rewritten. The inputs are every file of the run folder except `reports/`, `audit/`,
+  `consolidated-report.md`, `inputs/run-deviations.md` and the hash file itself.
+- `hash --verify` lists every input changed, removed or added since, and exits `1` when there is one.
+- `researchteam referee prompt <run-folder> <id>` prints the section `## <id>` of `inputs/run-prompts.md`, byte
+  for byte. It refuses when the standing check fails, when the inputs were never hashed, or when the prompts file
+  is not the one that was hashed. Launch prompts come from this command and are never typed by hand.
+- Every run command resolves the run folder to an absolute path and writes only inside it.
+
+## 10. Exit codes
+
+`0` done. `1` a finding: a missing or stale layer, a changed input, a failed sanitising check, or an attestation
+whose status stops the run. `2` a refusal or a usage error. `3` an answer is needed and there is no terminal to
+ask in; nothing was written.
+
+## 11. Tests
 
 The fixtures are invented: a journal, a publisher and a field that do not exist, and invented deny terms. Tests
-pass the date in, so the freshness window does not make them depend on the day they run. The catalog is resolved
-from an installed wheel and an installed source distribution, in a directory other than the checkout.
+pass the date in, so the freshness window does not make them depend on the day they run. One test checks that
+the package-data patterns cover every file of the bundled catalog, and one builds a wheel and reads the catalog
+from it where the build tools are installed.

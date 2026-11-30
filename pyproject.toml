@@ -41,6 +41,9 @@ include = ["researchteam*"]
 
 [tool.setuptools.package-data]
 researchteam = ["scaffold/*"]
+# The bundled referee template catalog (researchteam/referee/catalog/CONTRACT.md): found by the installed command
+# from any repository, so it is package data. Recursive: templates are folders, <layer>/<id>/...
+"researchteam.referee" = ["catalog/**/*"]
 
 [tool.setuptools_scm]
 # Only release tags (vX.Y.Z, vX.Y.Z-rc.N) count: backup/* and pre-* safety tags must never become a version.
