@@ -131,7 +131,7 @@ def input_files(folder: Path) -> list[str]:
         if not path.is_file():
             continue
         rel = path.relative_to(folder)
-        if rel.parts[0] in _NOT_INPUT_DIRS or rel.as_posix() in _NOT_INPUT_FILES:
+        if rel.parts[0].casefold() in _NOT_INPUT_DIRS or rel.as_posix().casefold() in _NOT_INPUT_FILES:
             continue
         out.append(rel.as_posix())
     return out

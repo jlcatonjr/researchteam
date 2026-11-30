@@ -323,7 +323,8 @@ def load_template(store: Store, folder: Path) -> Template:
     try:
         record = json.loads(record_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        return Template(store, folder, {}, [f"{RECORD} cannot be read: {exc}"])
+        # The error's own text holds the absolute path, and a lookup result is copied into a tracked plan.
+        return Template(store, folder, {}, [f"{RECORD} is missing or is not JSON ({type(exc).__name__})"])
     problems = validate_record(record)
     if problems:
         return Template(store, folder, record if isinstance(record, dict) else {}, problems)
@@ -511,8 +512,15 @@ def lookup(query: dict, all_stores: list[Store], today: _dt.date, window_days: i
             if newest and checked:
                 entry["newest_capture"] = newest
                 entry["last_checked"] = checked
-                if layer in CAPTURE_LAYERS and (today - _dt.date.fromisoformat(checked)).days > window_days:
+                age = (today - _dt.date.fromisoformat(checked)).days
+                if age < 0:
+                    # A check dated in the future would keep the template fresh for ever.
+                    entry["state"], entry["note"] = "stale", "its last check is dated in the future"
+                elif layer in CAPTURE_LAYERS and age > window_days:
                     entry["state"] = "stale"
+                oldest = min(c["captured"] for c in template.record["captures"])
+                if oldest != newest:
+                    entry["oldest_capture"] = oldest
             if "journal" in template.keys or "issn" in template.keys:
                 entry["journal_specific"] = True
             entries.append(entry)

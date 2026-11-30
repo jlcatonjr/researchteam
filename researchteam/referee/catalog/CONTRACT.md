@@ -103,7 +103,8 @@ review model, and whether the venue is a conference. It reads every store (secti
 | `damaged` | A match failed the hash check of section 3 |
 
 - The freshness window is **90 days**, counted from the newest `retrieved` date: the last day the sources were
-  checked. An archived capture can be much older than that, and the result gives both dates. The user config can
+  checked. An archived capture can be much older than that, and the result gives both dates, and the oldest
+  page version where a template's captures differ. A check dated in the future makes the template stale. The user config can
   change the window (`freshness_days`).
 - A `stale` template is *refreshed*: its pages are fetched again, the differences are shown to the user, and the
   new version is registered. It is not rebuilt from nothing.

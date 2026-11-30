@@ -172,6 +172,11 @@ def test_freshness_counts_from_the_day_an_archived_page_was_read(tmp_path):
     assert (entry["state"], entry["newest_capture"], entry["last_checked"]) == ("found", "2028-01-15", FRESH)
     later = core.lookup(QUERY, stores_with(tmp_path), dt.date(2030, 9, 1), 90)["layers"]["L3"]
     assert later["state"] == "stale"
+    assert "oldest_capture" not in entry
+    put(tmp_path, user_store(tmp_path, "b"), dict(SEED[2], captures=capture("2031-01-01") + capture(OLD)))
+    future = core.lookup(QUERY, [user_store(tmp_path, "b")] + stores_with(tmp_path), TODAY, 90)["layers"]["L2"]
+    assert (future["state"], future["templates"][0]["note"]) == ("stale", "its last check is dated in the future")
+    assert future["templates"][0]["oldest_capture"] == OLD
     bad = dict(SEED[3], files=[], captures=[dict(archived[0], retrieved="2027-01-01")])
     assert any("retrieved is earlier" in e for e in core.validate_record(bad))
 
@@ -444,6 +449,13 @@ def test_symbolic_links_are_refused_in_a_source_and_in_a_store(tmp_path):
     with pytest.raises(core.RefereeError, match="symbolic link"):
         core.register(source(tmp_path, SEED[3]), store, today=TODAY)
     assert list((repo / "L3").iterdir()) == []
+
+
+def test_a_damaged_templates_problem_text_holds_no_absolute_path(tmp_path):
+    all_stores = seeded(tmp_path)
+    (all_stores[0].root / "L0" / "core" / "template.json").unlink()
+    result = core.lookup({}, all_stores, TODAY, 90)
+    assert result["layers"]["L0"]["state"] == "damaged" and str(tmp_path) not in json.dumps(result)
 
 
 def test_a_dot_file_in_a_stored_template_does_not_damage_it(tmp_path):
