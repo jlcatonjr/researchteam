@@ -1,0 +1,184 @@
+# Referee template catalog: contract
+
+**Status:** draft, version `1.0`, written 2026-11-30 before any code. Schema ids `researchteam.referee-template`
+(one template's record), `researchteam.referee-catalog` (the index) and `researchteam.referee-attestation` (the
+standing check of one run). The procedure that uses the catalog is `docs/referee-simulation-protocol.md`. The
+commands are `researchteam referee lookup`, `register`, `harvest` and `attest`. Where the code and this contract
+differ, the contract is right and the code is corrected.
+
+A *referee template* is a reusable part of a simulated peer review: a procedure, a field's review culture, a
+publisher's rules, a journal's standards, a referee persona or a report layout. The catalog holds templates in six
+layers. An agent asked for a referee report looks in the catalog first and builds only the layers that are missing.
+
+## 1. Rules that hold everywhere
+
+1. **Look before building.** No referee template is written before `lookup` has run for the journal and its
+   result is in the run's plan.
+2. **No silent substitution.** `lookup` returns a journal's own L3 template or reports L3 as missing. It never
+   returns another journal's.
+3. **One writer.** Every write into a store goes through `register`. `harvest` and `researchteam update` write no
+   template. `researchteam update` never reads or writes a user store.
+4. **Nothing is replaced without an answer, and nothing is lost.** A write that would change an existing template
+   stops and asks (section 6). When the answer is to replace, the earlier version is moved to the template's
+   `.history/` folder first. No flag skips the question.
+5. **Instance material is never a template.** A manuscript, its extracted text, a claims register, a pre-briefing,
+   a dossier's findings, a report, an audit and a decision letter belong to one run. `register` refuses a file set
+   that contains the instance file names of section 8.
+6. **The bundled catalog is public.** It holds no manuscript title, author, result or quotation, no personal
+   detail, no local path and no confidential review material. Section 8 says how that is checked.
+7. **A manuscript held under a reviewer's confidentiality duty is never reviewed.** Section 7.
+8. **Ids** match `^[a-z0-9][a-z0-9-]*$`. A template is named by its layer and id, for example `L3/journal-x`.
+9. **A clean check means well-formed and current.** It does not mean a journal's standards are quoted correctly, a
+   persona is fair or a template is free of private material. The protocol's audits and the `@security` review are
+   for that.
+
+## 2. Layers
+
+| Layer | Holds | Matched by |
+|---|---|---|
+| `L0` | Core procedure, run-prompt and deviations-log patterns, the single-referee variant | Nothing: applies to every run |
+| `L1` | A field's review culture: report form, usual criteria, reporting guidelines, the set of perspectives | `field`, then `subfield` |
+| `L2` | A publisher's rules for reviewers: AI policy, confidentiality, data policy, recommendation menu | `publisher` |
+| `L3` | One journal's standards: scope and fit gate, process facts, checklist | `issn`, then the normalised journal name |
+| `L4` | Referee personas for a field, and a journal's addendum to them | `field`, and `issn` for an addendum |
+| `L5` | Layouts: referee report, editor's decision, consolidated report | `article_type`, with a default |
+
+A sibling or cascade venue is listed in its parent journal's L3 record (`siblings`) and matches that template.
+
+## 3. A template
+
+A template is one folder, `<store>/referee/<layer>/<id>/`, holding its files and one record, `template.json`:
+
+```
+{
+  "schema": "researchteam.referee-template", "schema_version": "1.0",
+  "layer": "L3", "id": "journal-x", "version": 1,
+  "title": "...",
+  "keys": {                         // only the keys its layer is matched by (section 2)
+    "journal"?, "issn"?: [ ... ], "siblings"?: [ { "journal", "issn"?: [ ... ] } ],
+    "publisher"?, "field"?, "subfield"?, "article_type"?,
+    "review_model"?: "single" | "double" | "open", "venue"?: "journal" | "conference"
+  },
+  "parents": [ "L2/publisher-y" ],  // templates this one was built from or rests on
+  "captures"?: [                    // required for L2 and L3: one entry per fetched page
+    { "url", "captured": "YYYY-MM-DD", "state": "live" | "archived", "archive_url"?,
+      "covers"?: "journals" | "books" | "both" | "unstated" }
+  ],
+  "files": [ { "path", "sha256" } ] // every other file in the folder, paths relative to it
+}
+```
+
+- **Provenance tags in the text.** Each statement in an L2 or L3 file carries one of `[JOURNAL]`, `[PUBLISHER]`,
+  `[PROFESSION]` or `[SYN]` (the compiler's own synthesis). A statement not confirmed from a fetched page is marked
+  `UNVERIFIED`.
+- **Quotations.** An exact policy sentence is short and carries its URL and capture date. The rest is summarised.
+  When a publisher's AI policy is stated for books only, the file says so (`covers`).
+- **The local provenance record.** In a user store, a second file, `provenance.local.json`, may hold the building
+  session, the date and the local paths of the source material. It is never bundled (section 8).
+- At load, every file is hashed and compared with `files`. A mismatch, a missing file or an unlisted file is
+  reported, and that template is not used until it is registered again.
+
+## 4. Lookup
+
+`researchteam referee lookup` takes the keys: journal name, ISSN, publisher, field and subfield, article type,
+review model, and whether the venue is a conference. It reads every store (section 5) and reports, for each layer:
+
+| State | Meaning |
+|---|---|
+| `found` | One template matches. Its store, version and newest capture date are given |
+| `stale` | Found, but its newest capture is older than the freshness window (L2 and L3 only) |
+| `missing` | No template matches. This layer is built |
+| `collision` | Two stores hold the same layer and id with different content, and no ruling is recorded (section 6) |
+| `damaged` | A match failed the hash check of section 3 |
+
+- The freshness window is **90 days**, counted from the newest `captured` date. The user config can change it.
+- A `stale` template is *refreshed*: its pages are fetched again, the differences are shown to the user, and the
+  new version is registered. It is not rebuilt from nothing.
+- The result is printed as text, or as JSON with `--json`, and is copied into the run's plan.
+- Exit codes: `0` every layer `found`; `1` at least one layer `missing` or `stale`; `2` a `collision` or `damaged`
+  template, or a usage error. A run does not start on exit `2`.
+
+## 5. Stores
+
+A *store* is a folder that contains `referee/`. Stores are read in this order:
+
+1. each folder in the environment variable `RESEARCHTEAM_TEMPLATE_PATH` (separated like `PATH`);
+2. each folder in `template_path` of the user config, `~/.researchteam/config.json`;
+3. the default user store, `~/.researchteam/templates/`;
+4. the bundled catalog, inside the installed `researchteam` package.
+
+- The same catalog is found from any working directory and any repository.
+- `register` writes to the first user store in the order above. It never writes to the bundled catalog.
+- A user store may not be inside a git worktree. `register` refuses such a path. This keeps unreviewed templates out
+  of every repository.
+- The bundled catalog carries `catalog.json`, an index generated from its records, and `FILES.sha256`, with paths
+  relative to the catalog folder. Neither is edited by hand.
+
+## 6. Writing, and the overwrite question
+
+`register` checks the record and the files, then writes the template folder.
+
+- **A new layer and id** is written at `version` 1.
+- **The same content** as the existing template is a no-op.
+- **Different content** stops the write. `register` shows the differences and asks:
+  - *keep* the existing template and discard the new one;
+  - *replace* it: the existing folder moves to `.history/v<n>/`, and the new one is written at `version` n+1;
+  - *save as a version* under a new id the user gives, leaving the existing one as it is.
+- **A collision between stores** (section 4) asks which one `lookup` should use. The answer is recorded and
+  applies until either template changes.
+- **Without a terminal** (an agent's shell), `register` writes nothing. It prints the differences, the choices and
+  the SHA-256 of the differences, and exits `3`. The agent puts the choices to the user in the host's selection
+  interface and runs `register` again with `--answer <choice> --diff-sha256 <hash>`. The answer is refused when
+  the hash no longer matches.
+- Every answer is appended to the store's `rulings.jsonl` with its date, the template, the choice, the hash and
+  whether it came from a terminal.
+
+What this guarantees: no command replaces a template without an answer bound to the exact differences shown, and
+the earlier version is always kept. What it does not: that an agent asked the user before passing `--answer`, or
+that nobody edited a store's files directly. The first rests on the agent's rules and can be audited in
+`rulings.jsonl`. The second is caught by the hash check at load.
+
+## 7. The standing check
+
+Before a run, `researchteam referee attest <run-folder>` records `attestation.json`:
+
+```
+{
+  "schema": "researchteam.referee-attestation", "schema_version": "1.0",
+  "manuscript_sha256": "...", "date": "YYYY-MM-DD",
+  "status": "own-work" | "authors-permission" | "preprint-or-published" | "under-reviewer-duty" | "unknown",
+  "statement": "..."               // the requester's own words
+}
+```
+
+- The requester, not the agent, gives the status.
+- `lookup --run <run-folder>` and the generated launch prompts refuse a run folder with no attestation, with a
+  manuscript hash that does not match, or with status `under-reviewer-duty` or `unknown`.
+- The attestation is one of the hashed inputs of the run.
+- A run folder is outside every repository or in an ignored path.
+- The check records what the requester declared. It cannot verify it.
+
+## 8. Harvest and the public catalog
+
+`researchteam referee harvest` lists every template in a user store that is not in the bundled catalog at the same
+content, and checks each one:
+
+- **Mechanical check.** It fails a template that contains a term of the deny list, an absolute or home-relative
+  path, an instance file name (`manuscript.*`, `claims-register.*`, `pre-briefing*`, `referee-report.*` outside
+  L5, `decision-letter.*` outside L5, `attestation.json`, `provenance.local.json`), or a quotation longer than the
+  limit (300 characters).
+- **The deny list** is `deny-list.txt` in the user store, one term per line, kept by the user. `harvest` fails
+  closed when it is absent or empty. It is never bundled, printed in full or used in a test.
+- **Review.** A template that passes is reviewed by `@security` before it is copied to a working branch. A clean
+  mechanical check is not that review.
+- **A template that fails** stays in the user store and goes to the operator for a ruling: rewrite, keep local, or
+  drop.
+- **A template that names a venue of the operator's own runs** goes to the operator before it is pushed.
+- `harvest` writes nothing into a store and nothing into a repository. Copying passed templates into the bundled
+  catalog is a reviewed change in a pull request.
+
+## 9. Tests
+
+The fixtures are invented: a journal, a publisher and a field that do not exist, and invented deny terms. Tests
+pass the date in, so the freshness window does not make them depend on the day they run. The catalog is resolved
+from an installed wheel and an installed source distribution, in a directory other than the checkout.
