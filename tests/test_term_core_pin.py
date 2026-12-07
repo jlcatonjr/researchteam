@@ -30,7 +30,7 @@ SCRIPTS = ROOT / "scripts"
 CORE = SCRIPTS / "term-index-core"
 TERM_SCRIPTS = ("term_index_engine.py", "build_term_index.py", "check_term_index.py", "query_term_index.py",
                 "check_term_core.py")
-PINNED = {"repository": "jlcatonjr/agentteams", "tag": "v1.3.3", "commit": "894d688ab830a1164160f035691d8927105d739f"}
+PINNED = {"repository": "jlcatonjr/agentteams", "tag": "v1.4.0", "commit": "71b8379020e276cf9600c9a7d3255b5ec1985fa4"}
 REGISTER = {"schema": "researchteam-term-register", "terms": [
     {"id": "t", "label": "term register", "definition": "d", "discouraged": ["term registry"],
      "source": "project definition"}]}

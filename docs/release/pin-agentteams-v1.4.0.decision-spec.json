@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-06",
+  "date": "2026-12-06",
+  "requesting_agent": "security",
+  "author": "operator",
+  "key_id": "opr-2026-11",
+  "action_reviewed": "pin-agentteams-v1.4.0",
+  "verdict": "PASS",
+  "scope": "pin-agentteams-v1.4.0",
+  "conditions": "Pin = peeled commit of the verified signed tag v1.4.0 (tag object 68b0564197c184a7d0d828ced8474dab24edcff2, peeled 71b8379020e276cf9600c9a7d3255b5ec1985fa4, release key SHA256:IPdnLwlFdHNhr7QGKVWU40BOKyYzv2u8qxP/qxnzTNM), published as the latest stable agentteams release. Adopted inside the 14-day cooldown under the first-party toolchain group carve-out (.agentteams/toolchain-group.json, operator rulings T2/R9). agentteams' pyproject.toml differs from v1.3.3 only in the version line (1.3.3 -> 1.4.0); declared runtime, build, and signing dependencies are unchanged, so constraints-2026-11-13.txt and .github/ci/requirements-agentteams.txt remain unchanged. scripts/term-index-core/ is re-vendored byte-for-byte from v1.4.0 and PINNED.json updated with exact SHA-256 digests.",
+  "conditions_verified": "tag v1.4.0 object 68b0564197c184a7d0d828ced8474dab24edcff2 peeled 71b8379020e276cf9600c9a7d3255b5ec1985fa4 verified offline against ~/.config/agentteams/allowed_signers; git diff v1.3.3..v1.4.0 -- pyproject.toml changed version only; agentteams 1.4.0 installed in researchteam/.venv (`pip check` clean); term-core-check passed; agentteams --verify-toolchain-pin toolchain.lock rc 0.",
+  "evidence": "Scope: toolchain.lock, pyproject.toml, .github/agentteams-autosync-ref, scripts/term-index-core/{_term_text.py,term_index.py,PINNED.json}, tests/test_term_core_pin.py, docs/term-index-protocol.md: agentteams 894d688ab830a1164160f035691d8927105d739f (v1.3.3) -> 71b8379020e276cf9600c9a7d3255b5ec1985fa4 (v1.4.0).",
+  "derives_from": "release-policy-1.0; s10-first-party-releases-2026-11; release-line-agentteams-1.4",
+  "effect_grants": "",
+  "effect_targets": "toolchain.lock; pyproject.toml; .github/agentteams-autosync-ref; scripts/term-index-core/PINNED.json",
+  "effect_relaxes": "",
+  "effect_destructive": "false",
+  "effect_cross_repo": "false",
+  "effect_bulk": "false"
+}

@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-06",
+  "date": "2026-12-06",
+  "requesting_agent": "security",
+  "author": "operator",
+  "key_id": "opr-2026-11",
+  "action_reviewed": "release-line-agentteams-1.4",
+  "verdict": "PASS",
+  "scope": "release-line-agentteams-1.4",
+  "conditions": "researchteam's toolchain.lock leaves the agentteams 1.3 line for the 1.4 line: agentteams.tag moves from v1.3.3 to verified signed tag v1.4.0 (commit 71b8379020e276cf9600c9a7d3255b5ec1985fa4) across toolchain.lock, pyproject.toml extras, and .github/agentteams-autosync-ref. release/1.3 stays open for v1.3.N backports and does not move. agentteams is a first-party toolchain group member under the operator-signed toolchain-group.json file, so the pin move requires this repository's @security review and tracked decision specs in docs/release/. Operator directed the full governed cascade to agentteams v1.4.0 on 2026-12-06. No constraint is relaxed and nothing is granted.",
+  "conditions_verified": "operator direction in session (2026-12-06); agentteams v1.4.0 tag object 68b0564197c184a7d0d828ced8474dab24edcff2 peeling to 71b8379020e276cf9600c9a7d3255b5ec1985fa4 verified offline against ~/.config/agentteams/allowed_signers (RSA key SHA256:IPdnLwlFdHNhr7QGKVWU40BOKyYzv2u8qxP/qxnzTNM).",
+  "evidence": "docs/release-policy.md 'The 1.4 line'; Scope: moving toolchain.lock, pyproject.toml update/research extras, and .github/agentteams-autosync-ref from agentteams 1.3 (v1.3.3, 894d688a) to agentteams 1.4 (v1.4.0, 71b83790).",
+  "derives_from": "release-policy-1.0",
+  "effect_grants": "",
+  "effect_targets": "toolchain.lock; pyproject.toml; .github/agentteams-autosync-ref",
+  "effect_relaxes": "",
+  "effect_destructive": "false",
+  "effect_cross_repo": "false",
+  "effect_bulk": "false"
+}
