@@ -5,6 +5,12 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.4.0 (tag `v1.4.0`, on `release/1.4`)
+
+First release of the researchteam 1.4 line. Pins **agentteams `v1.4.0`** (`71b8379020e276cf9600c9a7d3255b5ec1985fa4`), updates `scripts/term-index-core/` to `v1.4.0`, regenerates the four-surface agent team, and ships the features landed on `main` since `v1.3.0`:
+
+- **agentteams 1.4.0.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras), `.github/agentteams-autosync-ref`, and `scripts/term-index-core/PINNED.json` move from `agentteams` `v1.3.3` (`894d688a`) to `v1.4.0` (`71b83790`), with `scripts/term-index-core/_term_text.py` and `term_index.py` re-vendored byte-for-byte from signed tag `v1.4.0` (a symlinked `terminology/index/` now emits `DEFECT[SYMLINK]` instead of per-file `DEFECT[STALE]`).
+
 - **Referee simulation: the protocol, the template catalog and `researchteam referee`** (draft).
   `docs/referee-simulation-protocol.md` is a field-agnostic procedure for simulating the peer review of an author's
   own manuscript against one journal's standards. Its reusable parts are templates in six layers, specified in

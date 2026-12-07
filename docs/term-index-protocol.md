@@ -189,6 +189,7 @@ error.
 | `DEFECT` | `[SRC]` | A `source` key is in no `.bib` file under the project's folder (those of a nested project included). A repository-level bibliography is not consulted | blocks |
 | `DEFECT` | `[SCOPE]` | The scope matches no document, a pattern leaves the project, holds a backslash or is too long, a list has more than 64 patterns, or a document is not a regular file or is too large | blocks |
 | `DEFECT` | `[STALE]` | No index was built, a document or the register changed since it was built, or a generated file is missing, was edited by hand, or is not one the builder writes | blocks |
+| `DEFECT` | `[SYMLINK]` | `terminology/index/` is a symbolic link rather than a directory (refused; replace it with a directory and run `term-build`) | blocks |
 | `DEFECT` | `[DISC]` | A discouraged form is used outside a quotation with no `allow` entry | blocks |
 | `DEFECT` | `[ORPHAN]` | Files exist at the generated paths (`terminology/term-index.json` or `terminology/index/`) and there is no register | blocks |
 | `DEFECT` | `[NOREG]` | The project has no register (see "Which projects need a register") | blocks |
@@ -318,11 +319,11 @@ and researchteam runs a pinned copy of it. This is the placement as built in res
 | The commands, the hook, the bridge commands and the `doctor` check | `scripts/build_term_index.py`, `scripts/query_term_index.py`, the bridge, `researchteam doctor` | researchteam |
 
 The pin is agentteams `v1.4.0` at commit `71b8379020e276cf9600c9a7d3255b5ec1985fa4`, the agentteams
-commit `toolchain.lock` pins. Generated files did not change at the switch: the generator is still
-`researchteam-term-index/1`, and no index needs a rebuild. Two edge cases did change, because the core reads
-every file without following a symbolic link: a `terminology/index/` that is a symbolic link now reads as
-`[STALE]`, and an oversized register's `[SCHEMA]` message reads "terms.json is a link, not a regular file, or
-larger than 1000000 bytes (refused)".
+commit `toolchain.lock` pins. The generator is still `researchteam-term-index/1`, and no existing index needs a
+rebuild. Because the core reads every file without following a symbolic link, a `terminology/index/` that is a
+symbolic link now reports `[SYMLINK]` (updated from `[STALE]` in `agentteams` `v1.4.0`), and an oversized
+register's `[SCHEMA]` message reads "terms.json is a link, not a regular file, or larger than 1000000 bytes
+(refused)".
 
 ### The layering rule
 
