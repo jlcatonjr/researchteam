@@ -22,6 +22,7 @@ handoffs:
     prompt: "Conclusion and Executive Summary has been reviewed and accepted."
     send: false
 user-invocable: false
+reasoning-effort: medium
 ---
 
 <!--

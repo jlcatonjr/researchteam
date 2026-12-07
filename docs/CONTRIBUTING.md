@@ -8,11 +8,11 @@ and baseAgent all follow the same model, so what you learn here applies to all f
 
 - **`main`** is where development happens. Every change, fixes included, lands there first, through a pull request.
 - **Releases are signed tags,** `v1.0.0`, `v1.0.1`, …, and they are what users install and pin.
-- **A `release/X.Y` branch** (`release/1.3` is the newest) collects the reviewed fixes for that line's next patch
+- **A `release/X.Y` branch** (`release/1.4` is the newest) collects the reviewed fixes for that line's next patch
   release. After its first tag it changes only when Jim copies in a fix that is already on `main` (a *backport*),
   or moves it forward to the reviewed `main` commit of the line's next candidate or first release. Between tags its commits are unsigned, so it is not for installing or
   pinning.
-- **Each tag is cut on its line's branch** (`release/1.0` for `v1.0.N`, `release/1.3` for `v1.3.*`) and signed by
+- **Each tag is cut on its line's branch** (`release/1.0` for `v1.0.N`, `release/1.4` for `v1.4.*`) and signed by
   Jim. After each tag, that branch is merged back into `main`.
 - **Each minor version gets its own branch.** `release/1.3` was cut from `main` at its first release candidate
   (`v1.3.0-rc.1`) and carries the 1.3 tags; `release/1.1` and `release/1.2` were cut the same way.
@@ -22,36 +22,36 @@ and baseAgent all follow the same model, so what you learn here applies to all f
 | Ref | What it is | Who changes it |
 |---|---|---|
 | `main` | Development, the next minor version | Anyone, through a pull request |
-| `release/1.3` | The 1.3 line, the current one: `v1.3.N` releases; unsigned between tags; not for pinning | Jim only, by backport |
-| `release/1.2`, `release/1.1`, `release/1.0` | The older lines: `v1.2.N`, `v1.1.N` and `v1.0.N` backports; unsigned between tags; not for pinning | Jim only, by backport |
+| `release/1.4` | The 1.4 line, the current one: `v1.4.N` releases; unsigned between tags; not for pinning | Jim only, by backport |
+| `release/1.3`, `release/1.2`, `release/1.1`, `release/1.0` | The older lines: `v1.3.N`, `v1.2.N`, `v1.1.N` and `v1.0.N` backports; unsigned between tags; not for pinning | Jim only, by backport |
 | `vX.Y.Z`, `vX.Y.Z-rc.N` | One exact release, signed by Jim, never moved; what you install and pin | Jim only |
 | Your work branch (`feat/…`, `fix/…`, `docs/…`, `chore/…`) | One change, deleted after merge | Its author |
 
 researchteam takes its version from git tags (setuptools-scm), and has no version file. At a tag, a `release/X.Y` branch builds that tag's version (`release/1.3` builds `1.3.0` at `v1.3.0`); between tags it builds the next version as `.devN`. Because each tag is merged forward, `main` builds the next `.devN` after its nearest tag (`1.3.1.devN` after `v1.3.0`). That is scm's default, explained in the release policy.
 
-**Maintained lines:** 1.3 (`release/1.3`) is the current line. `release/1.2`, `release/1.1` and `release/1.0` stay
+**Maintained lines:** 1.4 (`release/1.4`) is the current line. `release/1.3`, `release/1.2`, `release/1.1` and `release/1.0` stay
 open for backports to their own tags (release policy, "Versions and branches").
 
 The name `release/<X.Y>` is reserved for maintained lines. Never create a `release/*` branch, locally or on GitHub.
 
 ## Using researchteam
 
-Install the latest stable signed tag, currently `v1.3.1`. A repository on an older line installs that line's newest
+Install the latest stable signed tag, currently `v1.4.0`. A repository on an older line installs that line's newest
 tag instead. A `-rc.N` tag is a release candidate, not an install target.
 
 ```bash
-pip install "researchteam @ git+https://github.com/jlcatonjr/researchteam.git@v1.3.1"
+pip install "researchteam @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.0"
 ```
 
 **Verified install,** for a governed team, an experiment or a paper. Clone the tag into a directory of its own, check its signature with repository config neutralised, then install from that checkout:
 
 ```bash
-git clone --branch v1.3.1 https://github.com/jlcatonjr/researchteam.git researchteam-v1.3.1
-cd researchteam-v1.3.1
+git clone --branch v1.4.0 https://github.com/jlcatonjr/researchteam.git researchteam-v1.4.0
+cd researchteam-v1.4.0
 git -c gpg.format=ssh -c gpg.ssh.program=/usr/bin/ssh-keygen \
     -c gpg.ssh.allowedSignersFile=$HOME/.config/agentteams/allowed_signers \
     -c gpg.program=/usr/bin/gpg -c core.fsmonitor=false -c core.hooksPath=/dev/null \
-    tag -v v1.3.1 && pip install .
+    tag -v v1.4.0 && pip install .
 ```
 
 The `&&` stops the install if the signature check fails. The output must also show the release key's full fingerprint, which begins `SHA256:IPdnLwlF`, not just "Good signature"; if it doesn't, stop and uninstall. "Verifying a release" below explains how to set up `allowed_signers` once. For a patch release, repeat this with the new tag in a new directory.
@@ -157,7 +157,7 @@ copy inside the repository you are checking, or confirm the fingerprint with Jim
    git -c gpg.format=ssh -c gpg.ssh.program=/usr/bin/ssh-keygen \
        -c gpg.ssh.allowedSignersFile=$HOME/.config/agentteams/allowed_signers \
        -c gpg.program=/usr/bin/gpg -c core.fsmonitor=false -c core.hooksPath=/dev/null \
-       tag -v v1.3.1
+       tag -v v1.4.0
    ```
 
 3. Check that the output shows the full fingerprint from `SECURITY.md`, not just "Good signature".

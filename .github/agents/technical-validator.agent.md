@@ -22,6 +22,7 @@ handoffs:
     prompt: "Technical validation complete. See findings."
     send: false
 user-invocable: false
+reasoning-effort: medium
 ---
 
 <!--

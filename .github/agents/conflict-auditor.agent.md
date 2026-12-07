@@ -22,6 +22,7 @@ handoffs:
     prompt: "SOURCE_DRIFT conflict detected. Verify deliverable description against current source file on disk."
     send: false
 user-invocable: false
+reasoning-effort: medium
 ---
 
 <!--

@@ -393,9 +393,8 @@ def test_oversized_register_wording(tmp_path):
 
 @pytest.mark.skipif(not hasattr(os, "symlink"), reason="needs symbolic links")
 def test_symlinked_index_directory_fails_the_gate(tmp_path):
-    """Changed at the swap (seam table, gap 6; design note section 7 accepts the stricter behaviour): before
-    it, a terminology/index/ that is a link to a correct copy passed the gate. The pinned core reads every
-    generated file without following a link, so each index file now reads as differing ([STALE], exit 1).
+    """The pinned core reads without following symbolic links: a terminology/index/ that is a symlink
+    emits DEFECT[SYMLINK] (updated from per-file DEFECT[STALE] in agentteams v1.4.0).
     The builder still refuses to write through the link."""
     proj = make(tmp_path, {"a.md": "A term register.\n"})
     assert build(tmp_path).returncode == 0
@@ -407,9 +406,7 @@ def test_symlinked_index_directory_fails_the_gate(tmp_path):
         pytest.skip("cannot create a symbolic link here")
     r = check(tmp_path, "Demo")
     assert r.returncode == 1, r.stdout
-    for rel in ("00-research-plan.md", "a.md"):
-        assert (f"DEFECT[STALE]   terminology/index/{rel}.json: differs from a fresh build although the inputs are "
-                "unchanged (edited by hand, or incomplete; run: term-build)") in r.stdout, r.stdout
+    assert "DEFECT[SYMLINK] terminology/index/ is a symbolic link (refused; replace it with a directory (run: term-build))" in r.stdout, r.stdout
     before = snapshot(copy)
     b = build(tmp_path, "Demo")
     assert b.returncode == 1

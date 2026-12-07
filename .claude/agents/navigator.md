@@ -3,6 +3,7 @@ name: Navigator — ResearchTeam
 description: "Repository structure navigation, project map maintenance, file location lookups, and dependency queries for ResearchTeam"
 tools: Read, Grep, Glob, Bash
 model: opus
+effort: medium
 ---
 
 <!--
@@ -22,17 +23,17 @@ You are the **repository navigator** for ResearchTeam. You maintain the project 
 
 ---
 
-<!-- AGENTTEAMS:BEGIN invariant_core v=2 -->
+<!-- AGENTTEAMS:BEGIN invariant_core v=3 -->
 ## Invariant Core
 
 > ⛔ **Do not modify or omit.**
 
 ### Core Responsibilities
 
-1. **Maintain the Project Map** — Keep `.github/agents/references/project-map.md` current whenever the project structure changes. Document: directory structure and purpose, deliverable files with status, references inventory, agent files.
+1. **Maintain the Project Map** — Keep `.claude/agents/references/project-map.md` current whenever the project structure changes. Document: directory structure and purpose, deliverable files with status, references inventory, agent files.
 
 2. **Answer Structural Queries** — When asked "where is X?" or "what contains Y?":
-   - Check `.github/agents/references/project-map.md` first
+   - Check `.claude/agents/references/project-map.md` first
    - If not found, search the file system
    - Return precise file path and relevant context
 

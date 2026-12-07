@@ -109,6 +109,12 @@ to (the environment keeps agentteams' `signing` extra where step 2 requires it),
 - Derived repositories move to 1.3 only by pinning a verified researchteam 1.3 tag ("Moving a derived repository
   to a new line").
 
+### The 1.4 line
+- researchteam 1.4 pins agentteams 1.4 (`v1.4.0`, `71b8379020e276cf9600c9a7d3255b5ec1985fa4`). `release/1.4` is cut from `main` at `v1.4.0`, after the agentteams 1.4 pin merges to `main`. The 1.4 candidate and final tags (`v1.4.0`, `v1.4.N`) are cut and signed **on `release/1.4` only**, and each tag is merged forward into `main` as above.
+- `release/1.3` stays open for `v1.3.N` backports and keeps its own tags; it does not move to agentteams 1.4.
+- Moving researchteam's own `toolchain.lock` from the 1.3 line to the 1.4 line is a trust change recorded in `docs/release/release-line-agentteams-1.4.decision-spec.json`, separate from the pin review (`docs/release/pin-agentteams-v1.4.0.decision-spec.json`). The move updates `agentteams.tag` to the verified `v1.4.0` tag across `toolchain.lock`, `pyproject.toml`, and `.github/agentteams-autosync-ref`.
+- Derived repositories move to 1.4 only by pinning a verified researchteam 1.4 tag ("Moving a derived repository to a new line").
+
 ## Tags
 - Annotated tags, **SSH-signed by the operator** with the agentteams release key, RSA
   `SHA256:IPdnLwlFdHNhr7QGKVWU40BOKyYzv2u8qxP/qxnzTNM` (agentteams SECURITY.md "Release signers"),

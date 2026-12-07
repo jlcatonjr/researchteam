@@ -22,6 +22,7 @@ handoffs:
     agent: orchestrator
     prompt: "Retrieval integration validation complete."
     send: false
+reasoning-effort: medium
 ---
 <!--
 SECTION MANIFEST

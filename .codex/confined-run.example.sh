@@ -70,6 +70,37 @@ for d in rules prompts skills plugins; do mkdir -p "$CODEX_HOME/$d"; done
 [ -e "$CODEX_HOME/config.toml" ] || : > "$CODEX_HOME/config.toml"
 for f in AGENTS.md AGENTS.override.md; do [ -e "$CODEX_HOME/$f" ] || : > "$CODEX_HOME/$f"; done
 [ -e "$CODEX_HOME/hooks.json" ] || printf '{}\n' > "$CODEX_HOME/hooks.json"
+WROOTS=( "$ROOT" "$CODEX_HOME" "$REPO_ROOT" )
+# Follow a symlinked program to its target, so a link from outside into a writable path is caught.
+outside(){ local p="$1" n=0 t r
+  while [ -L "$p" ] && [ "$n" -lt 40 ]; do
+    t="$(readlink "$p")"; case "$t" in /*) p="$t" ;; *) p="$(dirname "$p")/$t" ;; esac; n=$((n + 1)); done
+  p="$(cd "$(dirname "$p")" && pwd -P)/$(basename "$p")"
+  for r in "${WROOTS[@]}"; do r="$(cd "$r" 2>/dev/null && pwd -P || printf %s "$r")"
+    case "$p/" in "$r"/*) echo "REFUSING: $2 at $p is inside a path agents can write; $3" >&2; exit 2 ;; esac; done
+  case "$p" in *[\"\\]*|*[[:cntrl:]]*) echo "REFUSING: $2 at $p is unquotable; $3" >&2; exit 2 ;; esac
+  RESOLVED="$p"; }
+# The role gate reads hook input Codex does not document, so it runs only on a codex-cli it was tested on.
+# codex is resolved once; the launcher starts exactly the path checked here.
+CODEX_BIN="$(command -v codex || true)"
+case "$CODEX_BIN" in /*) ;; *) echo "REFUSING: codex on PATH is not a program file ($CODEX_BIN)." >&2; exit 2 ;; esac
+outside "$CODEX_BIN" codex "install codex-cli outside the project and its write roots."; CODEX_BIN="$RESOLVED"
+# Output goes to a file, not a pipe, so a process that keeps the output open cannot stall the check.
+VF="$(mktemp "${TMPDIR:-/tmp}/codex-version.XXXXXX")" || {
+  echo "REFUSING: cannot create a temporary file to read codex --version (check TMPDIR)." >&2; exit 2; }
+trap 'rm -f "$VF"; exit 2' INT TERM HUP
+"$CODEX_BIN" --version </dev/null >"$VF" 2>/dev/null & VP=$!
+{ trap 'kill "$VS"; exit 0' TERM; sleep 10 & VS=$!; wait "$VS"; kill -9 "$VP"; } >/dev/null 2>&1 & VW=$!
+VR=0; wait "$VP" || VR=$?; kill "$VW" 2>/dev/null || true
+VB="$(wc -c < "$VF")"; CV="$(cat "$VF"; echo .)"; rm -f "$VF"; trap - INT TERM HUP
+CV="${CV%.}"; [ "$VR" = 0 ] || CV=""
+case "$((VB)):$CV" in $'18:codex-cli 0.160.1\n') ;; *)
+  SEEN="$( { printf %s "$CV" | head -n 1 | LC_ALL=C tr -cd "[:print:]" | cut -c1-80; } || true)"
+  echo "REFUSING: the agentteams role gate was tested only on codex-cli 0.160.1, and $CODEX_BIN --version" >&2
+  echo "  reported '${SEEN:-nothing usable (it failed, printed nothing or took over 10 seconds)}'. A codex-cli it was not tested on may" >&2
+  echo "  send hook input the gate misreads, which would let spawned agents past it. Install a tested version" >&2
+  echo "  (for example: npm install -g @openai/codex@0.160.1) and rerun, or update agentteams" >&2
+  echo "  to a release that lists yours." >&2; exit 2 ;; esac
 # write_policy orchestrator-only: the role gate's files must be exactly what agentteams shipped.
 sha(){ { sha256sum "$1" 2>/dev/null || shasum -a 256 "$1"; } | cut -d" " -f1; }
 pin(){ if [ ! -f "$1" ] || [ -L "$1" ] || [ "$(sha "$1")" != "$2" ]; then
@@ -83,12 +114,7 @@ case "$ROOT" in *[\"\\]*|*[[:cntrl:]]*)
 # writable PATH entry (a project venv, say) can stand in for python3. Override: AGENTTEAMS_CODEX_PYTHON.
 PY="${AGENTTEAMS_CODEX_PYTHON:-$(command -v python3 || true)}"
 case "$PY" in /*) ;; *) echo "REFUSING: no absolute python3 (set AGENTTEAMS_CODEX_PYTHON)." >&2; exit 2 ;; esac
-# Follow a symlinked interpreter to its target, so a link outside the project into it is caught.
-n=0; while [ -L "$PY" ] && [ "$n" -lt 40 ]; do
-  t="$(readlink "$PY")"; case "$t" in /*) PY="$t" ;; *) PY="$(dirname "$PY")/$t" ;; esac; n=$((n + 1)); done
-PY="$(cd "$(dirname "$PY")" && pwd -P)/$(basename "$PY")"
-case "$PY/" in "$ROOT"/*|"$CODEX_HOME"/*|*[\"\\]*|*[[:cntrl:]]*)
-  echo "REFUSING: python3 at $PY is inside a path agents can write (or unquotable); set AGENTTEAMS_CODEX_PYTHON to an interpreter outside the project." >&2; exit 2 ;; esac
+outside "$PY" python3 "set AGENTTEAMS_CODEX_PYTHON to an interpreter outside the project."; PY="$RESOLVED"
 if grep -qs agentteams_readfs "$ROOT/.codex/config.toml"; then   # any form: table, dotted key, inline
   echo "REFUSING: $ROOT/.codex/config.toml mentions agentteams_readfs; only the runner may define that server." >&2; exit 2; fi
 # Nested Codex config or hooks (subdir/.codex/) would apply to a session started below the root; refuse them.
@@ -141,10 +167,10 @@ if [ "$AGENTTEAMS_PROBE_CODEX" = 1 ]; then
 unwritable "$CODEX_HOME/config.toml"; unwritable "$CODEX_HOME/hooks.json"
 if [ "$AGENTTEAMS_PROBE_GATE" = 1 ]; then
   unwritable "$AGENTTEAMS_ROOT/.codex/hooks.json"; unwritable "$AGENTTEAMS_ROOT/.agentteams/bin/codex-role-gate.py"; fi
-exec codex "$@"'
+exec "$AGENTTEAMS_CODEX_BIN" "$@"'
 exec "$LAUNCHER" --scratch "$SCRATCH" --writable "$REPO_ROOT" --writable "$CODEX_HOME" \
   ${PROTECT[@]+"${PROTECT[@]}"} --protect-prompt-roots --egress "$EGRESS" \
   --setenv CODEX_HOME="$CODEX_HOME" --setenv AGENTTEAMS_ROOT="$ROOT" --setenv AGENTTEAMS_CODEX_CONFINED=1 \
   --setenv AGENTTEAMS_PROBE_KEYS="$PK" --setenv AGENTTEAMS_PROBE_AT="$PA" --setenv AGENTTEAMS_PROBE_GATE=1 \
-  --setenv AGENTTEAMS_PROBE_PEM="$PEM" --setenv AGENTTEAMS_PROBE_CODEX="$PC" --setenv AGENTTEAMS_PYTHON="$PY" --setenv AGENTTEAMS_CODEX_WASM=0 --setenv AGENTTEAMS_CODEX_WRITE_POLICY=1 --env-allow PATH --env-allow HOME \
+  --setenv AGENTTEAMS_PROBE_PEM="$PEM" --setenv AGENTTEAMS_PROBE_CODEX="$PC" --setenv AGENTTEAMS_PYTHON="$PY" --setenv AGENTTEAMS_CODEX_BIN="$CODEX_BIN" --setenv AGENTTEAMS_CODEX_WASM=0 --setenv AGENTTEAMS_CODEX_WRITE_POLICY=1 --env-allow PATH --env-allow HOME \
   -- bash -c "$SELF_PROBE" codex-confined --sandbox danger-full-access --dangerously-bypass-hook-trust "$@"

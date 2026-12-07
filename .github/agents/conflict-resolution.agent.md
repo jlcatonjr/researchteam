@@ -13,6 +13,7 @@ handoffs:
     prompt: "Conflict resolutions may require agent documentation updates."
     send: false
 user-invocable: false
+reasoning-effort: medium
 ---
 <!--
 SECTION MANIFEST

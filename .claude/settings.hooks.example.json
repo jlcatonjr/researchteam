@@ -96,9 +96,15 @@
     "brief sets protect_prompt_roots: true, they do NOT cover copilot/codex agent files or",
     ".github/copilot-instructions.md (Edit-tool writable).",
     "",
+    "`permissions.ask` carries \"WebFetch\": the constitutional gate never sees WebFetch and this sandbox",
+    "block confines no network egress, so every fetch asks first (one prompt per fetch; a headless",
+    "`claude -p` run has no one to answer it). To remove it: delete that entry.",
+    "",
     "`model` and `env.CLAUDE_CODE_SUBAGENT_MODEL`: the main session runs claude-fable-5-2 and every subagent whose file names no model runs opus, matching the agent files' own `model:` lines.",
-    "settings.local.json, ANTHROPIC_MODEL, --model and /model still override the session model."
+    "settings.local.json, ANTHROPIC_MODEL, --model and /model still override the session model.",
+    "`effortLevel`: the main session's reasoning effort (medium); each agent file's `effort:` sets its own. CLAUDE_CODE_EFFORT_LEVEL, /effort and --effort still override it."
   ],
+  "effortLevel": "medium",
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "opus"
   },
@@ -117,6 +123,9 @@
   },
   "model": "claude-fable-5-2",
   "permissions": {
+    "ask": [
+      "WebFetch"
+    ],
     "deny": [
       "Read(~/.config/agentteams/keys/**)",
       "Read(~/.config/agentteams/*.pem)",
