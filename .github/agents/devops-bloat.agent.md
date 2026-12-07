@@ -17,6 +17,7 @@ handoffs:
     agent: conflict-auditor
     prompt: "The catch ledger counts some logged findings as resolved with no action. Please check the findings in the categories this review lists."
     send: false
+reasoning-effort: medium
 ---
 
 <!--

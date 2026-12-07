@@ -238,6 +238,19 @@
       "detail": "AGENTTEAMS"
     },
     {
+      "label": "Goose: Devops Bloat",
+      "type": "shell",
+      "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/devops-bloat.yaml'",
+      "group": "none",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      },
+      "problemMatcher": [],
+      "detail": "AGENTTEAMS"
+    },
+    {
       "label": "Goose: Format Converter",
       "type": "shell",
       "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/format-converter.yaml'",
@@ -319,6 +332,32 @@
       "label": "Goose: Output Compiler",
       "type": "shell",
       "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/output-compiler.yaml'",
+      "group": "none",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      },
+      "problemMatcher": [],
+      "detail": "AGENTTEAMS"
+    },
+    {
+      "label": "Goose: Pr Manager",
+      "type": "shell",
+      "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/pr-manager.yaml'",
+      "group": "none",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      },
+      "problemMatcher": [],
+      "detail": "AGENTTEAMS"
+    },
+    {
+      "label": "Goose: Pr Notifier",
+      "type": "shell",
+      "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/pr-notifier.yaml'",
       "group": "none",
       "presentation": {
         "reveal": "always",
@@ -535,9 +574,21 @@
       "detail": "AGENTTEAMS"
     },
     {
-      "label": "agentteams: fleet update (all)",
+      "label": "agentteams: fleet preview (all, dry-run)",
       "type": "shell",
-      "command": "agentteams --fleet . --fleet-frameworks all --update --merge",
+      "command": "agentteams --fleet . --fleet-frameworks all --update --merge --dry-run",
+      "group": "none",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": [],
+      "detail": "AGENTTEAMS"
+    },
+    {
+      "label": "agentteams: knowledge refresh",
+      "type": "shell",
+      "command": "agentteams --knowledge-refresh",
       "group": "none",
       "presentation": {
         "reveal": "always",

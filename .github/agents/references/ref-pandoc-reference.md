@@ -20,7 +20,7 @@ Verify CLI flags, configuration options, and rule/plugin behavior against this d
 <!-- AGENTTEAMS:END key_api_surface -->
 
 <!-- AGENTTEAMS:BEGIN tool_api_surface v=1 -->
-{MANUAL:TOOL_API_SURFACE}
+pandoc INPUT -f FORMAT -t FORMAT -o OUTPUT, --standalone, --toc, --citeproc, --bibliography, --template, --lua-filter
 <!-- AGENTTEAMS:END tool_api_surface -->
 
 <!-- AGENTTEAMS:BEGIN output_interpretation v=1 -->

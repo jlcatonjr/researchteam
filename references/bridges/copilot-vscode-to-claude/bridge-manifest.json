@@ -1,61 +1,61 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-11-29T04:32:52.995389+00:00",
+  "generated_at": "2026-12-07T02:38:52.180169+00:00",
   "source_framework": "copilot-vscode",
   "target_framework": "claude",
   "source_dir": ".github/agents",
   "source_hashes": [
     {
       "path": "agents/adversarial.agent.md",
-      "sha256": "099d1135eceb514d0d25f1e5920a1bc7a760f8b40aba94dd02ba83955f301c94"
+      "sha256": "f876e49b2f9e823dab8ee1aff8b9e6fa5b0e542e8b7272a8353bc035c9b4d9e2"
     },
     {
       "path": "agents/agent-refactor.agent.md",
-      "sha256": "b728b08238014ae7a80d888277a2fc357d1e258201fcafca0998ce17b519e7ac"
+      "sha256": "83e5099d6419f43186b3e9ec26c644a9a701360366dc46e4dbbdc30c65b0aafc"
     },
     {
       "path": "agents/agent-updater.agent.md",
-      "sha256": "58b5a0d3fdf1e4afb5034942e50fd79e31e1b3d1c7390a7339f831c9710e89a8"
+      "sha256": "55a58dca325e9087ed47c2fe6accf50a6790d2a21154458484f31bb7c778a108"
     },
     {
       "path": "agents/cleanup.agent.md",
-      "sha256": "8041407705af7968dbfe30832f2da82195c541243a6b2bc9eb8488e1d925a146"
+      "sha256": "99aa0fe19d05821e2040cc4da759ff50523a0b2938b9c2f772108689af481416"
     },
     {
       "path": "agents/code-hygiene.agent.md",
-      "sha256": "385a73863945d7a322c7810dc3a97ab386072bacf22df1f5d558084f1b93ec16"
+      "sha256": "5c6ead6a8ccc578647d74c10bb9e6035e655d7c71496b9f0ce460367549623a2"
     },
     {
       "path": "agents/cohesion-repairer.agent.md",
-      "sha256": "bbf6262644ffa069ed317962d27e5ca9bc77201fb70baa7e315db1e08833d34f"
+      "sha256": "d947ed077941dcc659dfb206f7bed61dc8a3527e53fdfde14357c13de0f4b873"
     },
     {
       "path": "agents/conclusion-expert.agent.md",
-      "sha256": "dcc12e07659f143c30946f99e422f458e59d2f5f9ddacd0039a0a0cd538e6f80"
+      "sha256": "8495efc011899499b5ad61d2798699359a929c2548dcbf22c4606f4272822b5c"
     },
     {
       "path": "agents/conflict-auditor.agent.md",
-      "sha256": "bbff4a95683496cba58407c17a30aba2c6a3b5870c719719e276aca543c69aae"
+      "sha256": "f52bc56840fe0ef844934e781bea580c1f9fcbd3e191f707037e1d033b669936"
     },
     {
       "path": "agents/conflict-resolution.agent.md",
-      "sha256": "8dbe1d7ad602e962c2b43b728b2b749b611ca26a4a1ac3d8ab8a006a6f29c611"
+      "sha256": "38a693ddaeb196f8394e3710ab5ef53e6dac0d39ba177934762936563ba9a79d"
     },
     {
       "path": "agents/content-enricher.agent.md",
-      "sha256": "6574a79bc3912546249ede8b622c2041f1f12e7e9caebf234b868f5bf784cd05"
+      "sha256": "df87274ce5a7d7723444e8f4c245e6c63f099f17b414a71f689689117d4951bf"
     },
     {
       "path": "agents/devops-bloat.agent.md",
-      "sha256": "0f0d9a6b9255584b040678b4ff0d878286074ec45abbbbb7a3ebf484a68fb4df"
+      "sha256": "5456188bd251fcf699ed3659ca527f7b6858faf4dd50b3783f085358c327a97d"
     },
     {
       "path": "agents/format-converter.agent.md",
-      "sha256": "d207c65fe468dcbc4c181814291721b820889c31226ebd744f25fbe5d7636415"
+      "sha256": "54ff2195f648cc437b7190135641a4362953b4d9441bca1f0cef71ded84b67d0"
     },
     {
       "path": "agents/git-operations.agent.md",
-      "sha256": "ecd5721355928d8b0ea9667d8831fcec06966a0dc9755991d1cf0259e715a9bc"
+      "sha256": "e214ffd6a40098a0b2dcac4ab7ab320987ce431a272fa0003466c9efa6ec11c2"
     },
     {
       "path": "agents/interpretation-advisor.agent.md",
@@ -63,59 +63,59 @@
     },
     {
       "path": "agents/literature-review-expert.agent.md",
-      "sha256": "71ca0e10c7675e1c628ef1910755dcb28d1275c2c968f0e4a6d8c2b1198b8896"
+      "sha256": "a4716fdfedbc4fd1165b4e76c7a7bb95915e792b22001ed559afc15b4756433c"
     },
     {
       "path": "agents/main-analysis-expert.agent.md",
-      "sha256": "accdba4997ff89b465722d350d55d6efa8f33dd3b2e419bb2da55d4bf4a68dba"
+      "sha256": "612bf9af92d98059903bd09dba6d9a62d79b10d044fe33a743c274371412e454"
     },
     {
       "path": "agents/navigator.agent.md",
-      "sha256": "ec41b004d2b282b9c00055406712f8d2e2167d1d62f6e804266171e8df75437a"
+      "sha256": "312146642b96443b7cf4457bfc4fd186c903b4bdd771a99e9788ba25541ddd1a"
     },
     {
       "path": "agents/orchestrator.agent.md",
-      "sha256": "527c7a059c61e77ead1108d20151289155a07ea5cf6fd95235238c907a3ca56a"
+      "sha256": "f2fc47a3ddd10433006c18d2139414e0f977137cd04911574a04e0e4b742b20c"
     },
     {
       "path": "agents/output-compiler.agent.md",
-      "sha256": "2fa4f0796f13dbfd1bfd7470f28c3e47490cf87f026b11ce34c4bbaacde3733d"
+      "sha256": "c5c5f3eaa69893c8ec4e422780933689de4e04e575181a07eaa6b973b090c763"
     },
     {
       "path": "agents/pr-manager.agent.md",
-      "sha256": "27d1da7d508ab7cecc57295348d0ed43f0d5669312ef0a1c3754f24e12c4cca8"
+      "sha256": "03cb7fbee311be9604b456195a7f862cfcd2b0b0e56aedc96b23a9fb431bb587"
     },
     {
       "path": "agents/pr-notifier.agent.md",
-      "sha256": "4c3a0fb6895aa703522adc7343a3f85f3b17cf708215e83e662eaaa19d609880"
+      "sha256": "e4c13010379ccfdcf57093b59fe60844d5c2e012df226e94e954f6ec5ec339c8"
     },
     {
       "path": "agents/primary-producer.agent.md",
-      "sha256": "f4f8b5c95244f5ec47b13f9395c849b08394493582453c2a767ee94e030654f8"
+      "sha256": "e213f34cf7045e02c36b2d4f32f676a53fb8026465443647fa68adb861a08fe3"
     },
     {
       "path": "agents/quality-auditor.agent.md",
-      "sha256": "e1e408e5c22b012b496d9110a93a504b03e8ef3d31238be9a707c877988ff1ec"
+      "sha256": "588f35021b8e59c1b1b34bfba206d532ccf9c09a673539d03ef7da69090443ed"
     },
     {
       "path": "agents/reference-manager.agent.md",
-      "sha256": "13e119ce1f6a073f0314fd7d3aa7b98d66978a638b5c1cc7ae73da7be6e2b9c1"
+      "sha256": "59707df8670b27e10e55761d9cf00a8f02ac8be17f9af041c0a01df870eb822c"
     },
     {
       "path": "agents/repo-liaison.agent.md",
-      "sha256": "329ad2c55bab75bf7772e02fffef0738e0579a8293401a9853eaa8f214b9a4ff"
+      "sha256": "f3c28346a481711f48ff7ff05462c665e2cbd2c35f55cf7d94e481629dabbbd5"
     },
     {
       "path": "agents/research-analyst.agent.md",
-      "sha256": "bcfe0889b33644ab899960de90f51c927cfb5419a365d77a316daeba6c30ea99"
+      "sha256": "458ccd67ed32c20390c5439ef1e1635589c5a7d0bb076a31c0324dcc6baf9ca3"
     },
     {
       "path": "agents/retrieval-integrator.agent.md",
-      "sha256": "6fffb054e4e9c1228451d469fd360e004045c3f1e7963a799ef5136f5e4263bb"
+      "sha256": "de4816b2b60e156727a766cd2bf6a7a82de59e41d866d2664b66d4c4e7e0e128"
     },
     {
       "path": "agents/security.agent.md",
-      "sha256": "3e82b846f4860a0dde1dc1b1c88bdbdd5ba387f4a221d3f31f63fff91d44c77e"
+      "sha256": "4e3d31184267aedf3ffa51e5db39076d28ee1a545faf2a72d8c1af9420a3e89a"
     },
     {
       "path": "agents/team-builder.agent.md",
@@ -123,11 +123,11 @@
     },
     {
       "path": "agents/technical-validator.agent.md",
-      "sha256": "cd6940d511a120487c6ed64079bd0a1677aec4465095b43ac98380669086b9a1"
+      "sha256": "9136a57ac64080aef053bcf96e7cf2ce68a07dbb70c7e3bb4c1d351b5c00cb50"
     },
     {
       "path": "agents/tool-doc-researcher.agent.md",
-      "sha256": "3839b9063e6ba09ccacf8c289048c90030fd5e18c0ac75bf1ef48406e4d2a621"
+      "sha256": "032fc7e745bd917427778cdd4bc9a330d8f9877c61e3d27f7120d61f31e7af11"
     },
     {
       "path": "agents/tool-pandoc.agent.md",
@@ -135,19 +135,19 @@
     },
     {
       "path": "agents/topic-scoping-expert.agent.md",
-      "sha256": "eaeb80e7233d05b9cc51c2d57e7552a71a65173bd2faeb330fbf027dc11cb7d7"
+      "sha256": "2baf8a19cf35fd1817508b6734b9b696918d1c9bacd624dce0db6cb0b392531e"
     },
     {
       "path": "agents/visual-designer.agent.md",
-      "sha256": "d673edd9111b93ca50153fc85caea81c3491251d4dd85c6f67cfae8a79833c6f"
+      "sha256": "8a5f04234f2cac41faa3976b428f291bdb43c258fb34ce43fcd6ddb3f1869e69"
     },
     {
       "path": "agents/work-summarizer.agent.md",
-      "sha256": "61990b96b645483d3bcdc786a9f28ced7535d3f3abb9d9af295b2cc8aa893678"
+      "sha256": "0b8127e4aa9bd97afe0a40e4cad8c5205b2cd622453cb13acc0f04d6434332ab"
     },
     {
       "path": "copilot-instructions.md",
-      "sha256": "99fc67d410151cfef48a9f1882c29335fe6fda96959e2f4abe5785cf4eb75468"
+      "sha256": "2d5dc275c7f097598c8c97051dc15613a97005167812231994aae6404624d739"
     }
   ],
   "inventory_count": 35,

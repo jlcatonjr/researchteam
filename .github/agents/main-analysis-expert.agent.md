@@ -22,6 +22,7 @@ handoffs:
     prompt: "Main Analysis has been reviewed and accepted."
     send: false
 user-invocable: false
+reasoning-effort: medium
 ---
 
 <!--

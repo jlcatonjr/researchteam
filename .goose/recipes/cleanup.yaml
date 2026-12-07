@@ -19,7 +19,7 @@ instructions: |
   | Primary deliverables | `reports/*` | Core authored output |
   | Reference database | `references/bibliography.bib` | Source of truth for references |
   | Agent files | `.github/agents/*.agent.md` | Team governance |
-  | Agent reference data | `.github/agents/references/*` | Agent reference data |
+  | Agent reference data | `.goose/recipes/references/*` | Agent reference data |
   | Project instructions | `copilot-instructions.md` | Project conventions |
   | Style references | `N/A - no formal style guide defined for this project` | Standards reference |
   | Referenced assets | Any file referenced in a primary deliverable | Content dependency |

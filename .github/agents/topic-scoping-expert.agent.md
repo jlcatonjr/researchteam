@@ -22,6 +22,7 @@ handoffs:
     prompt: "Topic Scoping and Research Plan has been reviewed and accepted."
     send: false
 user-invocable: false
+reasoning-effort: medium
 ---
 
 <!--

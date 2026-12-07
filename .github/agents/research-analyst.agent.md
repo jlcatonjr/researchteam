@@ -18,6 +18,7 @@ handoffs:
     prompt: "Research task complete."
     send: false
 user-invocable: true
+reasoning-effort: medium
 ---
 
 <!--

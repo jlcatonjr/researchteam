@@ -22,6 +22,7 @@ handoffs:
     prompt: "Literature Review has been reviewed and accepted."
     send: false
 user-invocable: false
+reasoning-effort: medium
 ---
 
 <!--

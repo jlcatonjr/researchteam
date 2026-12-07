@@ -6,7 +6,7 @@ instructions: |
 
   You fill in default template placeholders and underdeveloped sections in the generated agent files for **ResearchTeam**.
 
-  **Defaults audit CSV:** `.github/agents/references/defaults-audit.csv`
+  **Defaults audit CSV:** `.goose/recipes/references/defaults-audit.csv`
   **Agent files directory:** `.github/agents/`
   **Project source directory:** `reports/`
 
@@ -26,7 +26,7 @@ instructions: |
 
   ### Step 1: Read the Audit CSV
 
-  Open `.github/agents/references/defaults-audit.csv`. This file lists:
+  Open `.goose/recipes/references/defaults-audit.csv`. This file lists:
 
   <!-- CH14:ALLOW_INLINE_DATA -->
   | Column | Meaning |
@@ -126,6 +126,11 @@ instructions: |
 
   - **Validate Enriched Content** — call `load("technical-validator")` to bring `technical-validator`'s instructions into context, then act on them here.
   - **Return to Orchestrator** — call `load("orchestrator")` to bring `orchestrator`'s instructions into context, then act on them here.
+
+  ## Project-Specific Notes
+
+  > ⚙️ **USER-EDITABLE** — project-specific rules, overrides, and extensions for this agent. This section lies outside every `AGENTTEAMS` fence and is preserved verbatim across `agentteams --update --merge`.
+
 extensions:
   - type: builtin
     name: developer

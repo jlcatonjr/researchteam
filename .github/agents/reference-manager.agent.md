@@ -14,6 +14,7 @@ handoffs:
     prompt: "Reference database operation complete."
     send: false
 user-invocable: false
+reasoning-effort: medium
 ---
 <!-- AGENTTEAMS:BEGIN content v=1 -->
 
