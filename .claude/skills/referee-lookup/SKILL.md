@@ -1,8 +1,7 @@
 ---
 name: referee-lookup
-description: Look up the referee template catalog before writing any referee material, and run a simulated peer review of a manuscript against one journal's standards. Use when asked for a referee report, a mock or simulated review, a pre-submission review, referee personas, or a journal's refereeing standards.
+description: "Look up the referee template catalog before writing any referee material, and run a simulated peer review of a manuscript against one journal's standards. Use when asked for a referee report, a mock or simulated review, a pre-submission review, referee personas, or a journal's refereeing standards."
 ---
-
 # /referee-lookup
 
 Follow `docs/referee-simulation-protocol.md`. The catalog's rules are in the contract,

@@ -1,5 +1,7 @@
 {
-  "authorized_managers": ["infrastructure-management"],
+  "authorized_managers": [
+    "infrastructure-management"
+  ],
   "project_name": "ResearchTeam",
   "project_goal": "Conduct rigorous scholarly research on any user-specified topic, producing well-structured research reports with verified citations drawn exclusively from established academic repositories (JSTOR, PubMed, SSRN, arXiv, Google Scholar, CrossRef, Semantic Scholar). All claims must be grounded in peer-reviewed or reputable scholarly sources and presented with Chicago bibliography/citation formatting.",
   "deliverables": [
@@ -224,5 +226,23 @@
   },
   "s10_cooldown_exempt_repos": [
     "jlcatonjr/agentteams"
-  ]
+  ],
+  "project_rules_source": ".claude/CLAUDE.md",
+  "github_management": true,
+  "goose_tool_scoping": "grant",
+  "coordination_protocol": {
+    "coordination_dir": "references/cross-orchestrator-requests",
+    "queue_mode": "bilateral",
+    "poll_interval_seconds": 15,
+    "max_poll_iterations": 20,
+    "bus_dir": "~/.agentteams/bus",
+    "event_log_format": "jsonl",
+    "archive_on_terminal": true
+  },
+  "post_production_audit": {
+    "trigger_contract_version": "v1",
+    "bulk_mutation_threshold": 10,
+    "duplicate_cluster_cap": 20,
+    "audit_slug": "post-production-audit"
+  }
 }

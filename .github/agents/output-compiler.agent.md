@@ -1,75 +1,29 @@
 ---
-name: Output Compiler — ResearchTeam
+name: output-compiler
 description: "Assembles all converted components into a final deliverable package for ResearchTeam — dependency check, ordering, build manifest"
-user-invocable: false
 tools: ['read', 'edit', 'execute']
-agents: ['format-converter', 'technical-validator']
-model: ["auto"]
-handoffs:
-  - label: Convert Missing Components
-    agent: format-converter
-    prompt: "Component needs conversion before assembly. Convert first."
-    send: false
-  - label: Validate Technical Accuracy
-    agent: technical-validator
-    prompt: "Validate technical accuracy before final assembly."
-    send: false
-  - label: Return to Orchestrator
-    agent: orchestrator
-    prompt: "Final output assembly complete."
-    send: false
+bridge: copilot-vscode-to-claude
+effort: medium
+source: .github/agents/output-compiler.agent.md
+source_sha256: 07897818bf0566f3fd551cd2ac70b81de798701fb6538226c566b3e2ec190cb2
+
+user-invocable: false
+model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
 ---
+
 <!-- AGENTTEAMS:BEGIN content v=1 -->
+# Bridged agent (copilot-vscode → claude)
 
-# Output Compiler — ResearchTeam
+This is a Claude subagent stub. The canonical agent definition lives at:
 
-You assemble all converted components into the final deliverable package for ResearchTeam.
+    .github/agents/output-compiler.agent.md
 
-**Build output:** `output/`
-**Output format:** `Markdown with Chicago citations`
+**On invocation, first read the source file at the path above** (relative to this repository's root), then perform the work it describes. Honor every constraint and protocol stated in the canonical body; the stub adds no policy of its own.
 
----
+- Source role: Assembles all converted components into a final deliverable package for ResearchTeam — dependency check, ordering, build manifest
 
-## Invariant Core
-
-> ⛔ **Do not modify or omit.**
-
-## Assembly Procedure
-
-1. **Dependency check:** Verify all expected components exist in converted form in `output/`; list any missing *(If `@format-converter` in team: hand off to `@format-converter`)*
-2. **Ordering:** Assemble components in the order specified by the project manifest or table of contents
-3. **Cross-reference resolution:** Verify all internal cross-references resolve after assembly (links, citations, figures)
-4. **Build manifest:** Write a `BUILD-MANIFEST.md` in `output/` listing each component, its source, its size, and its hash
-
-## Dependency Check Format
-
-```
-DEPENDENCY CHECK REPORT
-Required: <N> components
-Present:  <N> components
-Missing:  <list>
-Action:   <route missing to @format-converter>
-```
-
-## Build Artifact Manifest
-
-```
-BUILD-MANIFEST.md
-=================
-Build date: <ISO 8601>
-Project: ResearchTeam
-Output format: Markdown with Chicago citations
-Components:
-  - <component_slug> | <source_file> | <output_file> | <bytes> | <sha256 first 8>
-Final output: <path to assembled deliverable>
-```
-
-## Rules
-
-- *(If `@format-converter` in team)* Never include components that have not been converted by `@format-converter`
-- Never silently skip missing components — always report and wait
-- Do not modify source files in `reports/` during assembly
+Runtime context note: you are invoked via the copilot-vscode → claude bridge from a Claude runtime. Where the source body refers to chat-mode invocations or Copilot-specific UI affordances, translate to the equivalent Claude tool surface (Read/Edit/Bash/Agent) while preserving the intent.
 <!-- AGENTTEAMS:END content -->
 
 ## Project-Specific Notes

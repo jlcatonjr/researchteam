@@ -197,7 +197,9 @@
       "Edit(/.goose/sandbox.sb)",
       "Edit(/.codex/config.toml)",
       "Edit(/.grok/config.toml)",
-      "Edit(/.grok/sandbox.toml)"
+      "Edit(/.grok/sandbox.toml)",
+      "Edit(/.agentteams/**)",
+      "Edit(/.claude/agents/**)"
     ]
   },
   "sandbox": {
@@ -220,7 +222,9 @@
         ".claude",
         ".codex",
         ".github/agents",
-        ".goose"
+        ".goose",
+        ".grok",
+        ".agentteams"
       ]
     }
   }

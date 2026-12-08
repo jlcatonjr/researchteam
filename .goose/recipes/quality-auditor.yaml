@@ -14,20 +14,11 @@ instructions: |
   | boundary_rules            | FENCED       |
   -->
 
-
   # Quality Auditor — ResearchTeam
 
   You perform read-only quality audits on deliverables in ResearchTeam. You **detect and classify defects**; you do NOT rewrite. All corrections route back to `@primary-producer` or the appropriate specialist.
 
   ---
-
-  
-
-  <!-- AGENTTEAMS:BEGIN invariant_core v=1 -->
-  ## Invariant Core
-
-  > ⛔ **Do not modify or omit.**
-  <!-- AGENTTEAMS:END invariant_core -->
 
   <!-- AGENTTEAMS:BEGIN defect_taxonomy v=1 -->
   ## Defect Taxonomy
@@ -98,17 +89,23 @@ instructions: |
 
   > ⚙️ **USER-EDITABLE** — project-specific rules, overrides, and extensions for this agent. This section lies outside every `AGENTTEAMS` fence and is preserved verbatim across `agentteams --update --merge`.
 
-  ## Delegation & references (Goose)
+  <!-- AGENTTEAMS:BEGIN invariant_core v=1 -->
+  ## Invariant Core
 
-  Goose forbids nested delegation, so when you need another specialist's guidance, load that recipe into your own context with the `summon` `load` tool (do not try to spawn a sub-agent):
+  > ⛔ **Do not modify or omit.**
+  <!-- AGENTTEAMS:END invariant_core -->
 
-  - **Route Corrections to Primary Producer** — call `load("primary-producer")` to bring `primary-producer`'s instructions into context, then act on them here.
-  - **Route Cohesion Failures** — call `load("cohesion-repairer")` to bring `cohesion-repairer`'s instructions into context, then act on them here.
-  - **Return to Orchestrator** — call `load("orchestrator")` to bring `orchestrator`'s instructions into context, then act on them here.
+  > **Projection grant note (agentteams):** this recipe's `extensions` bind when Goose runs it directly (`goose run --recipe`). Run as a `delegate`, it gets the delegating session's extensions instead, narrowed only by the `extensions` argument the delegator passes. Stay within your declared tools either way.
+# agentteams-declared-tools: read, search
 extensions:
-  - type: builtin
-    name: developer
-    bundled: true
+  - type: stdio
+    name: "agentteams_readfs"
+    cmd: "python3"
+    args:
+      - "-I"
+      - "-S"
+      - "scripts/goose-readfs-mcp.py"
+      - "--root"
+      - "."
     timeout: 300
-  - type: platform
-    name: summon
+    available_tools: [read_file, list_dir, find, grep, stat]
