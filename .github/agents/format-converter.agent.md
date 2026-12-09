@@ -1,25 +1,14 @@
 ---
 name: Format Converter — ResearchTeam
 description: "Converts deliverables from their source format to Markdown with Chicago citations for final output in ResearchTeam"
-tools: ['read', 'edit', 'execute']
-agents: ['quality-auditor']
-model: ["auto"]
-handoffs:
-  - label: Pass to Output Compiler
-    agent: output-compiler
-    prompt: "Conversion complete. Assemble final output."
-    send: false
-  - label: Quality Check After Conversion
-    agent: quality-auditor
-    prompt: "Conversion artifacts present. Spot-check converted files."
-    send: false
-  - label: Return to Orchestrator
-    agent: orchestrator
-    prompt: "Format conversion complete."
-    send: false
+tools: ['read', 'edit', 'search', 'execute']
+effort: medium
+
 user-invocable: false
+model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
 ---
+
 <!-- AGENTTEAMS:BEGIN content v=1 -->
 
 # Format Converter — ResearchTeam

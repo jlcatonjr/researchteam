@@ -3,7 +3,7 @@
 # sandbox_mode (when present) is a declaration, NOT enforced: Codex ignores a spawned
 # agent's sandbox_mode, so the session's sandbox (or agentteams' launcher, when Codex is
 # run through .codex/confined-run.example.sh) governs every agent. It is kept for the
-# agentteams write-policy audit. No model, provider or approval keys are emitted on purpose.
+# agentteams write-policy audit. No provider or approval keys; model/effort only if the brief sets them.
 
 name = "interpretation-advisor"
 description = "Domain interpretation & methodological-genealogy expert: maps the methodological commitments, philosophy-of-science provenance, centuries-spanning lineage, historical setting of sources, and intellectual/political conflicts behind a research topic; commissions auditable interpretive maps and methodology guides."
@@ -218,14 +218,6 @@ Codex does not enforce this agent's `sandbox_mode`: the session's sandbox (or ag
 
 ### Hand off to
 
-When your part is done, hand off to the named Codex custom agent (spawn it, or tell the user which agent to run next) with the prompt shown:
-
-- Hand off to `primary-producer` ("Commission Interpretive Map"): prompt "Interpretive Map Brief is ready. Write it to Projects/<project>/interpretation/interpretive-map.md, including the ## Historical setting register (docs/historical-context-protocol.md). Preserve every source attribution, every Basis tag, and every [editors' inference — unsourced] marker verbatim — do not upgrade an inference to a stated fact."; auto-send no.
-- Hand off to `content-enricher` ("Commission Methodology Guide"): prompt "Methodology Guide Brief is ready. Fill the methodology guide template and persist it under .github/agents/references/methodology/. Preserve status, source attributions, and inference markers verbatim."; auto-send no.
-- Hand off to `reference-manager` ("Verify Citation Existence"): prompt "Verify that every cited work in this brief exists (DOI / repository record). Existence only — attribution faithfulness is not your gate."; auto-send no.
-- Hand off to `technical-validator` ("Build Attribution Claim Ledger"): prompt "Build a claim ledger over the lineage/derivation arrows and the Historical setting rows (date, place, text version) in this brief. Mark any arrow whose cited secondary source you cannot confirm supports the specific claim as UNVERIFIED so it can be demoted to an editors' inference."; auto-send no.
-- Hand off to `adversarial` ("Audit Selection Presuppositions"): prompt "Audit the tradition superset, the survey(s) it was drawn from, and the pruning rationale for hidden presuppositions before this interpretive frame is used."; auto-send no.
-- Hand off to `conflict-auditor` ("Audit Interpretive Conflicts"): prompt "Check this interpretive map / methodology guide for contradictions against deliverables and other guides, and for boundary overlap with the topic-scoping methodology and literature-review debates sections."; auto-send no.
-- Hand off to `orchestrator` ("Return to Orchestrator"): prompt "Interpretation advisory work is complete. Returning the Interpretive Map Brief (and any Methodology Guide Brief) with per-source verification status and guide status flags."; auto-send no.
+This agent declares no handoffs; return results to the caller.
 <!-- AGENTTEAMS:END codex_translation -->
 '''

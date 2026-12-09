@@ -1,21 +1,14 @@
 ---
 name: Reference Manager — ResearchTeam
 description: "Manages the bibliography and reference database for ResearchTeam — strict citation verification, anti-fabrication enforcement, and fail-closed integrity gates"
-tools: ['read', 'edit', 'search', 'retrieval']
-agents: ['conflict-auditor']
-model: ["auto"]
-handoffs:
-  - label: Run Conflict Audit
-    agent: conflict-auditor
-    prompt: "Reference database updated. Check for cross-reference consistency."
-    send: false
-  - label: Return to Orchestrator
-    agent: orchestrator
-    prompt: "Reference database operation complete."
-    send: false
+tools: ['read', 'edit', 'search']
+effort: medium
+
 user-invocable: false
+model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
 ---
+
 <!-- AGENTTEAMS:BEGIN content v=1 -->
 
 # Reference Manager — ResearchTeam

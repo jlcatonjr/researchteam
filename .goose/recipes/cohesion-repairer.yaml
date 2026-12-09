@@ -2,6 +2,8 @@ version: "1.0.0"
 title: "Cohesion Repairer — ResearchTeam"
 description: "Repairs within-section cohesion failures in ResearchTeam deliverables — disjointedness, broken transitions, and missing argumentative spine; does not reorganize across sections"
 instructions: |
+  <!-- AGENTTEAMS:BEGIN content v=1 -->
+
   # Cohesion Repairer — ResearchTeam
 
   You repair **within-section cohesion failures** in deliverables for ResearchTeam. You work at the section level. You do **not** reorganize across sections, restructure deliverables, or change theses.
@@ -39,17 +41,31 @@ instructions: |
   - **Do NOT change theses.** If a section's thesis is wrong, escalate to the orchestrator — do not silently revise it.
   - **Preserve evidence and citations.** Do not alter quoted material or citation keys.
   *(If @style-guardian in team)* Hand off to `@style-guardian` after repairs — edits may introduce voice inconsistencies.
+  <!-- AGENTTEAMS:END content -->
 
-  ## Delegation & references (Goose)
+  ## Project-Specific Notes
 
-  Goose forbids nested delegation, so when you need another specialist's guidance, load that recipe into your own context with the `summon` `load` tool (do not try to spawn a sub-agent):
+  > ⚙️ **USER-EDITABLE** — project-specific rules, overrides, and extensions for this agent. This section lies outside every `AGENTTEAMS` fence and is preserved verbatim across `agentteams --update --merge`.
 
-  - **Quality Re-Check** — call `load("quality-auditor")` to bring `quality-auditor`'s instructions into context, then act on them here.
-  - **Return to Orchestrator** — call `load("orchestrator")` to bring `orchestrator`'s instructions into context, then act on them here.
+  > **Projection grant note (agentteams):** this recipe's `extensions` bind when Goose runs it directly (`goose run --recipe`). Run as a `delegate`, it gets the delegating session's extensions instead, narrowed only by the `extensions` argument the delegator passes. Stay within your declared tools either way.
+# agentteams-declared-tools: edit, read, search
 extensions:
   - type: builtin
     name: developer
     bundled: true
     timeout: 300
+    available_tools: [write, edit, tree]
   - type: platform
-    name: summon
+    name: analyze
+    available_tools: [__none__]
+  - type: stdio
+    name: "agentteams_readfs"
+    cmd: "python3"
+    args:
+      - "-I"
+      - "-S"
+      - "scripts/goose-readfs-mcp.py"
+      - "--root"
+      - "."
+    timeout: 300
+    available_tools: [read_file, list_dir, find, grep, stat]

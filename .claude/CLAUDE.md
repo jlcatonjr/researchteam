@@ -91,8 +91,6 @@ SECTION MANIFEST — copilot-instructions.template.md
 - `@format-converter` — converts deliverables to final output format
 - `@reference-manager` — manages the reference/bibliography database
 - `@output-compiler` — assembles components into the final deliverable package
-- `@visual-designer` — creates and revises diagrams and figures
-- `@interpretation-advisor` — specialized domain agent
 - `@retrieval-integrator` — validates retrieval query, maintenance, and trigger contracts
 - `@research-analyst` — specialized domain agent
 - `@pr-manager` — specialized domain agent

@@ -6,76 +6,93 @@
 
 ## Agents
 
-| Agent | claude | copilot | goose | codex |
-|---|---|---|---|---|
-| `adversarial` | ✓ | ✓ | ✓ | ✓ |
-| `agent-refactor` | ✓ | ✓ | ✓ | ✓ |
-| `agent-updater` | ✓ | ✓ | ✓ | ✓ |
-| `bridge-orchestrator` | — | — | ✓ | — |
-| `cleanup` | ✓ | ✓ | ✓ | ✓ |
-| `code-hygiene` | ✓ | ✓ | ✓ | ✓ |
-| `cohesion-repairer` | ✓ | ✓ | ✓ | ✓ |
-| `conclusion-expert` | ✓ | ✓ | ✓ | ✓ |
-| `conflict-auditor` | ✓ | ✓ | ✓ | ✓ |
-| `conflict-resolution` | ✓ | ✓ | ✓ | ✓ |
-| `content-enricher` | ✓ | ✓ | ✓ | ✓ |
-| `devops-bloat` | ✓ | ✓ | ✓ | ✓ |
-| `format-converter` | ✓ | ✓ | ✓ | ✓ |
-| `git-operations` | ✓ | ✓ | ✓ | ✓ |
-| `interpretation-advisor` | ✓ | ✓ | — | ✓ |
-| `literature-review-expert` | ✓ | ✓ | ✓ | ✓ |
-| `main-analysis-expert` | ✓ | ✓ | ✓ | ✓ |
-| `navigator` | ✓ | ✓ | ✓ | ✓ |
-| `orchestrator` | ✓ | ✓ | ✓ | ✓ |
-| `output-compiler` | ✓ | ✓ | ✓ | ✓ |
-| `pr-manager` | ✓ | ✓ | ✓ | ✓ |
-| `pr-notifier` | ✓ | ✓ | ✓ | ✓ |
-| `primary-producer` | ✓ | ✓ | ✓ | ✓ |
-| `quality-auditor` | ✓ | ✓ | ✓ | ✓ |
-| `reference-manager` | ✓ | ✓ | ✓ | ✓ |
-| `repo-liaison` | ✓ | ✓ | ✓ | ✓ |
-| `research-analyst` | ✓ | ✓ | ✓ | ✓ |
-| `retrieval-integrator` | ✓ | ✓ | ✓ | ✓ |
-| `security` | ✓ | ✓ | ✓ | ✓ |
-| `team-builder` | ✓ | ✓ | ✓ | ✓ |
-| `technical-validator` | ✓ | ✓ | ✓ | ✓ |
-| `tool-doc-researcher` | ✓ | ✓ | ✓ | ✓ |
-| `tool-pandoc` | ✓ | ✓ | ✓ | — |
-| `topic-scoping-expert` | ✓ | ✓ | ✓ | ✓ |
-| `visual-designer` | ✓ | ✓ | ✓ | ✓ |
-| `work-summarizer` | ✓ | ✓ | ✓ | ✓ |
-| `workstream-expert` | ✓ | — | — | — |
+| Agent | claude | copilot | goose | codex | grok | antigravity |
+|---|---|---|---|---|---|---|
+| `adversarial` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `agent-refactor` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `agent-updater` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `cleanup` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `code-hygiene` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `cohesion-repairer` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `conclusion-expert` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `conflict-auditor` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `conflict-resolution` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `content-enricher` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `devops-bloat` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `format-converter` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `git-operations` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `interpretation-advisor` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| `literature-review-expert` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `main-analysis-expert` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `navigator` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `orchestrator` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `output-compiler` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `pr-manager` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `pr-notifier` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `primary-producer` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `quality-auditor` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `reference-manager` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `repo-liaison` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `research-analyst` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `retrieval-integrator` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `security` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `team-builder` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| `technical-validator` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `tool-doc-researcher` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `tool-pandoc` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| `topic-scoping-expert` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `visual-designer` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| `work-summarizer` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `workstream-expert` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 
-## Gaps (4 of 37 agents)
+## Gaps (5 of 36 agents)
 
-### `bridge-orchestrator` — missing on claude, copilot, codex
-
-- goose: developer — may write and run commands (assume so)
-
-### `interpretation-advisor` — missing on goose
+### `interpretation-advisor` — missing on antigravity
 
 - claude: Read, Grep, Glob, Task — may write and run commands (assume so)
 - copilot: read, search, agent — may write and run commands (assume so)
+- goose: summon, agentteams_readfs — may write and run commands (assume so)
 - codex: sandbox_mode=read-only — no file writes (read-only sandbox); may still run commands
+- grok: Read, Grep, Glob, Agent — may write and run commands (assume so)
 
-### `tool-pandoc` — missing on codex
+### `team-builder` — missing on antigravity
 
-- claude: Read, Edit, Write, Bash, Grep, Glob — may write and run commands (assume so)
-- copilot: read, edit, execute, search — may write and run commands (assume so)
-- goose: developer, summon — may write and run commands (assume so)
+- claude: Read, Edit, Write, Grep, Glob, Bash, TodoWrite — may write and run commands (assume so)
+- copilot: read, edit, search, execute, todo — may write and run commands (assume so)
+- goose: developer — may write and run commands (assume so)
+- codex: sandbox_mode=workspace-write — may write and run commands (assume so)
+- grok: Read, Edit, Write, Grep, Glob, Bash — may write and run commands (assume so)
 
-### `workstream-expert` — missing on copilot, goose, codex
+### `tool-pandoc` — missing on antigravity
+
+- claude: Read, Grep, Glob, Edit, Write, Bash — may write and run commands (assume so)
+- copilot: read, edit, search, execute — may write and run commands (assume so)
+- goose: developer, analyze, agentteams_readfs — may write and run commands (assume so)
+- codex: sandbox_mode=workspace-write — may write and run commands (assume so)
+- grok: Read, Edit, Write, Grep, Glob, Bash — may write and run commands (assume so)
+
+### `visual-designer` — missing on antigravity
+
+- claude: Read, Grep, Glob, Edit, Write, Bash — may write and run commands (assume so)
+- copilot: read, edit, search, execute — may write and run commands (assume so)
+- goose: developer, analyze, agentteams_readfs — may write and run commands (assume so)
+- codex: sandbox_mode=workspace-write — may write and run commands (assume so)
+- grok: Read, Edit, Write, Grep, Glob, Bash — may write and run commands (assume so)
+
+### `workstream-expert` — missing on antigravity
 
 - claude: Read, Grep, Glob, Task — may write and run commands (assume so)
+- copilot: read, search, agent — may write and run commands (assume so)
+- goose: summon, agentteams_readfs — may write and run commands (assume so)
+- codex: sandbox_mode=read-only — no file writes (read-only sandbox); may still run commands
+- grok: Read, Grep, Glob, Agent — may write and run commands (assume so)
 
 ## Project-Specific Notes that differ by surface
 
-Rules in an agent's notes reach only the surfaces that carry them: `conclusion-expert`, `conflict-resolution`, `devops-bloat`, `interpretation-advisor`, `literature-review-expert`, `main-analysis-expert`, `navigator`, `orchestrator`, `pr-manager`, `pr-notifier`, `quality-auditor`, `reference-manager`, `repo-liaison`, `security`, `tool-doc-researcher`, `tool-pandoc`, `topic-scoping-expert`.
+Rules in an agent's notes reach only the surfaces that carry them: `adversarial`, `agent-refactor`, `agent-updater`, `cleanup`, `code-hygiene`, `cohesion-repairer`, `content-enricher`, `devops-bloat`, `format-converter`, `git-operations`, `interpretation-advisor`, `literature-review-expert`, `main-analysis-expert`, `orchestrator`, `output-compiler`, `pr-manager`, `primary-producer`, `reference-manager`, `team-builder`, `tool-pandoc`, `topic-scoping-expert`, `visual-designer`, `work-summarizer`.
 
 ## Skills by surface
 
-- antigravity: code-recall, concept-map, recall, todo-from-plan, tool-pandoc
+- antigravity: code-recall, concept-map, recall, referee-lookup, todo-from-plan, tool-pandoc
 - claude: code-recall, concept-map, recall, referee-lookup, todo-from-plan, tool-pandoc
-- codex: code-recall, concept-map, recall, todo-from-plan, tool-pandoc
-
-On some skill surfaces only: referee-lookup.
+- codex: code-recall, concept-map, recall, referee-lookup, todo-from-plan, tool-pandoc

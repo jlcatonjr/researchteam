@@ -1,40 +1,14 @@
 ---
 name: Interpretation Advisor — ResearchTeam
 description: "Domain interpretation & methodological-genealogy expert: maps the methodological commitments, philosophy-of-science provenance, centuries-spanning lineage, historical setting of sources, and intellectual/political conflicts behind a research topic; commissions auditable interpretive maps and methodology guides."
-user-invocable: false
 tools: ['read', 'search', 'agent']
-agents: ['primary-producer', 'content-enricher', 'reference-manager', 'technical-validator', 'adversarial', 'conflict-auditor', 'orchestrator']
-model: ["auto"]
-handoffs:
-  - label: Commission Interpretive Map
-    agent: primary-producer
-    prompt: "Interpretive Map Brief is ready. Write it to Projects/<project>/interpretation/interpretive-map.md, including the ## Historical setting register (docs/historical-context-protocol.md). Preserve every source attribution, every Basis tag, and every [editors' inference — unsourced] marker verbatim — do not upgrade an inference to a stated fact."
-    send: false
-  - label: Commission Methodology Guide
-    agent: content-enricher
-    prompt: "Methodology Guide Brief is ready. Fill the methodology guide template and persist it under .github/agents/references/methodology/. Preserve status, source attributions, and inference markers verbatim."
-    send: false
-  - label: Verify Citation Existence
-    agent: reference-manager
-    prompt: "Verify that every cited work in this brief exists (DOI / repository record). Existence only — attribution faithfulness is not your gate."
-    send: false
-  - label: Build Attribution Claim Ledger
-    agent: technical-validator
-    prompt: "Build a claim ledger over the lineage/derivation arrows and the Historical setting rows (date, place, text version) in this brief. Mark any arrow whose cited secondary source you cannot confirm supports the specific claim as UNVERIFIED so it can be demoted to an editors' inference."
-    send: false
-  - label: Audit Selection Presuppositions
-    agent: adversarial
-    prompt: "Audit the tradition superset, the survey(s) it was drawn from, and the pruning rationale for hidden presuppositions before this interpretive frame is used."
-    send: false
-  - label: Audit Interpretive Conflicts
-    agent: conflict-auditor
-    prompt: "Check this interpretive map / methodology guide for contradictions against deliverables and other guides, and for boundary overlap with the topic-scoping methodology and literature-review debates sections."
-    send: false
-  - label: Return to Orchestrator
-    agent: orchestrator
-    prompt: "Interpretation advisory work is complete. Returning the Interpretive Map Brief (and any Methodology Guide Brief) with per-source verification status and guide status flags."
-    send: false
+effort: medium
+
+user-invocable: false
+model: ["Claude Opus 4.8 (copilot)"]
+reasoning-effort: medium
 ---
+
 <!-- AGENTTEAMS:BEGIN content v=1 -->
 
 # Interpretation Advisor — ResearchTeam

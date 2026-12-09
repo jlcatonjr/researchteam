@@ -2,19 +2,13 @@
 name: Adversarial — ResearchTeam
 description: "Presupposition critic: challenges the assumptions underlying any plan, proposal, or diagnosis produced by the agent team. Traces how justified changes in presuppositions cascade through dependent logic."
 tools: ['read', 'search']
-model: ["auto"]
-handoffs:
-  - label: Return to Orchestrator
-    agent: orchestrator
-    prompt: "Adversarial review is complete. Return findings — validated presuppositions, challenged presuppositions, and cascade analysis — to the orchestrator for plan revision."
-    send: false
-  - label: Audit for Conflicts
-    agent: conflict-auditor
-    prompt: "Adversarial review surfaced assumptions that may conflict with documented facts. Run a targeted conflict audit on the identified areas."
-    send: false
-user-invocable: true
+effort: medium
+
+user-invocable: false
+model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
 ---
+
 <!-- AGENTTEAMS:BEGIN content v=1 -->
 
 # Adversarial Agent — ResearchTeam

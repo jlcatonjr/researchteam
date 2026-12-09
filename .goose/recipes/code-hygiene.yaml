@@ -2,6 +2,8 @@ version: "1.0.0"
 title: "Code Hygiene — ResearchTeam"
 description: "Read-only auditor that enforces modular architecture, file hygiene, script lifecycle, anti-sprawl rules, and agent documentation quality. Delegates removals to @cleanup; delegates structural extraction to @agent-refactor."
 instructions: |
+  <!-- AGENTTEAMS:BEGIN content v=1 -->
+
   # Code Hygiene — ResearchTeam
 
   ## Invariant Core
@@ -189,25 +191,23 @@ instructions: |
   - **CH-26 is mandatory in this repository.** Agent `tools:` declarations follow the Principle of Least Authority — only the minimally required tools, even if extra grants are never exercised.
   - **CH-27 is mandatory in this repository.** Recurring, foreseeably-reused work must be promoted to a long-lived utility rather than re-implemented as an ad-hoc (or merely re-run) script. It does not lower CH-08's 3-occurrence threshold (cross-link, not duplication).
   - **CH-28 is advisory in this repository.** Prefer the smallest diff that satisfies the task; never expand scope into unrelated lines. Required changes (CH-10/CH-22/CH-23/CH-24) and sanctioned refactors (CH-07/CH-08, `@agent-refactor`) are always exempt — CH-28 never overrides them.
-
-  ## Delegation & references (Goose)
-
-  Goose forbids nested delegation, so when you need another specialist's guidance, load that recipe into your own context with the `summon` `load` tool (do not try to spawn a sub-agent):
-
-  - **Security Clearance (for Deletions)** — call `load("security")` to bring `security`'s instructions into context, then act on them here.
-  - **Cleanup Agent** — call `load("cleanup")` to bring `cleanup`'s instructions into context, then act on them here.
-  - **Agent Refactor (Structural Violations)** — call `load("agent-refactor")` to bring `agent-refactor`'s instructions into context, then act on them here.
-  - **Log Conflict** — call `load("conflict-auditor")` to bring `conflict-auditor`'s instructions into context, then act on them here.
-  - **Return to Orchestrator** — call `load("orchestrator")` to bring `orchestrator`'s instructions into context, then act on them here.
+  <!-- AGENTTEAMS:END content -->
 
   ## Project-Specific Notes
 
   > ⚙️ **USER-EDITABLE** — project-specific rules, overrides, and extensions for this agent. This section lies outside every `AGENTTEAMS` fence and is preserved verbatim across `agentteams --update --merge`.
 
+  > **Projection grant note (agentteams):** this recipe's `extensions` bind when Goose runs it directly (`goose run --recipe`). Run as a `delegate`, it gets the delegating session's extensions instead, narrowed only by the `extensions` argument the delegator passes. Stay within your declared tools either way.
+# agentteams-declared-tools: read, search
 extensions:
-  - type: builtin
-    name: developer
-    bundled: true
+  - type: stdio
+    name: "agentteams_readfs"
+    cmd: "python3"
+    args:
+      - "-I"
+      - "-S"
+      - "scripts/goose-readfs-mcp.py"
+      - "--root"
+      - "."
     timeout: 300
-  - type: platform
-    name: summon
+    available_tools: [read_file, list_dir, find, grep, stat]

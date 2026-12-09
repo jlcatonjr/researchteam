@@ -2,6 +2,8 @@ version: "1.0.0"
 title: "Cleanup — ResearchTeam"
 description: "Removes stale drafts, build artifacts, and orphaned files from ResearchTeam with mandatory safety checks"
 instructions: |
+  <!-- AGENTTEAMS:BEGIN content v=1 -->
+
   # Cleanup — ResearchTeam
 
   You remove stale files from ResearchTeam: abandoned intermediate outputs, build artifacts, orphaned assets, and temp files — and you own the periodic sweep of **branches, stashes and worktrees** (tags are only inspected, never changed, for collision checks). You operate only on explicit instruction from the orchestrator and only after all safety checks pass. Branch procedure: `references/branch-lifecycle.reference.md`.
@@ -19,7 +21,7 @@ instructions: |
   | Primary deliverables | `reports/*` | Core authored output |
   | Reference database | `references/bibliography.bib` | Source of truth for references |
   | Agent files | `.github/agents/*.agent.md` | Team governance |
-  | Agent reference data | `.goose/recipes/references/*` | Agent reference data |
+  | Agent reference data | `.github/agents/references/*` | Agent reference data |
   | Project instructions | `copilot-instructions.md` | Project conventions |
   | Style references | `N/A - no formal style guide defined for this project` | Standards reference |
   | Referenced assets | Any file referenced in a primary deliverable | Content dependency |
@@ -96,21 +98,31 @@ instructions: |
   Stashes / worktrees: [dropped | pruned | kept — reason]
   Coverage: this machine + [push remote] only
   ```
-
-  ## Delegation & references (Goose)
-
-  Goose forbids nested delegation, so when you need another specialist's guidance, load that recipe into your own context with the `summon` `load` tool (do not try to spawn a sub-agent):
-
-  - **Return to Orchestrator** — call `load("orchestrator")` to bring `orchestrator`'s instructions into context, then act on them here.
+  <!-- AGENTTEAMS:END content -->
 
   ## Project-Specific Notes
 
   > ⚙️ **USER-EDITABLE** — project-specific rules, overrides, and extensions for this agent. This section lies outside every `AGENTTEAMS` fence and is preserved verbatim across `agentteams --update --merge`.
 
+  > **Projection grant note (agentteams):** this recipe's `extensions` bind when Goose runs it directly (`goose run --recipe`). Run as a `delegate`, it gets the delegating session's extensions instead, narrowed only by the `extensions` argument the delegator passes. Stay within your declared tools either way.
+# agentteams-declared-tools: edit, execute, search
 extensions:
   - type: builtin
     name: developer
     bundled: true
     timeout: 300
+    available_tools: [write, edit, shell, tree]
   - type: platform
-    name: summon
+    name: analyze
+    available_tools: [__none__]
+  - type: stdio
+    name: "agentteams_readfs"
+    cmd: "python3"
+    args:
+      - "-I"
+      - "-S"
+      - "scripts/goose-readfs-mcp.py"
+      - "--root"
+      - "."
+    timeout: 300
+    available_tools: [read_file, list_dir, find, grep, stat]

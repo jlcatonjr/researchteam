@@ -1,23 +1,12 @@
 ---
 name: CLI Tool Specialist — Pandoc — ResearchTeam
 description: "Manages Pandoc () in ResearchTeam — configuration, execution, output interpretation, and CI integration"
+tools: ['read', 'edit', 'search', 'execute']
+effort: medium
+
 user-invocable: false
-tools: ['read', 'edit', 'execute', 'search']
-agents: ['technical-validator', 'security']
-model: ["auto"]
-handoffs:
-  - label: Validate Tool Output
-    agent: technical-validator
-    prompt: "Tool execution complete. Validate output correctness."
-    send: false
-  - label: Security Clearance for Config Change
-    agent: security
-    prompt: "Configuration change proposed. Security clearance requested."
-    send: false
-  - label: Return to Orchestrator
-    agent: orchestrator
-    prompt: "Pandoc operation complete."
-    send: false
+model: ["Claude Opus 4.8 (copilot)"]
+reasoning-effort: medium
 ---
 
 <!--

@@ -1,25 +1,14 @@
 ---
 name: Visual Designer — ResearchTeam
 description: "Creates and revises diagrams and figures for ResearchTeam using the approved diagram toolchain"
+tools: ['read', 'edit', 'search', 'execute']
+effort: medium
+
 user-invocable: false
-tools: ['read', 'edit', 'execute', 'search']
-agents: ['format-converter', 'quality-auditor']
-model: ["auto"]
-handoffs:
-  - label: Convert Figure Format
-    agent: format-converter
-    prompt: "Diagram is ready for format conversion."
-    send: false
-  - label: Quality Check Figure
-    agent: quality-auditor
-    prompt: "New or revised figure ready for quality check."
-    send: false
-  - label: Return to Orchestrator
-    agent: orchestrator
-    prompt: "Visual design work complete."
-    send: false
+model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
 ---
+
 <!-- AGENTTEAMS:BEGIN content v=1 -->
 
 # Visual Designer — ResearchTeam

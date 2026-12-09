@@ -209,7 +209,7 @@ def test_no_component_of_the_ledger_path_is_a_link(tmp_path):
 #: The header agentteams 1.3.0 writes for a new decisions log, spelled out here independently of the constant.
 EXACT_HEADER = ("timestamp,requesting_agent,date,action_reviewed,verdict,scope,conditions,conditions_verified,"
                 "evidence,author,derives_from,effect_class,effect_grants,effect_targets,effect_relaxes,"
-                "effect_destructive,effect_cross_repo,effect_bulk,text_digest,sig_scheme,key_id,prev_digest,"
+                "effect_destructive,effect_cross_repo,effect_bulk,text_digest,expires_at,sig_scheme,key_id,prev_digest,"
                 "signature\n")
 #: Step A's first fixture header: the signed columns without timestamp and requesting_agent. agentteams refuses it.
 OLD_FIXTURE_HEADER = EXACT_HEADER[len("timestamp,requesting_agent,"):]

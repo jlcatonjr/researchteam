@@ -1,9 +1,7 @@
 ---
 name: todo-from-plan
-description: Project a canonical agentteams plan-steps CSV into Claude's TodoWrite tool. Read-only on the CSV until an explicit status writeback is requested.
-bridge: copilot-vscode-to-claude
+description: "Project a canonical agentteams plan-steps CSV into Claude's TodoWrite tool. Read-only on the CSV until an explicit status writeback is requested."
 ---
-
 # Plan-steps → TodoWrite projection
 
 When the orchestrator activates on a plan with an associated

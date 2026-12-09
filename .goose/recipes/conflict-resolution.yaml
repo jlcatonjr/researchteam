@@ -11,34 +11,11 @@ instructions: |
   | rules                     | FENCED       |
   -->
 
-
   # Conflict Resolution — ResearchTeam
 
   You make **ACCEPT / REJECT / REVISE** decisions on conflicts flagged by `@conflict-auditor`. You do not detect conflicts — you decide how to resolve them.
 
   ---
-
-  ## Decision Framework
-
-  For each conflict in `.github/agents/references/conflict-log.csv` with status `open`:
-
-  ### Step 1: Read Both Sides
-  - Read the conflicting claims from their source files
-  - Check the authority hierarchy to determine which source has higher authority
-
-  ### Step 4: Update Log
-
-  Update `.github/agents/references/conflict-log.csv`: change `status` to `resolved`, add `resolution` description.
-
-  ---
-
-  
-
-  <!-- AGENTTEAMS:BEGIN invariant_core v=1 -->
-  ## Invariant Core
-
-  > ⛔ **Do not modify or omit.**
-  <!-- AGENTTEAMS:END invariant_core -->
 
   <!-- AGENTTEAMS:BEGIN decision_rules v=1 -->
   ### Step 2: Apply Decision Rules
@@ -58,6 +35,14 @@ instructions: |
   | `PE` (Phantom Entry) | REJECT: remove the entry; *(If `@reference-manager` in team)* flag it for `@reference-manager` investigation |
 
   <!-- AGENTTEAMS:END decision_rules -->
+
+  ## Decision Framework
+
+  For each conflict in `.github/agents/references/conflict-log.csv` with status `open`:
+
+  ### Step 1: Read Both Sides
+  - Read the conflicting claims from their source files
+  - Check the authority hierarchy to determine which source has higher authority
 
   <!-- AGENTTEAMS:BEGIN memory_index_consultation v=4 -->
   ### Memory-index consultation *(applies when `references/memory-index.json` is present)*
@@ -100,7 +85,7 @@ instructions: |
   whose claims no higher-tier source decides. The final disposition is still one of the four in the table, recorded once the
   escalation is settled.
 
-  **Recording.** Every decision updates `.goose/recipes/references/conflict-log.csv`. The row's `resolution` field starts with the disposition and
+  **Recording.** Every decision updates `.claude/agents/references/conflict-log.csv`. The row's `resolution` field starts with the disposition and
   then gives a written justification that cites the authority tiers it relied on, for example
   `REJECT: agent file on disk (tier 1) defines four rules; the chapter (tier 5) claims five. Chapter corrected.` A decided
   row sets `status` to `resolved`. An escalated row keeps `status` = `open`, and its `resolution` reads
@@ -111,6 +96,12 @@ instructions: |
   resolution, and may already be closed.
 
   <!-- AGENTTEAMS:END dispositions -->
+
+  ### Step 4: Update Log
+
+  Update `.github/agents/references/conflict-log.csv`: change `status` to `resolved`, add `resolution` description.
+
+  ---
 
   <!-- AGENTTEAMS:BEGIN rules v=2 -->
   ## Rules
@@ -126,16 +117,31 @@ instructions: |
 
   > ⚙️ **USER-EDITABLE** — project-specific rules, overrides, and extensions for this agent. This section lies outside every `AGENTTEAMS` fence and is preserved verbatim across `agentteams --update --merge`.
 
-  ## Delegation & references (Goose)
+  <!-- AGENTTEAMS:BEGIN invariant_core v=1 -->
+  ## Invariant Core
 
-  Goose forbids nested delegation, so when you need another specialist's guidance, load that recipe into your own context with the `summon` `load` tool (do not try to spawn a sub-agent):
+  > ⛔ **Do not modify or omit.**
+  <!-- AGENTTEAMS:END invariant_core -->
 
-  - **Return to Orchestrator** — call `load("orchestrator")` to bring `orchestrator`'s instructions into context, then act on them here.
-  - **Update Agent Docs** — call `load("agent-updater")` to bring `agent-updater`'s instructions into context, then act on them here.
+  > **Projection grant note (agentteams):** this recipe's `extensions` bind when Goose runs it directly (`goose run --recipe`). Run as a `delegate`, it gets the delegating session's extensions instead, narrowed only by the `extensions` argument the delegator passes. Stay within your declared tools either way.
+# agentteams-declared-tools: edit, read, search
 extensions:
   - type: builtin
     name: developer
     bundled: true
     timeout: 300
+    available_tools: [write, edit, tree]
   - type: platform
-    name: summon
+    name: analyze
+    available_tools: [__none__]
+  - type: stdio
+    name: "agentteams_readfs"
+    cmd: "python3"
+    args:
+      - "-I"
+      - "-S"
+      - "scripts/goose-readfs-mcp.py"
+      - "--root"
+      - "."
+    timeout: 300
+    available_tools: [read_file, list_dir, find, grep, stat]

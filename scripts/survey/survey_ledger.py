@@ -47,8 +47,8 @@ PARENT_TEAM_KEY = "parent_team"
 LOG_HEADER = (
     "timestamp", "requesting_agent", "date", "action_reviewed", "verdict", "scope", "conditions",
     "conditions_verified", "evidence", "author", "derives_from", "effect_class", "effect_grants", "effect_targets",
-    "effect_relaxes", "effect_destructive", "effect_cross_repo", "effect_bulk", "text_digest", "sig_scheme", "key_id",
-    "prev_digest", "signature",
+    "effect_relaxes", "effect_destructive", "effect_cross_repo", "effect_bulk", "text_digest", "expires_at",
+    "sig_scheme", "key_id", "prev_digest", "signature",
 )
 #: The only signature scheme a row of a study's sign-off log may carry (6.2; operator decision Q5, 2026-11-25).
 SIG_SCHEME = "ed25519"

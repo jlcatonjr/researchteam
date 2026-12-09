@@ -98,3 +98,7 @@ Projects/**/*.synctex.gz
 
 # MkDocs build output (mkdocs.yml → _site/; deployed by .github/workflows/docs.yml, never committed).
 _site/
+
+# agentteams canonical hub machine-local paths (OPSEC)
+.agentteams/canonical/team.cai.json
+.agentteams/canonical/sync-baselines/
