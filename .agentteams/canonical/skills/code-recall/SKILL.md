@@ -1,8 +1,7 @@
 ---
 name: code-recall
-description: Code & API index retrieval via agentteams --query-code. Use BEFORE grep for 'where is this function / which API does this' questions about repository scripts or the external APIs they use.
+description: "Code & API index retrieval via agentteams --query-code. Use BEFORE grep for 'where is this function / which API does this' questions about repository scripts or the external APIs they use."
 ---
-
 # /code-recall — Code & API Index Retrieval
 
 For 'where is X implemented', 'which API call does this', or 'what does dependency Y expose' questions, query the agentteams code index before grepping:

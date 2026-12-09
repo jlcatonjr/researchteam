@@ -1,8 +1,7 @@
 ---
 name: concept-map
-description: Draw, audit and publish a concept map of a debate (who affirms or denies which claim, and how views developed) with the researchteam concept-map exporter and component. Use when asked for a reception map, a map of positions or perspectives, or to make such a graph interactive in an explorer page.
+description: "Draw, audit and publish a concept map of a debate (who affirms or denies which claim, and how views developed) with the researchteam concept-map exporter and component. Use when asked for a reception map, a map of positions or perspectives, or to make such a graph interactive in an explorer page."
 ---
-
 # /concept-map
 
 Follow `docs/concept-map-protocol.md`; the data shapes are in `templates/concept-map/CONTRACT.md`.

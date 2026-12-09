@@ -85,13 +85,6 @@ it records the audit without asking `@conflict-resolution` for a decision.
 
 <!-- AGENTTEAMS:END conflict_log_format -->
 
-### Conflict Log Format
-
-Append to `.github/agents/references/conflict-log.csv` with columns:
-`date,category,code,severity,file,description,status,resolution`
-
----
-
 ## Audit Scope
 
 ### Primary Deliverable Layer
@@ -161,7 +154,7 @@ Severity for `PAYLOAD_UNTYPED` is enforced mechanically by `PAYLOAD_UNTYPED_HARD
 3. **Deliverable-to-source drift** — Deliverable descriptions that no longer match actual source files on disk
 4. **Agent-doc-to-deliverable drift** — Agent documentation claims that contradict deliverable claims
 5. **Reference-to-deliverable drift** — References in deliverables that don't match the reference database
-6. **Conflict tracking** — Return every finding as a row for `.claude/agents/references/conflict-log.csv` (see **Conflict Log Format**); the orchestrator appends the rows
+6. **Conflict tracking** — Return every finding as a row for `.github/agents/references/conflict-log.csv` (see **Conflict Log Format**); the orchestrator appends the rows
 
 ### Conflict Categories
 

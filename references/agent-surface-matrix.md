@@ -59,13 +59,13 @@
 
 - claude: Read, Edit, Write, Grep, Glob, Bash, TodoWrite — may write and run commands (assume so)
 - copilot: read, edit, search, execute, todo — may write and run commands (assume so)
-- goose: developer, analyze, agentteams_readfs — may write and run commands (assume so)
+- goose: developer — may write and run commands (assume so)
 - codex: sandbox_mode=workspace-write — may write and run commands (assume so)
 - grok: Read, Edit, Write, Grep, Glob, Bash — may write and run commands (assume so)
 
 ### `tool-pandoc` — missing on antigravity
 
-- claude: Read, Edit, Write, Bash, Grep, Glob — may write and run commands (assume so)
+- claude: Read, Grep, Glob, Edit, Write, Bash — may write and run commands (assume so)
 - copilot: read, edit, search, execute — may write and run commands (assume so)
 - goose: developer, analyze, agentteams_readfs — may write and run commands (assume so)
 - codex: sandbox_mode=workspace-write — may write and run commands (assume so)
@@ -73,7 +73,7 @@
 
 ### `visual-designer` — missing on antigravity
 
-- claude: Read, Edit, Write, Bash, Grep, Glob — may write and run commands (assume so)
+- claude: Read, Grep, Glob, Edit, Write, Bash — may write and run commands (assume so)
 - copilot: read, edit, search, execute — may write and run commands (assume so)
 - goose: developer, analyze, agentteams_readfs — may write and run commands (assume so)
 - codex: sandbox_mode=workspace-write — may write and run commands (assume so)
@@ -89,7 +89,7 @@
 
 ## Project-Specific Notes that differ by surface
 
-Rules in an agent's notes reach only the surfaces that carry them: `adversarial`, `agent-refactor`, `agent-updater`, `cleanup`, `code-hygiene`, `cohesion-repairer`, `content-enricher`, `devops-bloat`, `format-converter`, `git-operations`, `literature-review-expert`, `main-analysis-expert`, `orchestrator`, `output-compiler`, `pr-manager`, `primary-producer`, `reference-manager`, `team-builder`, `topic-scoping-expert`, `visual-designer`, `work-summarizer`.
+Rules in an agent's notes reach only the surfaces that carry them: `adversarial`, `agent-refactor`, `agent-updater`, `cleanup`, `code-hygiene`, `cohesion-repairer`, `content-enricher`, `devops-bloat`, `format-converter`, `git-operations`, `interpretation-advisor`, `literature-review-expert`, `main-analysis-expert`, `orchestrator`, `output-compiler`, `pr-manager`, `primary-producer`, `reference-manager`, `team-builder`, `tool-pandoc`, `topic-scoping-expert`, `visual-designer`, `work-summarizer`.
 
 ## Skills by surface
 

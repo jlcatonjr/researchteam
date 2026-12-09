@@ -1,8 +1,7 @@
 ---
 name: recall
-description: Memory-index retrieval via agentteams --query-index. Use BEFORE grep for broad 'where' or thematic questions about this project.
+description: "Memory-index retrieval via agentteams --query-index. Use BEFORE grep for broad 'where' or thematic questions about this project."
 ---
-
 # /recall — Memory-Index Retrieval
 
 For broad 'where is X' or thematic questions, query the agentteams memory-index before falling back to grep. **Lexical first** — it is the default and the shipped agent protocol:

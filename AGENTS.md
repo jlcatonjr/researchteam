@@ -250,7 +250,7 @@ ordering, including where operator instructions and read content sit:
 <!-- AGENTTEAMS:BEGIN governed_workspace_term v=1 -->
 ## Governed workspace
 
-A **governed workspace** is a project in which a team agents directory (`.agents/`, `.claude/agents/`,
+A **governed workspace** is a project in which a team agents directory (`.github/agents/`, `.claude/agents/`,
 `.goose/recipes/`, `.codex/agents/` or `.grok/agents/`) holds `signing-governed.marker`, or in which git still
 tracks that marker there: in the index, or in the tree of HEAD, its upstream or `origin/HEAD`. Deleting the file
 therefore does not end governance until the deletion reaches those refs, and `agentteams --doctor` names the

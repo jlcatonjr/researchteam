@@ -134,19 +134,6 @@
       "detail": "AGENTTEAMS"
     },
     {
-      "label": "Goose: Bridge Orchestrator (copilot Vscode → Goose)",
-      "type": "shell",
-      "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/bridge-orchestrator.yaml'",
-      "group": "none",
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "focus": true
-      },
-      "problemMatcher": [],
-      "detail": "AGENTTEAMS"
-    },
-    {
       "label": "Goose: Cleanup",
       "type": "shell",
       "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/cleanup.yaml'",
@@ -267,6 +254,19 @@
       "label": "Goose: Git Operations",
       "type": "shell",
       "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/git-operations.yaml'",
+      "group": "none",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      },
+      "problemMatcher": [],
+      "detail": "AGENTTEAMS"
+    },
+    {
+      "label": "Goose: Interpretation Advisor",
+      "type": "shell",
+      "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/interpretation-advisor.yaml'",
       "group": "none",
       "presentation": {
         "reveal": "always",
@@ -540,6 +540,19 @@
       "label": "Goose: Work Summarizer",
       "type": "shell",
       "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/work-summarizer.yaml'",
+      "group": "none",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      },
+      "problemMatcher": [],
+      "detail": "AGENTTEAMS"
+    },
+    {
+      "label": "Goose: Workstream Expert",
+      "type": "shell",
+      "command": "zsh -c '. ~/.config/goose/goose-backend.sh && goose-or run --recipe .goose/recipes/workstream-expert.yaml'",
       "group": "none",
       "presentation": {
         "reveal": "always",
