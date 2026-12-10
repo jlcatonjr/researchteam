@@ -5,6 +5,12 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.4.2 (tag `v1.4.2`, on `release/1.4`)
+
+Patch release on the researchteam 1.4 line. Pins signed **agentteams `v1.4.5`** (`5c2d1ac7e18bfbc7b1801f86428c67078c830659`) to pick up the inter-agent / inter-repository coordination self-healing remediation (SH-1..SH-4):
+
+- **agentteams 1.4.5.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras), `.github/agentteams-autosync-ref`, and `scripts/term-index-core/PINNED.json` move from `agentteams` `v1.4.4` (`9d63de80`) to signed tag `v1.4.5` (`5c2d1ac7`).
+
 ## 1.4.1 (tag `v1.4.1`, on `release/1.4`)
 
 Patch release on the researchteam 1.4 line. Pins **agentteams `v1.4.4`** (`9d63de8081652917d26df64dc39b1989387ffeb1`) and ships the `1.4.x` canonical hub standardization merged in PR #303:

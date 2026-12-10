@@ -16,13 +16,13 @@ touching your research content.
 
 ```bash
 # base CLI only — layer-2 file sync, no agent regeneration
-pip install "researchteam @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.1"
+pip install "researchteam @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.2"
 
 # recommended — pulls agentteams in, enabling the layer-1 (agent-team) pass
-pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.1"
+pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.2"
 
 # adds agentteams' research extra (web search, curated-source rating, claim verification)
-pip install "researchteam[research] @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.1"
+pip install "researchteam[research] @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.2"
 ```
 
 These install the signed `v1.4.0` tag, the newest stable release (the 1.4 line, which pins agentteams `v1.4.0`).
