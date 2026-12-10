@@ -8,13 +8,13 @@ regeneration unavailable.
 
 ```bash
 # base CLI only — layer-2 file sync, no agent regeneration
-pip install "researchteam @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.0"
+pip install "researchteam @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.1"
 
 # recommended — pulls agentteams in, enabling the layer-1 (agent-team) pass
-pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.0"
+pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.1"
 
 # adds agentteams' research extra (web search, curated-source rating, claim verification)
-pip install "researchteam[research] @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.0"
+pip install "researchteam[research] @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.1"
 ```
 
 These install the signed `v1.4.0` tag, the newest stable release. For a verified install (a separate checkout of the tag, its signature

@@ -5,6 +5,13 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.4.1 (tag `v1.4.1`, on `release/1.4`)
+
+Patch release on the researchteam 1.4 line. Pins **agentteams `v1.4.4`** (`9d63de8081652917d26df64dc39b1989387ffeb1`) and ships the `1.4.x` canonical hub standardization merged in PR #303:
+
+- **agentteams 1.4.4.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras), `.github/agentteams-autosync-ref`, and `scripts/term-index-core/PINNED.json` move from `agentteams` `v1.4.0` (`71b83790`) to signed tag `v1.4.4` (`9d63de80`).
+- **Canonical multi-framework sync hub & uniform 1.4.x features** (PR #303). Standardizes the Claude-pinned canonical hub (`.agentteams/canonical/` + `.agentteams/pin.json`) projected across all 6 standard surfaces (`claude`, `copilot-vscode`, `goose`, `codex`, `grok`, `agents-md`), de-bridges all 16 previously stubbed agents (preserving `interpretation-advisor` notes), and aligns `scripts/survey/survey_ledger.py` (`LOG_HEADER` with `expires_at`) and `tests/test_conflict_log.py` with `agentteams 1.4.x`.
+
 ## 1.4.0 (tag `v1.4.0`, on `release/1.4`)
 
 First release of the researchteam 1.4 line. Pins **agentteams `v1.4.0`** (`71b8379020e276cf9600c9a7d3255b5ec1985fa4`), updates `scripts/term-index-core/` to `v1.4.0`, regenerates the four-surface agent team, and ships the features landed on `main` since `v1.3.0`:

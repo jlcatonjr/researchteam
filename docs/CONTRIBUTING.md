@@ -36,22 +36,22 @@ The name `release/<X.Y>` is reserved for maintained lines. Never create a `relea
 
 ## Using researchteam
 
-Install the latest stable signed tag, currently `v1.4.0`. A repository on an older line installs that line's newest
+Install the latest stable signed tag, currently `v1.4.1`. A repository on an older line installs that line's newest
 tag instead. A `-rc.N` tag is a release candidate, not an install target.
 
 ```bash
-pip install "researchteam @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.0"
+pip install "researchteam @ git+https://github.com/jlcatonjr/researchteam.git@v1.4.1"
 ```
 
 **Verified install,** for a governed team, an experiment or a paper. Clone the tag into a directory of its own, check its signature with repository config neutralised, then install from that checkout:
 
 ```bash
-git clone --branch v1.4.0 https://github.com/jlcatonjr/researchteam.git researchteam-v1.4.0
+git clone --branch v1.4.1 https://github.com/jlcatonjr/researchteam.git researchteam-v1.4.0
 cd researchteam-v1.4.0
 git -c gpg.format=ssh -c gpg.ssh.program=/usr/bin/ssh-keygen \
     -c gpg.ssh.allowedSignersFile=$HOME/.config/agentteams/allowed_signers \
     -c gpg.program=/usr/bin/gpg -c core.fsmonitor=false -c core.hooksPath=/dev/null \
-    tag -v v1.4.0 && pip install .
+    tag -v v1.4.1 && pip install .
 ```
 
 The `&&` stops the install if the signature check fails. The output must also show the release key's full fingerprint, which begins `SHA256:IPdnLwlF`, not just "Good signature"; if it doesn't, stop and uninstall. "Verifying a release" below explains how to set up `allowed_signers` once. For a patch release, repeat this with the new tag in a new directory.
@@ -157,7 +157,7 @@ copy inside the repository you are checking, or confirm the fingerprint with Jim
    git -c gpg.format=ssh -c gpg.ssh.program=/usr/bin/ssh-keygen \
        -c gpg.ssh.allowedSignersFile=$HOME/.config/agentteams/allowed_signers \
        -c gpg.program=/usr/bin/gpg -c core.fsmonitor=false -c core.hooksPath=/dev/null \
-       tag -v v1.4.0
+       tag -v v1.4.1
    ```
 
 3. Check that the output shows the full fingerprint from `SECURITY.md`, not just "Good signature".

@@ -30,7 +30,7 @@ SCRIPTS = ROOT / "scripts"
 CORE = SCRIPTS / "term-index-core"
 TERM_SCRIPTS = ("term_index_engine.py", "build_term_index.py", "check_term_index.py", "query_term_index.py",
                 "check_term_core.py")
-PINNED = {"repository": "jlcatonjr/agentteams", "tag": "v1.4.0", "commit": "71b8379020e276cf9600c9a7d3255b5ec1985fa4"}
+PINNED = {"repository": "jlcatonjr/agentteams", "tag": "v1.4.4", "commit": "9d63de8081652917d26df64dc39b1989387ffeb1"}
 REGISTER = {"schema": "researchteam-term-register", "terms": [
     {"id": "t", "label": "term register", "definition": "d", "discouraged": ["term registry"],
      "source": "project definition"}]}
@@ -90,7 +90,7 @@ def test_the_copy_matches_its_manifest_which_names_the_signed_tag():
         "[term-core] OK scripts/term-index-core/_term_text.py",
         "[term-core] OK scripts/term-index-core/term_index.py",
         "[term-core] OK scripts/term-index-core/LICENSE",
-        "[term-core] SUMMARY agentteams v1.4.0 (71b8379020e2): 3 of 3 files match; 0 mismatched, 0 missing or refused, "
+        "[term-core] SUMMARY agentteams v1.4.4 (9d63de808165): 3 of 3 files match; 0 mismatched, 0 missing or refused, "
         "0 unlisted"]
     m = manifest()
     assert m["format"] == "researchteam-pinned-copy/1" and m["upstream"] == PINNED and m["entry"] == "term_index"
@@ -340,7 +340,7 @@ def test_doctor_reports_the_pin_and_compares_it_with_the_lock(tmp_path):
     repo = repo_copy(tmp_path, project=False)
     out, ok, warn, fail = _lines()
     assert _doctor_cmd._check_term_core(repo, ok, warn, fail) is True
-    assert out[0] == ("ok", "term-index core: agentteams v1.4.0 (71b8379020e2): 3 of 3 files match; 0 mismatched, "
+    assert out[0] == ("ok", "term-index core: agentteams v1.4.4 (9d63de808165): 3 of 3 files match; 0 mismatched, "
                             "0 missing or refused, 0 unlisted")
     assert out[1][0] == "ok" and "never an installed agentteams" in out[1][1]
     assert out[2][0] == "warn" and "names no agentteams.tag" in out[2][1]
@@ -483,7 +483,7 @@ def test_blob_mismatches_names_absent_and_different_files():
          "data_files": [{"upstream_path": "LICENSE", "sha256": hashlib.sha256(b"l").hexdigest()}]}
     blobs = {"a.py": b"a", "b.py": b"B"}
     lines = blob_mismatches(m, blobs.get)
-    assert len(lines) == 2 and "MISMATCH b.py" in lines[0] and "ABSENT LICENSE at 71b8379020e2" in lines[1]
+    assert len(lines) == 2 and "MISMATCH b.py" in lines[0] and "ABSENT LICENSE at 9d63de808165" in lines[1]
     assert blob_mismatches(m, {"a.py": b"a", "b.py": b"b", "LICENSE": b"l"}.get) == []
 
 
