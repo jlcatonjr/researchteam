@@ -318,7 +318,7 @@ and researchteam runs a pinned copy of it. This is the placement as built in res
 | The research adapters: `Projects/` discovery, the research-project predicate, the reference-section skip, the generator and banner names, the hook's fast path, the `[NOREG]` wording, the `.bib` `[SRC]` check | `scripts/term_index_engine.py`, `scripts/check_term_index.py` | researchteam |
 | The commands, the hook, the bridge commands and the `doctor` check | `scripts/build_term_index.py`, `scripts/query_term_index.py`, the bridge, `researchteam doctor` | researchteam |
 
-The pin is agentteams `v1.4.3` at commit `9d63de8081652917d26df64dc39b1989387ffeb1`, the agentteams
+The pin is agentteams `v1.4.4` at commit `9d63de8081652917d26df64dc39b1989387ffeb1`, the agentteams
 commit `toolchain.lock` pins. The generator is still `researchteam-term-index/1`, and no existing index needs a
 rebuild. Because the core reads every file without following a symbolic link, a `terminology/index/` that is a
 symbolic link now reports `[SYMLINK]` (updated from `[STALE]` in `agentteams` `v1.4.0`), and an oversized
