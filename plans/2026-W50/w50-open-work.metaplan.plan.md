@@ -1,6 +1,6 @@
 # Metaplan: all open and planned work, 2026-W50
 
-**Date:** 2026-12-11. **Status:** revised after two audits; for the operator's review. Nothing in it has
+**Date:** 2026-12-11. **Status:** revised after two audits; in execution since 2026-12-11 (see the last two sections for rulings and progress). Nothing in it has
 started.
 
 **Basis.** `origin/main` at `a55767b` (researchteam `v1.4.2`, agentteams pin `v1.4.5`). Read on 2026-12-11:
@@ -117,7 +117,7 @@ flowchart TD
 | R2 (ruled) | Where do plans live: `plans/YYYY-Www/` or `references/plans/`? | this review | P1, P9 | `plans/YYYY-Www/`, and amend PS-1 |
 | R5 (ruled) | Integration branch model: now, after the pin, or drop? | this review | P7 | after the pin |
 | R10 (ruled) | The reply already sent accepted all seven survey items. Send a correction that four wait for rulings? And the shared adjudications file: allow it as a contract change, or ask the requester to split its file? | this review | P2 | send the correction; rule the shared file together with contract 1.2 |
-| R3 | How is the cascade to the 15 derived repositories done? | P3.3 | P3 | each repository's own session, with a checklist from here |
+| R3 (ruled) | How is the cascade to the 15 derived repositories done? | P3.3 | P3 | each repository's own session, with a checklist from here |
 | R4 | Open the researchteam 1.5 line on agentteams 1.5.x? (A line move needs its own signed decision.) | P3.7, after the tag check | P3, P2 | yes; 1.5.0 carries the survey steps |
 | R6 | Step D part 2 (running post-steps): still deferred? | P2 S6a | P2 | still deferred until contract 1.2 is ruled |
 | R7 | PR #135: bring up to date and decide then, or close now? | P4.0 | P4 | bring up to date |
@@ -129,10 +129,10 @@ flowchart TD
 | R14 (ruled) | Approve the exact text of the notice to the survey requester | P2 S0a | P2 | after reading it |
 | R15 | Contract 1.2's open design choices | P2 S4b | P2 | from the design note |
 | R16 | Contract points 2 and 5 | P2 S4b | P2 | from the check tables |
-| R17 | Round-2 scope from the requester and agenticStats: legacy-log and manifest-location relaxations; six display and assembly items | P2 S4b | P2 | decline the relaxations; decide the six from the table |
+| R17 (ruled) | Round-2 scope from the requester and agenticStats: legacy-log and manifest-location relaxations; six display and assembly items | P2 S4b | P2 | decline the relaxations; decide the six from the table |
 | R18 | A roster fix that adds or removes agents | P6.3 | P6 | only if the check finds one is needed |
 | R19 | W3 to W7 for the integration branch | P7.1 | P7 | as the 1.3.3 plan recommends |
-| R20 | How to resolve the update command against the canonical hub | P10.3 | P10, P1, P3 | from the finding |
+| R20 (ruled) | How to resolve the update command against the canonical hub | P10.3 | P10, P1, P3 | from the finding |
 
 Each question is asked once, at the step where its evidence exists.
 
@@ -204,7 +204,7 @@ no cycle; every file has the Rule 9 columns; no home-directory path or user name
   security stop conditions**. That is now plan P10, which also affects the weekly autosync and plan P3's
   cascade.
 - **P2:** the correction notice is sent; part B is declined; part C and two new items wait for the contract 1.2
-  round.
+  round. (Superseded: ruled later the same day, see the last section.)
 - **P6 and P10, read-only steps done:** five surfaces agree on 36 agents while `AGENTS.md` and antigravity fall
   short; the update and the hub are two generators that read the brief's write-policy scope differently (see
   plan P10's progress section for the cause and the three options).
@@ -243,7 +243,7 @@ has 24 columns since v1.4.1) and a scope table for the operator.
 **Mechanical check after round 2:** see the last line of this section, written by the check itself.
 
 
-Mechanical check, end of 2026-12-11: 130 steps in 11 steps files (1 blocked, 18 done, 1 in progress, 110 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
+Mechanical check, end of 2026-12-11 (rerun after the later rulings): 130 steps in 11 steps files (1 blocked, 26 done, 103 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
 
 ## Rulings and progress, 2026-12-11, later in the day
 

@@ -122,7 +122,8 @@ This section and the steps CSV govern over everything above.
   - *agenticStats.* It declines the passage browser and codebook display and asks whether researchteam takes
     them; it will consume a passage-registry contract if researchteam emits it.
   - Step S9a puts parts B and C and that boundary in one table. The operator rules on it in the same round as
-    contract 1.2 (S4b), and S9b sends the answers.
+    contract 1.2 (S4b), and S9b sends the answers. (Superseded: ruled and answered on 2026-12-11, see the last
+    section.)
 - **One merge row per pull request** (S1m to S7m) replaces the single row SM, which had no dependencies and
   made the close-out wait for steps that may never be ruled. Notices to the requester go out per merge (S8n).
   The close-out (S8) waits for the steps that are certain (S2, S3, S4c, S5) and takes the others as merged or
@@ -148,7 +149,7 @@ This section and the steps CSV govern over everything above.
   sweep tool (12). It also reported that the sign-off log is shared by every study there.
 - **Ruling R17, part B (operator, picker): "Decline both".** The tool keeps the manifest location of contract
   6.2 and the exact header of the 2026-11-25 decision. Part C and items 11 and 12 stay for the contract 1.2
-  round (S9a, S4b).
+  round (S9a, S4b). (Superseded: ruled later the same day, see the last section.)
 - **S0 and S0a done.** The notice was sent on the bus (`20261211T171458Z-5eff5cd9`) after the operator's reply
   to continue as recommended. It corrects the first reply, answers part A (24 columns, any order, since v1.4.1)
   and gives the part B ruling.

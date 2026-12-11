@@ -1,6 +1,6 @@
 # Plan P10: `researchteam update` against the canonical hub
 
-**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** planned; found by
+**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** in execution (R20 ruled, guard merged; see the last section); found by
 plan P1's render.
 
 ## What was found

@@ -1,6 +1,6 @@
 # Plan P3: the 1.4 cascade request, and the agentteams 1.5 pin
 
-**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** planned.
+**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** reply sent (R3 ruled; see Progress); the pin steps are planned.
 
 ## What was found
 
