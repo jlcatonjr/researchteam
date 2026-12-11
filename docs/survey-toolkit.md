@@ -7,9 +7,10 @@ that project had its S0 and S5 gates signed and had run a stage that writes evid
 ruling, 2026-11-21: enumeration alone was not enough). What the freeze changed is listed in section 12.
 Open point 1 (the per-study log's folder and the HALT rule, 6.2) was settled on 2026-11-24; nothing version 1
 fixed was changed.
-From here a change to a shape, rule or command is a new version of this contract, not an edit. No survey
-tool is implemented in researchteam yet; the bibliography explorer's contract 1.1 (section 10, step 2)
-is, since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
+From here a change to a shape, rule or command is a new version of this contract, not an edit. The survey
+tools of steps A to D (part 1) and F are implemented, first released in researchteam 1.4.0; steps E, G and H
+are not yet (status note of 2026-12-11; no rule is changed by it). The bibliography explorer's contract 1.1
+(section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
 **Version 2: draft text, 2026-12-11, no tool yet.** Section 13 records version 2 (operator rulings,
@@ -1058,13 +1059,14 @@ Still open:
 
 2. **An author study's frame.** Version 1 fixes the frame of a passage or work study only (4.7).
 3. **Explorer contract 1.2.** The reader of the passage list (section 9). Version 2 does not change this
-   point: its passage registry (13.2) is a separate output, not the passage list, and is not an explorer input.
+   point: its passage registry (13.6) is a separate output, not the passage list, and is not an explorer input.
 4. **A counted unit with no final code.** The frame writes an empty cell for it, as for "not applicable"
    (4.7). Whether that should stop the build, or be reported apart, is open: a study coded in rounds
    builds frames while some units are not yet coded.
 5. **A checkable engine pin.** A pin file is named inside the opaque `analysis` object, so no toolkit
    check sees it (section 3). A declared field would let the validator require that S6 covers it.
-   Closed in version 2 by the field `engine_pin` (13.4); it stays open for a version 1 study.
+   Taken into version 2 (operator ruling S7a, 2026-12-11); the proposed field is `engine_pin` (13.4, PROPOSED).
+   It stays open for a version 1 study.
 6. **Frame rules over cells, plug-in bucketers in a frame, and `merges`.** Version 1 defines only
    `not-on-question` for a passage or work frame, refuses a plug-in bucketer there, and
    carries an outcome's `merges` without saying which tool applies them.
@@ -1141,7 +1143,7 @@ What version 2 changes:
 |---|---|---|---|
 | 1 | A passage-registry output, written by `survey-frame` (13.6) | 2, 4.6, 4.7, 7 | 2026-12-11 (C7) |
 | 2 | Several outcomes may share one adjudications file, guarded (13.3) | 4.2 | 2026-12-11 (S1a) |
-| 3 | A declared, checkable analysis-engine pin, closing open point 5 (13.4) | 3, 6.1, 11 | 2026-12-11 (S7a) |
+| 3 | A declared, checkable analysis-engine pin, taking up open point 5 (13.4) | 3, 6.1, 11 | 2026-12-11 (S7a) |
 
 The passage registry is the change that makes this a new version: it is a new survey output, which under
 the rule at the head of this document is not an edit to version 1.
@@ -1165,11 +1167,13 @@ specification writes `"2"` once the version 2 tools are released; until then it 
 - Every tool reads each study by its own `schema_version`. One repository may hold version 1 and version 2
   studies side by side; one study's version changes nothing in how another is read.
 - What version 2 adds is refused in a version 1 study: the key `engine_pin` (13.4) is an unknown key, so an
-  error (section 3); the `--registry` flag of `survey-frame` (13.6) is refused with `registry-version` and
-  nothing is written; an adjudications file named by more than one outcome stays an error (13.3).
+  error (section 3); the `--registry` flag of `survey-frame` (13.6) is refused with `passage-registry-version` and
+  nothing is written; each row of a shared adjudications file that belongs to another outcome is `adjudication-outcome`, as in 4.2
+  (13.3).
 - A manifest (6.1) and a provenance record (4.6) carry the study's `schema_version`, as now. A record
-  written for one version is not current for a study of another: the tools already compare the record's
-  `schema_version` with the specification's.
+  written for one version is not current for a study of another: the specification is one of its inputs (4.6), and
+  `survey-finalize` and the identity-registry check also compare the record's `schema_version` with the
+  specification's.
 
 ### 13.2 Moving a signed version 1 study to version 2
 
@@ -1247,8 +1251,8 @@ avoid (section 3). 6.1's S6 row already names the pin file; version 2 makes that
 Section 4.5 still defines post-steps; version 2 neither removes the definition nor implements it. For a
 study that declares `frame_rules.post_steps`, `survey-frame` does this, in version 1 and version 2 alike:
 
-- it checks each step's path (rule 1.6, a regular file) and the gates that cover it, and reports
-  `post-step-file`, `post-step-uncovered` or `post-step-gate`;
+- it checks each step's path (rule 1.6; inside the study's folder; no symbolic link; a regular file) and the
+  gates that cover it, and reports `post-step-place`, `post-step-file`, `post-step-uncovered` or `post-step-gate`;
 - where all of those pass, it reports `post-steps-unavailable`: running post-steps is not available;
 - in every case it exits non-zero and writes no frame, passage list, dropped list or passage registry.
 
@@ -1258,12 +1262,12 @@ noted that the form to design is a verify-only one. That design is not part of v
 ### 13.6 The passage registry (new output)
 
 A separate output of `survey-frame`, beside the passage list, read by another team's page build. It has its
-own schema id and version (ruled, C7):
+own schema id and version (ruled, C7; the values themselves are PROPOSED):
 
-- schema id `researchteam.passage-registry`, version `1.0`;
+- schema id `researchteam.passage-registry`, version `1.0` (PROPOSED);
 - JSON Lines, UTF-8: one object per passage, one per line;
 - written only when the command is given `--registry <path>` (**PROPOSED**: the flag's name) together with
-  `--passages`; refused in a version 1 study (`registry-version`) and, like the frame, in an author study.
+  `--passages`; refused in a version 1 study (`passage-registry-version`) and, like the frame, in an author study.
 
 **Which passages.** **PROPOSED, for the operator's ruling:** one object for every unit of the attribution
 file (4.3), counted or not, and whether or not any evidence row names it, so that a reader can tell "no such
@@ -1283,7 +1287,7 @@ without losing its version; a reader checks one shape, not two. The cost is abou
 | `schema` | string | yes | `"researchteam.passage-registry"` | constant |
 | `schema_version` | string | yes | `"1.0"` | constant |
 | `passage_id` | string | yes | the passage's own unit id | attribution file, `unit_id` (4.3) |
-| `unit_id` | string | yes | the cell the passage belongs to, or would belong to if counted (4.7) | the attribution row and `unit.rollup_by`, as for the passage list's `unit_id` |
+| `unit_id` | string | yes | the cell the passage belongs to, or would belong to if counted (4.7) | as the passage list's `unit_id`: the attribution row and `unit.rollup_by`, with the author read through the overrides' merges |
 | `person_id` | string | yes | the attributed author | attribution file, `person_id` |
 | `author_kind` | string | yes | `person` or a declared collective kind | attribution file, `author_kind` |
 | `work` | string | no | as given; absent when the cell is empty | attribution file, `work` |
@@ -1325,16 +1329,18 @@ registry's own schema id and version are in its objects, not in the record.
 any breach no output of the run is written (frame, passage list, dropped list, registry), and the breaches
 are listed. Rule ids (**PROPOSED**):
 
+The ids begin `passage-registry-` because `registry-*` ids already belong to the identity registry (4.4).
+`--registry` without `--passages` is a usage error, as `--passages` is already required.
+
 | Rule id | Breach |
 |---|---|
-| `registry-version` | `--registry` given for a study whose `schema_version` is not `"2"` |
-| `registry-passages` | `--registry` given without `--passages` |
-| `registry-path` | the registry's path breaks rule 1.6, or is the same file as another output of the run |
-| `registry-passage-duplicate` | two objects with the same `passage_id` |
-| `registry-field` | an object with a missing required field, an extra field, or a value of the wrong type |
-| `registry-reason` | `not_counted_reason` absent when `counted` is false, or present when it is true |
-| `registry-code` | a code in `codes` that is not a level code, an NA code or the `missing` value of its outcome |
-| `registry-evidence` | an id in `evidence_ids` that the evidence file does not hold |
+| `passage-registry-version` | `--registry` given for a study whose `schema_version` is not `"2"` |
+| `passage-registry-path` | the registry's path breaks rule 1.6, or is the same file as another output of the run |
+| `passage-registry-duplicate` | two objects with the same `passage_id` |
+| `passage-registry-field` | an object with a missing required field, an extra field, or a value of the wrong type |
+| `passage-registry-reason` | `not_counted_reason` absent when `counted` is false, or present when it is true |
+| `passage-registry-code` | a code in `codes` that is not a level code, an NA code or the `missing` value of its outcome |
+| `passage-registry-evidence` | an id in `evidence_ids` that the evidence file does not hold |
 
 The tool meets these by construction; the checks exist so that a fault in the tool refuses rather than
 writes.
