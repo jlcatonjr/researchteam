@@ -1,7 +1,8 @@
 # Design note: bibliography explorer contract 1.2 and the survey passage outputs
 
 **Status:** draft for the operator's rulings (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`,
-step S4a). This note decides nothing. Each choice below is asked in round S4b; the code (S4c) waits for the answers.
+step S4a). Written as a draft that decides nothing; **ruled on 2026-12-11, see the section "Rulings"**. Where the
+text of a choice and that section differ, the section holds.
 
 Sources: issue #243 (body of 2026-11-21 and the agenticStats comment), `templates/bibliography-explorer/CONTRACT.md`
 (explorer contract), `docs/survey-toolkit.md` (survey contract), `scripts/build_bibliography_explorer.py`,
@@ -142,11 +143,29 @@ breaks rule 5; refusing closes that. The survey side needs a separate ruling: wh
 is survey contract version 2 or a point release of version 1 (the 2026-11-24 precedent filled an open point
 without a new version).
 
+## Rulings (operator, 2026-12-11, in the session's picker)
+
+| Choice | Ruling |
+|---|---|
+| C1 | A: closed set of three (`secure`, `disputed`, `spurious`); the projection maps a study's statuses through a declared map. Where the map is declared is still open. |
+| C2 | A: repeated rows with an optional `split` column; a person counts once per split value. |
+| C3 | B: `mixed` is a real code carried from the rollup, with an optional `rollup_rule` column; counted under its own label. |
+| C4 | A: optional `counted`, true when absent; `not_counted_reason` required when false. "Counted implies secure" is not adopted. |
+| C5 | A: a new optional `passages.csv` with the survey passage list's seven columns unchanged. |
+| C6 | B: reader, `attribution` and `counted` in explorer 1.2; passage browser and codebook display in explorer 1.3. This changes the timing of the earlier ruling "Accept both, in S4"; the work stays accepted. |
+| C7 | A: a separate JSONL output with its own schema id and version, written by a flag of `survey-frame`; recorded as **survey contract version 2**. The field list and where the version is carried are still open. |
+| C8 | B: explorer 1.2 is additive over 1.1; the page refuses a file with a newer minor version. |
+
+Rulings of the same round on the survey contract, outside this note's choices: a shared adjudications file is
+accepted in survey contract version 2, guarded (each outcome reads only its own rows; a row whose outcome does
+not name the file stays an error); open point 5 (a declared, checkable engine pin) goes into version 2; open
+point 2 (an author study's frame) gets its own design note first. Step D part 2 (running post-steps) is not
+ruled: the operator asked for an investigation first.
+
 ## 3. Not decided here
 
-- S1a: shared adjudications file (contract 4.2).
-- S6a: step D part 2, running post-steps.
-- S7a: open points 2 (author-study frame) and 5 (engine pin).
+- S6a: step D part 2, running post-steps (not ruled; under investigation).
+- S1a and S7a were ruled in the same round; see "Rulings".
 - Gaps 3-7 and 9 of #243 (collective units, code `reporter`, `downgraded_from`, multilingual quotes,
   vantage slot, signed tag) are not covered by the choices above; they need their own rulings or a later round.
 
@@ -160,7 +179,7 @@ without a new version).
 | 4 | Projection (S3) extended to 1.2 fields | medium | invented fixture end to end, status map |
 | 5 | Survey contract text for the registry (C7) | small | none |
 | 6 | Registry writer and schema | medium | ordering, uniqueness, byte-stable output, schema check |
-| 7 | 1.3: passage browser and codebook (if C6 = B) | large | browser tests, codebook from a fixture spec |
+| 7 | 1.3: passage browser and codebook | large | browser tests, codebook from a fixture spec |
 
 ## 5. Open facts
 
@@ -170,4 +189,5 @@ without a new version).
   comment.
 - Whether the frame's `not-on-question` drops and agenticStats' `NA-only` are the same set is not established.
 - Whether a registry output counts as a new survey contract version or fills open point 3 is not stated anywhere.
+  (Answered by ruling C7: survey contract version 2.)
 - The explorer page has never been run in a browser (gap 8 of #243); the major-version refusal is read from code only.
