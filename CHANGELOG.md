@@ -5,6 +5,13 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### changed (survey contract section 9.1: the rules of the explorer projection)
+
+- **`docs/survey-toolkit.md` 9.1** states six rules of the explorer projection that section 9 left unsaid,
+  as `survey-explorer` implements them (operator ruling, 2026-12-11): `explorer.json` stays the project's file;
+  tiers and periods must agree with the explorer's, else the projection refuses; a merged id's evidence is its
+  person's; `mixed` is established; the records list gate S5. No tool changes.
+
 ### fixed (false "uncited" advisories in the citation check, issue #236)
 
 - **`scripts/check_citation_integrity.sh`** no longer reports cited entries as `NEEDS-REVIEW[PE]`. The advisory
