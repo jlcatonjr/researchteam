@@ -181,7 +181,7 @@ Not changed: the count in the request ("seven" features, eight listed) is the re
 **Mechanical check after the revision:** 104 steps across the ten steps files; every `depends_on` id resolves;
 no cycle; every file has the Rule 9 columns; no home-directory path or user name in any plan file.
 
-## Rulings of 2026-12-11 (operator, in the session's picker)
+## Rulings of 2026-12-11 (operator; in the session's picker unless a typed reply is named)
 
 - **R1:** "Archive, then settle main". The 111 modified tracked files go to
   `archive/w50-uncommitted-render-2026-12-09` after `@security`'s review of the list; then the checkout is
@@ -193,7 +193,9 @@ no cycle; every file has the Rule 9 columns; no home-directory path or user name
 - **R5:** "After the 1.5 pin". Plan P7 runs last; W3 to W7 are asked then.
 - **Later the same day:** R13 "Leave them out"; R9 "Archive, then remove"; R17 part B "Decline both"; and the
   operator's typed reply "Continue according to your recommendation", taken as R14 (send the notice), R11
-  (publish scrubbed) and the go-ahead for the cleared local render.
+  (publish scrubbed) and the go-ahead for the cleared local render. That reply was general: the operator was
+  given the notice's path and a summary, not its exact text, and was not shown the request files. The per-file
+  confirmation PS-1 asks for is put with the merge question of the records pull request.
 
 ## Progress, 2026-12-11
 
@@ -203,6 +205,13 @@ no cycle; every file has the Rule 9 columns; no home-directory path or user name
   cascade.
 - **P2:** the correction notice is sent; part B is declined; part C and two new items wait for the contract 1.2
   round.
+- **P6 and P10, read-only steps done:** five surfaces agree on 36 agents while `AGENTS.md` and antigravity fall
+  short; the update and the hub are two generators that read the brief's write-policy scope differently (see
+  plan P10's progress section for the cause and the three options).
+- **`@security` clearances of the day** (`archive-push` twice, `delete-untracked`, `render-local`) were given in
+  the session and are quoted in plan P1. They are **not in any decisions log**: this workspace enforces signed
+  decision rows, so the rows are for the operator to sign. The same absence is what the backfilled summaries
+  report for PRs #302 to #305.
 - **Order, changed:** P10 joins wave 2 and must merge before wave 3 (the pin) and before any render: a pin's
   render would hit the same defect.
 
@@ -233,4 +242,5 @@ has 24 columns since v1.4.1) and a scope table for the operator.
 
 **Mechanical check after round 2:** see the last line of this section, written by the check itself.
 
-122 steps in ten steps files; unresolved dependency ids: 0; cycles: none; Rule 9 columns in every file; files with a home path or user name: 0.
+
+Mechanical check, end of 2026-12-11: 130 steps in 11 steps files (1 blocked, 18 done, 1 in progress, 110 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.

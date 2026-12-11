@@ -14,5 +14,5 @@ M10,orchestrator,Wave 4: P2 S5a S5 S5m; S6b S6 S6m and S7 S7m as ruled; P6.5 P6.
 M11,orchestrator,Release if the operator asks: P3.12,w50-p3 plan,release pull request; tag command,pending,the operator signs and pushes the tag,M10
 M12,orchestrator,Wave 5: plan P7 (P7.1 asks W3 to W7 then),w50-p7 plan,part B done or withdrawn,pending,last: it changes the base branch,M10
 M13,orchestrator,Cleanup if ruled: P9.10 P9.11,w50-p9 plan,handoff script or nothing,pending,operator runs any deletion,M8
-M14,conflict-auditor,Close-out consistency check of all nine plans,all plans,audit note,pending,Rule 8,M11;M12;M13
+M14,conflict-auditor,Close-out consistency check of all ten plans,all plans,audit note,pending,Rule 8,M11;M12;M13
 M15,work-summarizer,Daily summaries for each day of the work; final acceptance check of the metaplan,all plans,work summaries,pending,Rule 10,M14

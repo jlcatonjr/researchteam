@@ -56,3 +56,39 @@ CONDITIONAL PASS `render-local:w50-agentteams-1.4.5`. Command: `researchteam upd
   removes no protection or tool limit.
 - A test fails if an update would drop a hub protection or a tool limit.
 - The autosync pull request of 2026-12-14, if any, is checked against the stop conditions.
+
+## Progress, 2026-12-11: the cause (step P10.1, read-only)
+
+- **Two generators read the same brief differently.**
+  - PR #303 produced the committed files with agentteams' hub projection. That path turns on control-plane
+    protection for every projected surface whenever `write_policy` is `orchestrator-only`. It does not look at
+    `write_policy_frameworks`, which here lists only `codex`.
+  - `researchteam update` renders each surface natively. That path applies the scoping, so claude and goose get
+    no such protection, and the goose `team-builder` recipe loses the tool limits that depend on it.
+- **So the "regressions" are protections that were added outside the brief's stated scope.** They are stricter
+  than the brief asks for. Removing them is still a loss of protection for the hub and the agent files, and is
+  not to happen silently.
+- **The Codex change in the render is correct.** PR #303 removed the Write Policy section from 25 Codex agent
+  files that the brief says should have it; `main` is missing it today.
+- **Whose defect.** The root is in agentteams: its two paths disagree (read in the pinned 1.4.5 source;
+  which of the two is intended is inferred from the scoping function's own text, not confirmed upstream). In
+  this repository, the update command does not read `.agentteams/pin.json` or the hub at all, and
+  `docs/agentteams-update-policy.md` still says the hub is "not adopted".
+- **The weekly autosync** stops early under a release-locked toolchain unless a newer verified release exists on
+  the pinned line or the run is forced. When it does run, it uses the same update. (The mode switch in the gate
+  script was read but not traced end to end.)
+
+**Options for the operator (R20):**
+
+1. *Upstream.* Report the disagreement to agentteams so the hub path applies the scoping; decide here whether
+   claude belongs in `write_policy_frameworks`. Needs a release and a pin move. Until then nothing is rendered
+   here.
+2. *Make the update honour the hub.* When the pin file exists, `researchteam update` runs the hub's projection
+   instead of native per-surface merges; fix the stale policy text. A larger change, and it inherits the loss
+   of the Codex sections unless option 1 also lands.
+3. *Stopgap in the brief.* Add `claude` to `write_policy_frameworks`, so a native render keeps the Claude-side
+   protections. It turns on the orchestrator-only pilot for Claude, which changes how agents here work; goose
+   stays unprotected because the switch is refused there.
+
+In every case: a test that fails when a render drops the `.agentteams` write protections or a recipe's tool
+limit, and the report upstream as information.

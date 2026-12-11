@@ -58,3 +58,20 @@ Where this section and the text above differ, this section and the steps CSV gov
 - **Acceptance, corrected.** The test asserts equal slug sets on all six surfaces.
 - **Second round.** A roster fix after the pin has its own audit and merge rows (P6.6a, P6.6b). If the 1.5 line
   is not opened, the pin step counts as satisfied and the fix may render.
+
+## Progress, 2026-12-11
+
+- **P6.1 and P6.2 done** (read-only, `@navigator`).
+  - The five directory surfaces hold the same 36 agents. `AGENTS.md` lists 30: it lacks
+    `interpretation-advisor`, `visual-designer`, `team-builder`, `tool-pandoc`, `workstream-expert` and
+    `content-enricher`. `.agents/agents/` (antigravity, not in the pin file) holds 31 and lacks the first five.
+    None of these is documented as an exclusion.
+  - The asymmetry the issue describes is still in the update command. This repository avoids its effect only
+    because its brief declares both fields the scan would infer.
+  - The agent lists inside the surfaces' build logs (30 or 32 agents) do not match the 36 files. The cause was
+    not determined.
+- **Outcome the evidence supports (P6.3, not yet decided):** the issue cannot be closed. Add the roster test
+  over the five directory surfaces, with `AGENTS.md` and antigravity checked against a named exclusion list;
+  narrow the issue to the `AGENTS.md`, antigravity and build-log gaps; report those upstream as information.
+  No roster fix in this repository is indicated, so no operator ruling on adding or removing agents is needed
+  yet.
