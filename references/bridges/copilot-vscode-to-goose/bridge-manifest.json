@@ -1,0 +1,159 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-09T17:52:12.418091+00:00",
+  "source_framework": "copilot-vscode",
+  "target_framework": "goose",
+  "source_dir": ".github/agents",
+  "source_hashes": [
+    {
+      "path": "agents/adversarial.agent.md",
+      "sha256": "028f116cc6bcd82e722a2bbee3800998b22a776b1fded850f21f504834af22c1"
+    },
+    {
+      "path": "agents/agent-refactor.agent.md",
+      "sha256": "45f5eadf92fa9bb5f5ceb464e6c0019186c6a9e5969435494f34345d25db5430"
+    },
+    {
+      "path": "agents/agent-updater.agent.md",
+      "sha256": "f340c162215afd33d4a945a16c3cc87335bbfdaee905b6d9547ed23d0f3dba7c"
+    },
+    {
+      "path": "agents/cleanup.agent.md",
+      "sha256": "5dfa60528c044798d30e1a1856a56c06247fc65311c99d5b33c254d1fdb17471"
+    },
+    {
+      "path": "agents/code-hygiene.agent.md",
+      "sha256": "692d34b4190a6dc0909932866b16cfcb0aa7d2d64d0e71908dafb199363e9f5b"
+    },
+    {
+      "path": "agents/cohesion-repairer.agent.md",
+      "sha256": "9b8576469c3535f3d3fcedfd53b20e76239919ad0bfea5adc9fca6d1ee2eba7e"
+    },
+    {
+      "path": "agents/conclusion-expert.agent.md",
+      "sha256": "8322f7775d500696e82e68ebe0afbbaf4ed1d27da3ac7bbfa9ea6e1aa945e65f"
+    },
+    {
+      "path": "agents/conflict-auditor.agent.md",
+      "sha256": "ca1cc6d97f322ec34bf066021ef15303dc653599fb4de18510a56ca48f80bb8f"
+    },
+    {
+      "path": "agents/conflict-resolution.agent.md",
+      "sha256": "2308357b5de902ff9f6445769b5680368bd7c33ed5ddb82a1e245de02f6dba7b"
+    },
+    {
+      "path": "agents/content-enricher.agent.md",
+      "sha256": "5f880858e79d006fba186e19f3362406fa3a8a6049463738080d1556b2425a89"
+    },
+    {
+      "path": "agents/devops-bloat.agent.md",
+      "sha256": "93456f6d7fa476924781d1f3e252f77803fef256b034209de865e0b402da9576"
+    },
+    {
+      "path": "agents/format-converter.agent.md",
+      "sha256": "5c0f2f23cca57cf1dbe19bcf64460775a359bc8ed978be10e02e3e312cbe33a7"
+    },
+    {
+      "path": "agents/git-operations.agent.md",
+      "sha256": "860062276fe143272f2603b4f8f90260a36cef94daa2762649d65f0d6cbee2f4"
+    },
+    {
+      "path": "agents/interpretation-advisor.agent.md",
+      "sha256": "2de4e8d7953120c4e273281dd8a5b3080d20938a5dee493c78d5d1e9aae0fa25"
+    },
+    {
+      "path": "agents/literature-review-expert.agent.md",
+      "sha256": "671ec293b6d689a6b81bab0d251881111bbf4ba51ba79dcad04cd11ccc79befb"
+    },
+    {
+      "path": "agents/main-analysis-expert.agent.md",
+      "sha256": "7c8f4a4131726b9afd2fa0549cfba1df325632b1ed20bc55241b00da39a98965"
+    },
+    {
+      "path": "agents/navigator.agent.md",
+      "sha256": "4c4885291ee905e468d1e4e05a081d02e291e2b32c57bd0e3e93941fb2c824c5"
+    },
+    {
+      "path": "agents/orchestrator.agent.md",
+      "sha256": "801aa0d3ed2baaee93a1321f47cdb8ba6eb6e23087b8d861b1a32fc2534f438b"
+    },
+    {
+      "path": "agents/output-compiler.agent.md",
+      "sha256": "f0f39d051bdf97340b12e6b435529f5136c4c6027a1360a5ba18b2e3bfdb8b48"
+    },
+    {
+      "path": "agents/pr-manager.agent.md",
+      "sha256": "2b3dcee534e35970d6a320498ad1753626d7f0e6fdb683ea56780c0d2587a2c1"
+    },
+    {
+      "path": "agents/pr-notifier.agent.md",
+      "sha256": "377e0b9f9aae4fd562559fae7e2442a40a0e6f8746bd1d98ac3ae0fd1e00cfa0"
+    },
+    {
+      "path": "agents/primary-producer.agent.md",
+      "sha256": "fb45ad13147c029f682602d05586b9277803298a78ce1b140b872f4038536dfa"
+    },
+    {
+      "path": "agents/quality-auditor.agent.md",
+      "sha256": "1c9dce11291c1c57c220bcd0e412a2e96c992447bf0d23a55a4f480813486b78"
+    },
+    {
+      "path": "agents/reference-manager.agent.md",
+      "sha256": "3704108ffc1347ed7a7295fdda346612408e00c7e695b71369b0220679c85e8d"
+    },
+    {
+      "path": "agents/repo-liaison.agent.md",
+      "sha256": "5310fd429c20b886214e40381390141ccad4f61974b0a1e287c747ef0bc76c8e"
+    },
+    {
+      "path": "agents/research-analyst.agent.md",
+      "sha256": "329e96c2edbf03eebed2371451aad7e3245b6a1409e853c334585d2eb636eaf6"
+    },
+    {
+      "path": "agents/retrieval-integrator.agent.md",
+      "sha256": "7d0927de41376c4eeeabb78d3c7bff6f15e6253f12b122b9f52f37871038426a"
+    },
+    {
+      "path": "agents/security.agent.md",
+      "sha256": "b56785b76a612b0361b45a153af822d2e83ef287cc180a5636226686497fd243"
+    },
+    {
+      "path": "agents/team-builder.agent.md",
+      "sha256": "50c92c0a036a2fc1d04fa24b909981f7a0232e369b89fa4b7b7c4f7d145ae327"
+    },
+    {
+      "path": "agents/technical-validator.agent.md",
+      "sha256": "f94247576ce55411471b0a7591373f04cc89c3cb10ad81576d418fc2df908fb5"
+    },
+    {
+      "path": "agents/tool-doc-researcher.agent.md",
+      "sha256": "106d283acc60802d89854a074d659c7dbe7c5ac32faf4612aeed0d96f0420476"
+    },
+    {
+      "path": "agents/tool-pandoc.agent.md",
+      "sha256": "812357b5a65244ccc12213e3162ee6b9c6aa4932fc8069f22ba359a3088d556f"
+    },
+    {
+      "path": "agents/topic-scoping-expert.agent.md",
+      "sha256": "33a091b0259be66e4e04c1852fb8ce76d4b4142ac3e538adf67d11d2161d16c0"
+    },
+    {
+      "path": "agents/visual-designer.agent.md",
+      "sha256": "68f5909cd58e614522bbdea99885fed97cefbc40bebc1328fad0b9ad4dd3539f"
+    },
+    {
+      "path": "agents/work-summarizer.agent.md",
+      "sha256": "21f76c62d345f38d6c484306ce33f99c8f4b895e0b0c1dc8f91f04fdf7457f97"
+    },
+    {
+      "path": "agents/workstream-expert.agent.md",
+      "sha256": "2656ffb0bdc2e36978437b06d7612c83e45365c571917f6f53b8b0347801876c"
+    },
+    {
+      "path": "copilot-instructions.md",
+      "sha256": "2d5dc275c7f097598c8c97051dc15613a97005167812231994aae6404624d739"
+    }
+  ],
+  "inventory_count": 36,
+  "bridge_version": "1"
+}
