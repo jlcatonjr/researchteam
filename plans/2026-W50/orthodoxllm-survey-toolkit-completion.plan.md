@@ -38,10 +38,10 @@ OrthodoxLLM ran a read-only trial of `researchteam` v1.4.0's `scripts/survey/` t
 1. **S1 — Shared `adjudications.csv` support (`survey_codes.py`):** Allow multiple outcomes to share a single `adjudications.csv` filtered by `outcome` column, with unit tests.
 2. **S2 — Step G (S3–S5 tooling):** Implement enumeration log, coding packets, quote re-finding (including `ſ`/`œ`/`æ` folding and OCR column-splice handling), fetch receipts (resolving the 191 `locator-missing` errors), and query-plan runner.
 3. **S3 — Step E (Explorer projection):** Implement upstream projection from survey rows to explorer input tables, informed by `usury`'s `build_people.py`.
-4. **S4 — Explorer contract 1.2 (#243):** Implement passage-list reader, `attribution`, multi-code per person/outcome, `mixed` code, and shown-not-counted rows.
+4. **S4 — Explorer contract 1.2 (#243):** Implement passage-list reader, `attribution`, multi-code per person/outcome, `mixed` code, and shown-not-counted rows. (The passage browser and codebook display are explorer 1.3: fourth progress entry.)
 5. **S5 — Step H (Agents, bridge, CI gate, new-study template):** Add agent definitions, bridge commands, CI gate, and new-study scaffolding.
 6. **S6 — Step D part 2:** Implement deferred post-steps execution.
-7. **S7 — Contract open points 2 & 5:** Add author-study frame (`pseudo-dionysius` period-bucketer/frame) and checkable engine pin.
+7. **S7 — Contract open points 2 & 5:** Add author-study frame (`pseudo-dionysius` period-bucketer/frame) and checkable engine pin. (Split on 2026-12-11: point 5 into contract version 2, point 2 by design note; fourth progress entry.)
 8. **S8 — Cross-repo X1 verification & closeout:** Coordinate with `orthodoxllm` to run each merged step against `usury` and `pseudo-dionysius` regression fixtures, run `@conflict-auditor` and `@work-summarizer`.
 
 ## Revision of 2026-12-11 (plan P2 of `w50-open-work.metaplan.plan.md`)
@@ -192,6 +192,9 @@ facts it could not establish. It has not been checked by `@technical-validator` 
 
 ## Progress, 2026-12-11, fourth entry: the contract round (S4b)
 
+Where this entry and earlier text of this plan differ (the scope of S4, S1 as a version 1 change, S7 holding
+points 2 and 5 together, "its own pull request each"), this entry governs.
+
 - **C1 to C8 ruled**, each as the design note recommended; the table is in the note. Two consequences:
   the passage browser and codebook display move to explorer 1.3 (rows S4f, S4g), and the passage registry
   opens **survey contract version 2** (rows S4d, S4e).
@@ -202,7 +205,7 @@ facts it could not establish. It has not been checked by `@technical-validator` 
 - **S6a not ruled.** The operator answered "I don't know. Investigate to formulate the best response." The
   result of that investigation is put to the operator before the question is asked again.
 - **Replies sent** for C1 to C8 (`20261211T191323Z-ab3ac9bf`, `20261211T191317Z-eb9e36ae`). The S1a and S7a
-  rulings go to the requester with the S6a outcome.
+  rulings went to the requester with the post-steps question (`20261211T191842Z-b4c2ed52`).
 - **Still open inside the rulings:** where the status map of C1 is declared; the registry's field list and
   where its version is carried (asked with S4d's text); gaps 3 to 7 and 9 of issue #243.
 

@@ -1,7 +1,8 @@
 # Design note: bibliography explorer contract 1.2 and the survey passage outputs
 
 **Status:** draft for the operator's rulings (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`,
-step S4a). This note decides nothing. Each choice below is asked in round S4b; the code (S4c) waits for the answers.
+step S4a). Written as a draft that decides nothing; **ruled on 2026-12-11, see the section "Rulings"**. Where the
+text of a choice and that section differ, the section holds.
 
 Sources: issue #243 (body of 2026-11-21 and the agenticStats comment), `templates/bibliography-explorer/CONTRACT.md`
 (explorer contract), `docs/survey-toolkit.md` (survey contract), `scripts/build_bibliography_explorer.py`,
@@ -163,9 +164,8 @@ ruled: the operator asked for an investigation first.
 
 ## 3. Not decided here
 
-- S1a: shared adjudications file (contract 4.2).
-- S6a: step D part 2, running post-steps.
-- S7a: open points 2 (author-study frame) and 5 (engine pin).
+- S6a: step D part 2, running post-steps (not ruled; under investigation).
+- S1a and S7a were ruled in the same round; see "Rulings".
 - Gaps 3-7 and 9 of #243 (collective units, code `reporter`, `downgraded_from`, multilingual quotes,
   vantage slot, signed tag) are not covered by the choices above; they need their own rulings or a later round.
 
@@ -179,7 +179,7 @@ ruled: the operator asked for an investigation first.
 | 4 | Projection (S3) extended to 1.2 fields | medium | invented fixture end to end, status map |
 | 5 | Survey contract text for the registry (C7) | small | none |
 | 6 | Registry writer and schema | medium | ordering, uniqueness, byte-stable output, schema check |
-| 7 | 1.3: passage browser and codebook (if C6 = B) | large | browser tests, codebook from a fixture spec |
+| 7 | 1.3: passage browser and codebook | large | browser tests, codebook from a fixture spec |
 
 ## 5. Open facts
 
@@ -189,4 +189,5 @@ ruled: the operator asked for an investigation first.
   comment.
 - Whether the frame's `not-on-question` drops and agenticStats' `NA-only` are the same set is not established.
 - Whether a registry output counts as a new survey contract version or fills open point 3 is not stated anywhere.
+  (Answered by ruling C7: survey contract version 2.)
 - The explorer page has never been run in a browser (gap 8 of #243); the major-version refusal is read from code only.
