@@ -6,7 +6,7 @@ step S4a). This note decides nothing. Each choice below is asked in round S4b; t
 Sources: issue #243 (body of 2026-11-21 and the agenticStats comment), `templates/bibliography-explorer/CONTRACT.md`
 (explorer contract), `docs/survey-toolkit.md` (survey contract), `scripts/build_bibliography_explorer.py`,
 `templates/bibliography-explorer/explorer.js`, `scripts/survey/survey_cells.py`, `scripts/survey/survey_frame.py`,
-their tests, and the scope ruling of 2026-12-11 recorded in the plan's last Progress section.
+their tests, and the scope ruling of 2026-12-11 recorded in the plan's section "Progress, 2026-12-11, later".
 
 ## 1. Current state
 
@@ -15,11 +15,11 @@ There are two contracts with separate version lines.
 | Item | What it says today | Implemented? |
 |---|---|---|
 | Explorer contract | Schema `researchteam.bibliography-explorer`, version `1.1` (`CONTRACT.md` lines 3-4). 1.1 added optional `basis`, `reporter`, `note` on `evidence.csv` and was additive (lines 353-365). | Yes. `SCHEMA_VERSION = "1.1"` (`build_bibliography_explorer.py` line 39); optional columns at line 55; test at `tests/test_bibliography_explorer.py` lines 221 and 231. |
-| Codes | `codes.csv`: one row per person and key; a key given twice for one person is an error (`CONTRACT.md` lines 260, 318-319). | Yes, `_codes`, `build_bibliography_explorer.py` line 491. |
+| Codes | `codes.csv`: one row per person and key; a key given twice for one person is an error (`CONTRACT.md` lines 260, 316). | Yes, `_codes`, `build_bibliography_explorer.py` line 491. |
 | Evidence | No unit id, no `attribution`, no `counted`. The projection drops `unit_id` (`docs/survey-toolkit.md` line 969). | Yes for the exporter. The projection (step E) does not exist yet (plan step S3). |
 | Version check in the page | `explorer.js` line 18 `SCHEMA_MAJOR = "1"`; line 133 refuses a file whose major version differs. Minor versions are not checked. | Yes. |
 | Survey contract | Version 1, frozen 2026-11-23. "From here a change to a shape, rule or command is a new version of this contract, not an edit" (`docs/survey-toolkit.md` line 10). | n/a |
-| Passage list | Survey output of `survey-frame`, columns `unit_id, passage_id, evidence_id, person_id, attribution, counted, not_counted_reason`; reasons `tier-*`, `excluded-*-*`, `attribution-*`, `not-on-question` (lines 656-671). | Yes. `PASSAGE_COLUMNS`, `survey_cells.py` line 30; `passage_list`, lines 296-324; test `tests/test_survey_frame.py` line 36. |
+| Passage list | Survey output of `survey-frame`, columns `unit_id, passage_id, evidence_id, person_id, attribution, counted, not_counted_reason`; reasons `tier-*`, `excluded-*-*`, `attribution-*`, `not-on-question` (lines 656-671). | Yes. `PASSAGE_COLUMNS`, `survey_cells.py` line 30; `passage_list`, lines 296-324; test `tests/test_survey_frame.py` lines 38 and 83. |
 | Reader of the passage list | "A later explorer contract (1.2, not yet written)" (line 980); open point 3 (line 1052). | No reader exists. |
 | `mixed` | Reserved output code of `mixed-if-conflict` (line 413); a spec may not declare it (`survey_spec.py` line 512). | Yes, `survey_final.py` line 186. |
 | Attribution statuses | Declared per study (`unit.attribution.statuses`, `counted_statuses`, line 102). | Yes. |
@@ -81,7 +81,7 @@ when false, and a counted row must be `secure` with no reason.
 - **B. As A, but default false when absent.** Breaks every 1.1 file's counts.
 - **C. As A, plus agenticStats' rule "counted implies secure"** as an explorer error.
 
-Recommendation: **A**, with the CSV spelling `true`/`false` (the survey passage list already uses it, line 662).
+Recommendation: **A**, with the CSV spelling `true`/`false` (the survey passage list already uses it, lines 662-663).
 Do not adopt C's coupling in the explorer: a study's `counted_statuses` may count more than one status.
 Reason labels stay the survey's (line 663-671); agenticStats' examples (`lead`, `NA-only`) are free text and fit.
 
@@ -120,7 +120,7 @@ The survey passage list has no `outcome_values`, `quote` or `lang`.
   `researchteam.passage-registry` `1.0`), JSONL, one object per passage, ordered by `passage_id` code point,
   written by a new flag of `survey-frame` beside the passage list; validated by researchteam before writing and
   by agenticStats on reading. Survey contract: a new output, so a new survey contract version (line 10).
-- **B. Extend the passage list's columns.** Breaks the fixed columns (line 664 "its columns are fixed here").
+- **B. Extend the passage list's columns.** Breaks the fixed columns (line 982 "its columns are fixed here").
 - **C. Make the explorer file the registry.** Ties agenticStats to explorer releases.
 
 Recommendation: **A**. Key fixed points to rule: identifier is `passage_id` (unique; agenticStats says so);
