@@ -2,8 +2,8 @@
 
 PR #303 adopted agentteams' canonical hub (`.agentteams/`, pinned to the Claude surface). Its projection wrote
 write protections for the hub and the agent files into the goose sandbox profile and the Claude hooks example, and
-tool limits into the goose `team-builder` recipe. `researchteam update` renders each surface natively and, with the
-brief's `write_policy_frameworks` naming only codex, drops all of them. The two generators disagree inside
+tool limits into the goose `team-builder` recipe. `researchteam update` renders each surface natively; with the
+brief's `write_policy_frameworks` naming only codex, a layer-1 render of 2026-12-11 dropped them. The two generators disagree inside
 agentteams; until that is settled, a render that removes a protection must fail here instead of landing unnoticed.
 Plan: plans/2026-W50/w50-p10-update-against-canonical-hub.plan.md
 
