@@ -994,6 +994,36 @@ The explorer displays people, evidence and sources; the toolkit produces them. T
 The projection is toolkit code: it is written in researchteam with the row tools (section 10, step 5),
 not in each project.
 
+### 9.1 Rules of the projection (operator ruling, 2026-12-11)
+
+The points above leave six things unsaid. The operator ruled them on 2026-12-11, as `survey-explorer`
+implements them for explorer contract 1.1. They add to this section and change nothing above.
+
+1. **`explorer.json` is the project's file.** The projection does not write it. It reads the file from the
+   output folder and lists it among each record's inputs (4.6); a missing file, or one that is not a JSON
+   object, is refused.
+2. **Tiers must agree.** Each tier the study declares must be in the explorer's `vocab.tiers`, with
+   `establishes` equal to whether the study counts that tier. Otherwise the projection refuses
+   (`explorer-tier`, `explorer-tier-establishes`): a mismatch would change what the explorer shows as
+   established.
+3. **Periods are matched by label and years.** A survey period maps to the established explorer period with
+   the same label, whose years must equal the survey's cuts (4.8). A person no year places goes to the
+   explorer's single unestablished period. No match, different years, or no single unestablished period is
+   refused (`explorer-period`, `explorer-period-years`, `explorer-period-unplaced`). A person's period is worked
+   out by the frame's rule (4.7).
+4. **A merged id's evidence is its person's.** Evidence for an id that the overrides merge is written under
+   the person it was merged into, as the rollup and the frame already count it.
+5. **`mixed` is established.** A rolled-up `mixed` value is written with `established` true, and its
+   `evidence_ids` are the evidence of every final row that holds a level code. For any other value the ids
+   are those of the final rows whose code is that value. `<outcome>__types` has no explorer 1.1 column and is
+   not carried.
+6. **The records list gate S5**, the gate of the final codes and the rollup. As for the rollup, the gate's
+   state is recorded and not enforced.
+
+The projection refuses, and writes nothing, for a study that declares `unit.rollup_by` (explorer 1.1 allows
+one code per person and key; explorer 1.2 adds the split), for an author study, and for an evidence row that
+the explorer would reject (an empty value; neither `source_id` nor `citation`).
+
 ## 10. Delivery and order of work
 
 The toolkit is part of the scholarly profile and reaches a derived repository through
