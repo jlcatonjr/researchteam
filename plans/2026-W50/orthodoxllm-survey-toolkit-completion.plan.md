@@ -122,7 +122,8 @@ This section and the steps CSV govern over everything above.
   - *agenticStats.* It declines the passage browser and codebook display and asks whether researchteam takes
     them; it will consume a passage-registry contract if researchteam emits it.
   - Step S9a puts parts B and C and that boundary in one table. The operator rules on it in the same round as
-    contract 1.2 (S4b), and S9b sends the answers.
+    contract 1.2 (S4b), and S9b sends the answers. (Superseded: ruled and answered on 2026-12-11, see the last
+    section.)
 - **One merge row per pull request** (S1m to S7m) replaces the single row SM, which had no dependencies and
   made the close-out wait for steps that may never be ruled. Notices to the requester go out per merge (S8n).
   The close-out (S8) waits for the steps that are certain (S2, S3, S4c, S5) and takes the others as merged or
@@ -148,10 +149,26 @@ This section and the steps CSV govern over everything above.
   sweep tool (12). It also reported that the sign-off log is shared by every study there.
 - **Ruling R17, part B (operator, picker): "Decline both".** The tool keeps the manifest location of contract
   6.2 and the exact header of the 2026-11-25 decision. Part C and items 11 and 12 stay for the contract 1.2
-  round (S9a, S4b).
+  round (S9a, S4b). (Superseded: ruled later the same day, see the last section.)
 - **S0 and S0a done.** The notice was sent on the bus (`20261211T171458Z-5eff5cd9`) after the operator's reply
   to continue as recommended. It corrects the first reply, answers part A (24 columns, any order, since v1.4.1)
   and gives the part B ruling.
 - **A defect found while checking:** the refusal message in `scripts/survey/survey_ledger.py` still names
   "agentteams 1.3.0's sign-off log columns", which no longer matches the 24-column header. It is a one-line fix
   for step S2 or its own small pull request.
+
+## Progress, 2026-12-11, later
+
+- **Scope rulings on round 2 (operator, picker; step S9a, asked before the contract round because the operator
+  said to handle the bus items):** items 1 and 4 accepted into S4 (the design note S4a now also covers the
+  passage browser, the codebook display and the passage-registry contract that agenticStats will consume);
+  item 2 assigned to agenticStats; items 3 and 8 declined; items 7, 11 and 12 accepted as new commands after S1
+  to S7. The three new commands have no steps yet: they need their own plan rows before any work.
+- **Replies sent:** `20261211T174345Z-6af9da4f` to the requester, `20261211T174351Z-75499fd0` to agenticStats.
+- **The requester's operator chose to migrate** its sign-off log to the 24-column header after syncing to
+  v1.4.2 (its message `20261211T174330Z-d0a19304`); its scratch run cleared the four gates. It asked how
+  `expires_at` enters the signed payload. Answer sent (`20261211T174457Z-f83c8451`), read from agentteams at the
+  locked commit and not run: the column is the last optional signed axis, added as `expires_at=<value>` only
+  when non-empty, so an empty cell on a legacy row is supported by design. Not checked: whether step F treats
+  an expired sign-off row as not clearing a gate. That check belongs to S2.
+- **S4b is smaller now:** it still holds the contract 1.2 design choices, S1a, S6a and S7a.

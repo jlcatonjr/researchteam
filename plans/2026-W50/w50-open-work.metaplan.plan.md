@@ -1,6 +1,6 @@
 # Metaplan: all open and planned work, 2026-W50
 
-**Date:** 2026-12-11. **Status:** revised after two audits; for the operator's review. Nothing in it has
+**Date:** 2026-12-11. **Status:** revised after two audits; in execution since 2026-12-11 (see the last two sections for rulings and progress). Nothing in it has
 started.
 
 **Basis.** `origin/main` at `a55767b` (researchteam `v1.4.2`, agentteams pin `v1.4.5`). Read on 2026-12-11:
@@ -117,7 +117,7 @@ flowchart TD
 | R2 (ruled) | Where do plans live: `plans/YYYY-Www/` or `references/plans/`? | this review | P1, P9 | `plans/YYYY-Www/`, and amend PS-1 |
 | R5 (ruled) | Integration branch model: now, after the pin, or drop? | this review | P7 | after the pin |
 | R10 (ruled) | The reply already sent accepted all seven survey items. Send a correction that four wait for rulings? And the shared adjudications file: allow it as a contract change, or ask the requester to split its file? | this review | P2 | send the correction; rule the shared file together with contract 1.2 |
-| R3 | How is the cascade to the 15 derived repositories done? | P3.3 | P3 | each repository's own session, with a checklist from here |
+| R3 (ruled) | How is the cascade to the 15 derived repositories done? | P3.3 | P3 | each repository's own session, with a checklist from here |
 | R4 | Open the researchteam 1.5 line on agentteams 1.5.x? (A line move needs its own signed decision.) | P3.7, after the tag check | P3, P2 | yes; 1.5.0 carries the survey steps |
 | R6 | Step D part 2 (running post-steps): still deferred? | P2 S6a | P2 | still deferred until contract 1.2 is ruled |
 | R7 | PR #135: bring up to date and decide then, or close now? | P4.0 | P4 | bring up to date |
@@ -129,10 +129,10 @@ flowchart TD
 | R14 (ruled) | Approve the exact text of the notice to the survey requester | P2 S0a | P2 | after reading it |
 | R15 | Contract 1.2's open design choices | P2 S4b | P2 | from the design note |
 | R16 | Contract points 2 and 5 | P2 S4b | P2 | from the check tables |
-| R17 | Round-2 scope from the requester and agenticStats: legacy-log and manifest-location relaxations; six display and assembly items | P2 S4b | P2 | decline the relaxations; decide the six from the table |
+| R17 (ruled) | Round-2 scope from the requester and agenticStats: legacy-log and manifest-location relaxations; six display and assembly items | P2 S4b | P2 | decline the relaxations; decide the six from the table |
 | R18 | A roster fix that adds or removes agents | P6.3 | P6 | only if the check finds one is needed |
 | R19 | W3 to W7 for the integration branch | P7.1 | P7 | as the 1.3.3 plan recommends |
-| R20 | How to resolve the update command against the canonical hub | P10.3 | P10, P1, P3 | from the finding |
+| R20 (ruled) | How to resolve the update command against the canonical hub | P10.3 | P10, P1, P3 | from the finding |
 
 Each question is asked once, at the step where its evidence exists.
 
@@ -204,7 +204,7 @@ no cycle; every file has the Rule 9 columns; no home-directory path or user name
   security stop conditions**. That is now plan P10, which also affects the weekly autosync and plan P3's
   cascade.
 - **P2:** the correction notice is sent; part B is declined; part C and two new items wait for the contract 1.2
-  round.
+  round. (Superseded: ruled later the same day, see the last section.)
 - **P6 and P10, read-only steps done:** five surfaces agree on 36 agents while `AGENTS.md` and antigravity fall
   short; the update and the hub are two generators that read the brief's write-policy scope differently (see
   plan P10's progress section for the cause and the three options).
@@ -243,4 +243,42 @@ has 24 columns since v1.4.1) and a scope table for the operator.
 **Mechanical check after round 2:** see the last line of this section, written by the check itself.
 
 
-Mechanical check, end of 2026-12-11: 130 steps in 11 steps files (1 blocked, 18 done, 1 in progress, 110 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
+Mechanical check, end of 2026-12-11 (rerun after the later rulings): 130 steps in 11 steps files (1 blocked, 26 done, 103 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
+
+## Rulings and progress, 2026-12-11, later in the day
+
+Rulings (operator, in the session's picker):
+
+- **Merge of PR #306:** "Merge #306 at 645a1af". Merged as `221536d`; the tree equals the head; Tests green on
+  `main`. This closes P1.10.
+- **R20:** "Report upstream, guard here". The report went to infrastructureManagement for agentteams on the bus
+  (`20261211T173252Z-96564ac3`). The guard is `tests/test_hub_protections.py`.
+- **Merge of PR #307:** "Merge #307 at 86e8f8c". Merged as `10cdfb7`; the tree equals the head. Reviews on the
+  way: `@security` conditional pass on `a2f8c21`, PASS on `3adad97` and on `86e8f8c`; `@code-hygiene` pass with
+  changes (applied); conflict audit with two medium findings, one applied (the policy file is synced to derived
+  repositories, so its new reviewer-gate item 6 is stated as a condition) and one left: reviewer-gate item 1
+  names only `.github/**`, `brief.json` and docs as the approved scope of a sync pull request, which was already
+  out of date. It goes to plan P10's fix.
+- **Round-2 scope (asked early, because the operator said to handle the bus items; plan P2 step S9a):**
+  - items 1 and 4, "Accept both, in S4": passage browser, codebook display and emitting a passage-registry
+    contract go into the contract 1.2 design note;
+  - items 2, 3 and 8, "Assign 2, decline 3 and 8": coverage view to agenticStats; site assembly and the
+    author-card hook stay with the requester;
+  - items 7, 11 and 12, "Accept all, after current items": three new toolkit commands, after S1 to S7, no date.
+- **R3:** "Own sessions, after the hub fix". Reply sent (`20261211T180511Z-e6412df5`).
+
+Bus: the inbox is empty. Four messages were acknowledged (three as in progress, one closed). Sent today:
+`20261211T171458Z-5eff5cd9`, `20261211T174345Z-6af9da4f` and `20261211T174457Z-f83c8451` to the survey requester;
+`20261211T174351Z-75499fd0` to agenticStats; `20261211T173252Z-96564ac3`, `20261211T180511Z-e6412df5` and `20261211T180814Z-2b82aea9` to
+infrastructureManagement. The last answers its message `20261211T174837Z-671a5069` (acknowledged, closed): it
+relayed the finding to agentteams and asked whether a derived repository should hold off v1.4.2; the answer was
+that the file sync is not affected and only a layer-1 render in a repository with the hub is.
+
+Follow-up kept from the `@security` review of PR #307, for plan P10: the sandbox-profile parser of the guard
+test does not see an allow rule that is indented, uses `file-write-data` or a similar operation, or is written
+as `literal`, `regex` or `prefix`; and the guard covers three files, not the other control-plane entries or the
+other 35 goose recipes.
+
+Still open with the operator: R4 (the 1.5 line), R7 (PR #135), R8 (plan P8's items), R12, the contract round
+(R6, R15, R16: S1a, S4a design note first), the signing of the day's `@security` rows (now seven: the four of
+plan P1 and three on PR #307), and what to do about the records missing for PRs #302 to #305.

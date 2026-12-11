@@ -1,6 +1,6 @@
 # Plan P10: `researchteam update` against the canonical hub
 
-**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** planned; found by
+**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** in execution (R20 ruled, guard merged; see the last section); found by
 plan P1's render.
 
 ## What was found
@@ -92,3 +92,15 @@ CONDITIONAL PASS `render-local:w50-agentteams-1.4.5`. Command: `researchteam upd
 
 In every case: a test that fails when a render drops the `.agentteams` write protections or a recipe's tool
 limit, and the report upstream as information.
+
+## Progress, 2026-12-11, later
+
+- **R20 ruled: "Report upstream, guard here".** P10.3 is done.
+- **Report sent** to infrastructureManagement for agentteams (`20261211T173252Z-96564ac3`), as information.
+- **Guard merged** (PR #307, `10cdfb7`): `tests/test_hub_protections.py` fails if the goose sandbox profile, the
+  Claude hooks example or the goose `team-builder` recipe loses a protection, or if `.agentteams/` loses its
+  pin. Seven tests pass on `main`; six fail against the stopped render. `docs/agentteams-update-policy.md` no
+  longer says the hub is not adopted; its reviewer-gate item 6 carries the rule.
+- **Owed here:** P10.2 (classify the 81 files); the fix itself, which waits for agentteams' answer on which
+  reading is intended; widening reviewer-gate item 1; the parser and coverage follow-ups named in the metaplan.
+- **R3 depends on this plan:** derived repositories were advised to wait for the fix before adopting the hub.

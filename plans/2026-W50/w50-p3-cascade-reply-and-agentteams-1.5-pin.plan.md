@@ -1,6 +1,6 @@
 # Plan P3: the 1.4 cascade request, and the agentteams 1.5 pin
 
-**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** planned.
+**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** reply sent (R3 ruled; see Progress); the pin steps are planned.
 
 ## What was found
 
@@ -105,3 +105,13 @@ This section and the steps CSV govern over everything above.
   the bus only.
 - **"No change" for a dry run** means no difference outside the volatile generated files, as plan P1 defines.
 - **Renders run in a clean worktree.** `@pr-manager` opens pull requests; `@git-operations` merges.
+
+## Progress, 2026-12-11
+
+- **R3 ruled: "Own sessions, after the hub fix".** The reply is on the bus (`20261211T180511Z-e6412df5`): parts 1
+  and 2 done; part 3 by each repository's own session or infrastructureManagement, from a researchteam release;
+  advice to wait until the update command reads the hub (plan P10).
+- **Departures from the steps:** P3.1 (which settings come from the scaffold) was not run, and the reply
+  promises a checklist with the release that carries the fix, so P3.1 is still owed for that checklist. The
+  operator ruled on options and a summary, not on the reply's text. No reply file or pull request was made.
+- The pin steps (P3.5 on) are unchanged: they wait for R4 and for plan P10.
