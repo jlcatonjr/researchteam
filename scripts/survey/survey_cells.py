@@ -152,7 +152,7 @@ def build(spec: dict, final_rows: list, attribution: dict, evidence: list, table
         person, passages = c["person"], set(c["passages"])
         row = {"unit_id": cid, "author": person, "unit_kind": c["kind"]}
         row.update(dict(zip(keys, c["values"])))
-        period = _period(spec, person, passages, evidence, counted_tiers, person_of)
+        period = cell_period(spec, person, passages, evidence, counted_tiers, person_of)
         row[pkey], row[pnum] = (spec["periods"]["labels"][period - 1], str(period)) if period else (pmissing, pmissing)
         for a in spec["attributes"]:
             if a["kind"] == "period":
@@ -201,7 +201,7 @@ def attribute_columns(a: dict) -> list:
     return []
 
 
-def _period(spec: dict, person: str, passages: set, evidence: list, counted_tiers: set, person_of) -> int | None:
+def cell_period(spec: dict, person: str, passages: set, evidence: list, counted_tiers: set, person_of) -> int | None:
     """The cell's period number from 1, or None (lines 623-633)."""
     cuts = spec["periods"]["cuts"]
     for basis in spec["periods"]["basis"]:

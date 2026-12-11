@@ -99,6 +99,11 @@ Commands:
                 refuses in an author study, and unless the frame-change log ends with this frame's entry:
                 without the change arguments it prints the entry needed; with them it appends the entry in
                 the same write, and replaces its own earlier frame and lists at the same paths.
+  survey-explorer <project> <final file> --rollup <rollup file> --out <dir>
+                Project a passage or work study's evidence, registry and current rollup to the
+                bibliography explorer's input tables at contract 1.1 (persons.csv, evidence.csv,
+                codes.csv in <dir>, each with a provenance record), reading the project's explorer.json
+                there; refuses, writing nothing, where the projection would have to guess.
   briefing-ingest <store> <briefing.json> [--as-of DATE]
                 Add one topic's briefing (dated external claims) to a gitignored briefing library;
                 replaces that topic's earlier records and prunes expired ones. Refuses a tracked store.
@@ -420,6 +425,10 @@ case "$cmd" in
   survey-frame)
     shift
     command_survey survey_frame.py "$@"
+    ;;
+  survey-explorer)
+    shift
+    command_survey survey_explorer.py "$@"
     ;;
   briefing-ingest)
     shift
