@@ -61,6 +61,7 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/build_literature_library.py",
     "scripts/query_literature_library.py",
     "scripts/check_literature_library_integrity.sh",
+    "scripts/briefing_library.py",                 # short-lived briefing records (masterTeacher nx1f N22.5)
     # Term register + synced occurrence index (docs/term-index-protocol.md). One engine
     # (term_index_engine.py) that the builder, the gate and the query import; the hook example is
     # merged by hand.

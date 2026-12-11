@@ -2,7 +2,7 @@
 
 Command-line scripts under `scripts/` that researchteam ships to derived repositories as layer-2 managed files (see [`manifest.md`](manifest.md)). `check_toolchain.py` and `sign_security_decision.py` are in the framework set every repo receives; `build_literature_library.py`, `query_literature_library.py` the four term-index scripts and the survey toolkit (`scripts/survey/`) are in the scholarly set. This page covers their arguments, environment variables, exit codes and output files.
 
-> *Sources: `scripts/check_toolchain.py`, `scripts/build_literature_library.py`, `scripts/query_literature_library.py`, `scripts/sign_security_decision.py`, `scripts/term_index_engine.py`, `scripts/build_term_index.py`, `scripts/check_term_index.py`, `scripts/query_term_index.py`, `scripts/survey/`*
+> *Sources: `scripts/check_toolchain.py`, `scripts/build_literature_library.py`, `scripts/query_literature_library.py`, `scripts/briefing_library.py`, `scripts/sign_security_decision.py`, `scripts/term_index_engine.py`, `scripts/build_term_index.py`, `scripts/check_term_index.py`, `scripts/query_term_index.py`, `scripts/survey/`*
 
 > **Stability.** The supported interface is each script's command line ([Bridge reference](../bridge-reference.md)); internals may change between releases.
 
@@ -185,6 +185,37 @@ Prints a header with the query and project, a navigation-only notice, then one l
 | `_usage(msg: str = "") -> None` | Print `msg` (when given) and `USAGE` to stderr, then `sys.exit(2)`. |
 
 ---
+
+## `briefing_library.py`
+
+Keeps dated external claims (a *briefing*) in a gitignored briefing library that uses the literature library's
+layout, tokenizer and ceiling. Records are short-lived and always `UNVERIFIED`: they are navigation, never a
+citation or evidence. Rules: `docs/literature-library-protocol.md`, "Briefing records".
+
+### Usage
+
+```bash
+python3 scripts/briefing_library.py ingest <store> <briefing.json> [--as-of DATE]
+python3 scripts/briefing_library.py check  <store> [--as-of DATE]
+python3 scripts/briefing_library.py query  <store> "<terms>" [-k N] [--as-of DATE]
+```
+
+`ingest` replaces the topic's earlier records and prunes expired and malformed ones. `check` reports
+`DEFECT[TRACKED]`, `DEFECT[SCHEMA]`, `DEFECT[STALE]` and `DEFECT[CEILING]`, and `EXPIRED` as advisory. `query`
+returns lexical candidates among unexpired, well-formed records. `ingest` and `query` refuse a store that git
+tracks or would not ignore (exit 2); `check` reports it as `DEFECT[TRACKED]` (exit 1).
+
+### Exit codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | done; for `check`, no defect (an empty store is `NEEDS-BUILD`, advisory) |
+| 1 | `check` found a defect |
+| 2 | usage error, a refused store, an unreadable or oversized briefing, or a corrupt store file |
+
+### Output files
+
+`library-manifest.json`, `literature.jsonl` and `term-vectors.jsonl` in `<store>`.
 
 ## `term_index_engine.py`, `build_term_index.py`, `check_term_index.py`, `query_term_index.py`
 

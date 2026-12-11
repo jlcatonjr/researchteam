@@ -47,7 +47,7 @@ Static data that defines what researchteam owns in a derived repository: the ups
 
 `toolchain.lock` itself is not managed: it is repo-owned and written by the autosync gate after a green sync. `.claude/settings.toolchain.example.json` is a SessionStart hook example that the operator merges into `.claude/settings.json` by hand.
 
-`SCHOLARLY_MANAGED_FILES` — synced only when the profile is scholarly (51 files):
+`SCHOLARLY_MANAGED_FILES` — synced only when the profile is scholarly (54 files):
 
 | Path | Merge strategy |
 |------|----------------|
@@ -56,12 +56,15 @@ Static data that defines what researchteam owns in a derived repository: the ups
 | `docs/news-perspective-protocol.md` | overwrite |
 | `docs/historical-context-protocol.md` | overwrite |
 | `docs/concept-map-protocol.md` | overwrite |
+| `docs/referee-simulation-protocol.md` | overwrite |
+| `.claude/skills/referee-lookup/SKILL.md` | overwrite |
 | `scripts/check_methodology_coverage.sh` | overwrite |
 | `scripts/check_historical_context.sh` | overwrite |
 | `scripts/check_citation_integrity.sh` | overwrite |
 | `scripts/build_literature_library.py` | overwrite |
 | `scripts/query_literature_library.py` | overwrite |
 | `scripts/check_literature_library_integrity.sh` | overwrite |
+| `scripts/briefing_library.py` | overwrite |
 | `docs/term-index-protocol.md` | overwrite |
 | `scripts/term_index_engine.py` | overwrite |
 | `scripts/build_term_index.py` | overwrite |
