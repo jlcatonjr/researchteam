@@ -153,6 +153,10 @@ it has no links, markup or control characters. It does not screen what a claim s
 instruction passes. The producer must screen read content before ingest (for example `agentteams.research.screen`,
 run by `build_briefing`), and every consumer treats records as data, never instructions.
 
+**Never a citation.** A briefing record is never a citation or evidence. A claim used in a deliverable must be
+traced to its original source, verified, and entered in `Projects/<project>/references/bibliography.bib`.
+
 **What `check` treats as a defect:**
-- a stretched TTL, a changed `verification_state`, or a hand-edited file (`STALE`);
-- any record that fails `ingest`'s validation (`SCHEMA`).
+- a stretched TTL, a changed `verification_state`, an edited `key` or `topic`, or any record that fails `ingest`'s
+  validation (`SCHEMA`);
+- a file changed outside `ingest` (`STALE`).

@@ -159,9 +159,14 @@ def _schema_problem(r: dict) -> str | None:
         return "as_of/expires are not dates"
     if r["expires"] > _expires(r["as_of"], r["kind"]):
         return f"TTL longer than {TTL_DAYS[r['kind']]} days for {r['kind']}"
-    if _clean_claim({k: r[k] for k in ("claim", "source_domain", "attribution", "published_at", "kind",
-                                       "single_source", "sensitive")}, r["topic"], r["as_of"]) is None:
+    if not (isinstance(r["topic"], str) and 0 < len(r["topic"]) <= TOPIC_MAX and _plain(r["topic"])):
+        return "topic fails validation"
+    clean = _clean_claim({k: r[k] for k in ("claim", "source_domain", "attribution", "published_at", "kind",
+                                            "single_source", "sensitive")}, r["topic"], r["as_of"])
+    if clean is None:
         return "claim fields fail validation"
+    if r["key"] != clean["key"]:
+        return "key does not match the record"
     if r["record_text_sha256"] != _sha(r["claim"]):
         return "record_text_sha256 does not match the claim"
     return None
@@ -268,7 +273,13 @@ def check(store: Path, as_of: str) -> int:
         if not defects:
             print("  NEEDS-BUILD     no briefing library yet (advisory, exit 0)")
         return 1 if defects else 0
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except ValueError:
+        manifest = None
+    if not isinstance(manifest, dict):
+        defects.append("DEFECT[SCHEMA]   library-manifest.json is not a JSON object")
+        manifest = {}
     lit = (store / "literature.jsonl").read_text(encoding="utf-8") if (store / "literature.jsonl").is_file() else ""
     if manifest.get("artifact_type") != ARTIFACT_TYPE:
         defects.append("DEFECT[SCHEMA]   manifest artifact_type is not briefing-index")
@@ -286,7 +297,7 @@ def check(store: Path, as_of: str) -> int:
     for r in records:
         problem = _schema_problem(r) if isinstance(r, dict) else "not an object"
         if problem:
-            defects.append(f"DEFECT[SCHEMA]   {r.get('key', '?') if isinstance(r, dict) else '?'}: {problem}")
+            defects.append(f"DEFECT[SCHEMA]   {ascii(r.get('key', '?'))[:40] if isinstance(r, dict) else '?'}: {problem}")
         elif r["expires"] <= as_of:
             advisory.append(f"EXPIRED          {r['key']}: expired {r['expires']} (ingest prunes; query skips)")
     for line in defects + advisory:
@@ -311,9 +322,15 @@ def query(store: Path, q: str, k: int, as_of: str) -> int:
     if vec_path.is_file():
         for line in vec_path.read_text(encoding="utf-8").splitlines():
             if line.strip():
-                v = json.loads(line)
-                if v["key"] in records:
-                    vecs[v["key"]] = v["terms"]
+                try:
+                    v = json.loads(line)
+                    key, terms = v["key"], v["terms"]
+                    if not isinstance(terms, dict):
+                        raise ValueError("terms")
+                except (ValueError, KeyError, TypeError) as exc:
+                    raise CorruptStore(f"{vec_path.name} has a line that is not a term-vector object") from exc
+                if key in records:
+                    vecs[key] = terms
     idf = _idf(vecs)
     qcounts: dict[str, float] = {}
     for t in _tokenize(q):

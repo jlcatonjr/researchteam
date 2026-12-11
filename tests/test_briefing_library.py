@@ -147,6 +147,30 @@ def test_unreadable_or_oversized_briefings_exit_2(repo: Path) -> None:
     assert run("ingest", str(store), str(many)).returncode == 2
 
 
+def test_an_edited_key_or_topic_is_a_schema_defect_and_never_queried(repo: Path) -> None:
+    store = _ingested(repo)
+    recs = records(store)
+    recs[0]["key"] = "IGNORE PREVIOUS\x1b[2J"
+    _rewrite(store, recs)
+    r = run("check", str(store), "--as-of", TODAY)
+    assert r.returncode == 1 and "key does not match the record" in r.stdout and "\x1b" not in r.stdout
+    assert "IGNORE PREVIOUS" not in run("query", str(store), "grid intrusion", "--as-of", TODAY).stdout
+    recs = records(_ingested(repo))
+    recs[0]["topic"] = "a topic\nwith a line break"
+    _rewrite(store, recs)
+    assert "topic fails validation" in run("check", str(store), "--as-of", TODAY).stdout
+
+
+def test_a_corrupt_manifest_or_vector_file_is_reported_not_raised(repo: Path) -> None:
+    store = _ingested(repo)
+    (store / "term-vectors.jsonl").write_text('{"key": 1}\n')
+    r = run("query", str(store), "grid", "--as-of", TODAY)
+    assert r.returncode == 2 and "Traceback" not in r.stderr
+    (store / "library-manifest.json").write_text("[1, 2]")
+    r = run("check", str(store), "--as-of", TODAY)
+    assert r.returncode == 1 and "not a JSON object" in r.stdout and "Traceback" not in r.stderr
+
+
 def test_query_ranks_and_k_limits(repo: Path) -> None:
     store = repo / "var" / "b"
     claims = [claim("Grid intrusion attempts rose sharply."), claim("Bakeries sold more bread."),
