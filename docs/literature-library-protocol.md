@@ -119,7 +119,8 @@ source domain, attribution and date. An example is the output of `agentteams.res
 record class is `briefing`, and it differs from the literature library in four ways.
 
 - **Never committed.** The store is a directory the caller names, for example a derived product's `var/briefings/`.
-  `scripts/briefing_library.py` refuses a store that git would track (`DEFECT[TRACKED]`). A store outside any
+  `ingest` and `query` refuse a store that git tracks or would not ignore; `check` reports it as
+  `DEFECT[TRACKED]`. Add the store to `.gitignore` first. A store outside any
   git work tree is allowed.
 - **Perishable.** Every record carries `as_of` and `expires`:
   - reported and contested claims last 7 days;

@@ -202,8 +202,8 @@ python3 scripts/briefing_library.py query  <store> "<terms>" [-k N] [--as-of DAT
 
 `ingest` replaces the topic's earlier records and prunes expired and malformed ones. `check` reports
 `DEFECT[TRACKED]`, `DEFECT[SCHEMA]`, `DEFECT[STALE]` and `DEFECT[CEILING]`, and `EXPIRED` as advisory. `query`
-returns lexical candidates among unexpired, well-formed records. Every command refuses a store that git tracks
-or would not ignore.
+returns lexical candidates among unexpired, well-formed records. `ingest` and `query` refuse a store that git
+tracks or would not ignore (exit 2); `check` reports it as `DEFECT[TRACKED]` (exit 1).
 
 ### Exit codes
 

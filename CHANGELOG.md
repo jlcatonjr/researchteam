@@ -12,12 +12,12 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   layout, tokenizer and ceiling, with `artifact_type: "briefing-index"` and records of class `briefing`.
   - TTLs: reported and contested 7 days, web 30, scholarly 365. Ingest prunes expired records and replaces a
     topic's earlier records; query skips expired ones.
-  - A git-tracked store is refused (`DEFECT[TRACKED]`). Stretched TTLs, hand edits and malformed records are
+  - A git-tracked store is refused by `ingest` and `query` and reported by `check` (`DEFECT[TRACKED]`). Stretched TTLs, hand edits and malformed records are
     `DEFECT[SCHEMA]` or `DEFECT[STALE]`.
   - It is synced to scholarly derived repos (`SCHOLARLY_MANAGED_FILES`), and documented in
     `docs/literature-library-protocol.md` (Briefing records) and `docs_src/bridge-reference.md`.
   - From masterTeacher nx1f N22.5. It ingests the output of `agentteams.research.build_briefing`
-    (jlcatonjr/agentteams#336).
+    (agentteams #336). Brought forward from #135 (#311).
 
 ## 1.4.2 (tag `v1.4.2`, on `release/1.4`)
 
