@@ -9,7 +9,7 @@
     "sessionStart": [
       {
         "type": "command",
-        "bash": "python3 -m agentteams.coord hook-check --team researchteam --workspace .",
+        "bash": "python3 -m agentteams.coord hook-check --team researchteam --dir references/cross-orchestrator-requests --workspace .",
         "cwd": ".",
         "timeoutSec": 10
       }

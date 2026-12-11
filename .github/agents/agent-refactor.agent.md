@@ -3,10 +3,18 @@ name: Agent Refactor — ResearchTeam
 description: "Extracts shared data to reference files and enforces spec compliance across all agent documentation in ResearchTeam"
 tools: ['edit', 'search', 'agent']
 effort: medium
-
 user-invocable: false
 model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
+handoffs:
+  - label: Run Conflict Audit
+    agent: conflict-auditor
+    prompt: "Agent documentation has been refactored. Run a conflict audit to verify consistency."
+    send: false
+  - label: Return to Orchestrator
+    agent: orchestrator
+    prompt: "Agent refactoring is complete. Review the changes."
+    send: false
 ---
 
 <!-- AGENTTEAMS:BEGIN content v=1 -->

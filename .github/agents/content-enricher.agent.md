@@ -3,10 +3,18 @@ name: Content Enricher — ResearchTeam
 description: "Fills in default template placeholders and underdeveloped sections in generated agent files for ResearchTeam using the project's source materials"
 tools: ['read', 'edit', 'search']
 effort: medium
-
 user-invocable: false
 model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
+handoffs:
+  - label: Validate Enriched Content
+    agent: technical-validator
+    prompt: "Content enrichment complete. Verify that filled-in values are technically accurate against project source files."
+    send: false
+  - label: Return to Orchestrator
+    agent: orchestrator
+    prompt: "Content enrichment complete. All auto-fillable placeholders have been resolved."
+    send: false
 ---
 
 <!-- AGENTTEAMS:BEGIN content v=1 -->

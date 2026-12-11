@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.4.1",
+  "agentteams_version": "1.4.0",
   "agentteams_source": {
-    "kind": "local-snapshot",
-    "commit": null,
+    "kind": "vcs-pin",
+    "commit": "71b8379020e276cf9600c9a7d3255b5ec1985fa4",
     "branch": null,
-    "dirty": null,
+    "dirty": false,
     "on_remote": null
   },
-  "generated_at": "2026-12-08T13:48:42.789908+00:00",
+  "generated_at": "2026-12-09T17:49:26.629419+00:00",
   "project_name": "ResearchTeam",
   "framework": "claude",
   "project_type": "research",
@@ -20,6 +20,8 @@
     "format-converter",
     "reference-manager",
     "output-compiler",
+    "visual-designer",
+    "interpretation-advisor",
     "retrieval-integrator",
     "research-analyst",
     "pr-manager",
@@ -56,6 +58,7 @@
     "domain/format-converter.template.md": "c63fb3473e7c3fb0",
     "domain/reference-manager.template.md": "299f437acd33eff9",
     "domain/output-compiler.template.md": "7ec6b1533cae4aaf",
+    "domain/visual-designer.template.md": "c639dcf21cfabf63",
     "domain/retrieval-integrator.template.md": "0cfb9cd3138cfd1d",
     "domain/research-analyst.template.md": "a6565b6bbe8fcfcd",
     "domain/pr-manager.template.md": "514f38e91f12e7b6",
@@ -224,6 +227,18 @@
     {
       "path": "output-compiler.agent.md",
       "template": "domain/output-compiler.template.md",
+      "type": "agent",
+      "component_slug": null
+    },
+    {
+      "path": "visual-designer.agent.md",
+      "template": "domain/visual-designer.template.md",
+      "type": "agent",
+      "component_slug": null
+    },
+    {
+      "path": "interpretation-advisor.agent.md",
+      "template": "domain/interpretation-advisor.template.md",
       "type": "agent",
       "component_slug": null
     },
@@ -588,6 +603,8 @@
     "format-converter",
     "reference-manager",
     "output-compiler",
+    "visual-designer",
+    "interpretation-advisor",
     "retrieval-integrator",
     "research-analyst",
     "pr-manager",
@@ -612,14 +629,15 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "ef8a6c627e2d27d0",
+  "manifest_fingerprint": "b1f4fa276fe64a1f",
   "fingerprint_algo_version": 1,
   "file_hashes": {
-    "references/security-vulnerability-watch.reference.md": "18d8e2571d0d43c3",
-    "references/security-vulnerability-watch.json": "20bc55239fe3e3f8",
-    "references/framework-watch.reference.md": "f8f080e197434ba8",
-    "../CLAUDE.md": "fe6433af5ceddc25",
-    "references/runtime-handoffs.json": "628ce7d129ea1dba",
+    "references/security-vulnerability-watch.reference.md": "d2d1d1fe548c1233",
+    "references/security-vulnerability-watch.json": "aa3cd7dfd58c4bc3",
+    "references/framework-watch.reference.md": "bd9e588a783b6078",
+    "../CLAUDE.md": "f67a89863a859358",
+    "references/runtime-handoffs.json": "e27d6ff865f470b3",
+    "../settings.hooks.example.json": "525bb1353fc92936",
     "../skills/tool-pandoc/SKILL.md": "374c1a8840fa7001",
     "references/code-hygiene-rules.reference.md": "e3b2626d4ecd06f5",
     "references/unix-philosophy-mapping.reference.md": "1c17df4a08712e1a",
@@ -631,23 +649,24 @@
     "orchestrator.md": "065bc3c53d266906",
     "navigator.md": "fff8185b03600b3c",
     "security.md": "af2b6abeab4a2517",
-    "code-hygiene.md": "5afe60061b15dc0d",
-    "adversarial.md": "cc3b2a35d0cd56ea",
+    "code-hygiene.md": "021850e24c679bec",
+    "adversarial.md": "6c2aeb7302735f3e",
     "conflict-auditor.md": "ee709286b6238e9e",
     "conflict-resolution.md": "d3a9886f0eb2298b",
-    "cleanup.md": "e03cd4f21bae0b70",
-    "agent-updater.md": "ea2ef2dd74e77406",
-    "agent-refactor.md": "7f15d185876de7e7",
+    "cleanup.md": "d07672c7f13fec05",
+    "agent-updater.md": "2bd74f675922588e",
+    "agent-refactor.md": "5e461a0f1a3cc701",
     "repo-liaison.md": "13c1e449445b93c2",
-    "git-operations.md": "6e82f85e6b2edd1a",
-    "work-summarizer.md": "87319f08ac8c3cce",
-    "primary-producer.md": "8892e2a8c0fa8084",
+    "git-operations.md": "f42ba1a1aedfd8ef",
+    "work-summarizer.md": "7df1ab9f7b515ace",
+    "primary-producer.md": "3d1facac29c0ef59",
     "quality-auditor.md": "1d4ee0f87f35744e",
-    "cohesion-repairer.md": "6dacf76b0f55a5ab",
+    "cohesion-repairer.md": "75a15b0dca82991b",
     "technical-validator.md": "cd31a3cfc7401e9e",
-    "format-converter.md": "8213349bc59c7dcb",
-    "reference-manager.md": "6cedb814150e8648",
-    "output-compiler.md": "8289b6298caf3dd9",
+    "format-converter.md": "e6285be5f37d4465",
+    "reference-manager.md": "b8101898f1f426b2",
+    "output-compiler.md": "f05746d17e32b594",
+    "visual-designer.md": "554cdc8f5a896ded",
     "retrieval-integrator.md": "51de08169116a6a3",
     "research-analyst.md": "0211baa9312c71b8",
     "pr-manager.md": "7fc6dbf0c51133cf",
@@ -668,8 +687,7 @@
     "main-analysis-expert.md": "6c558b70f5fcf851",
     "conclusion-expert.md": "52814ba5bb63c821",
     "team-builder.md": "4cce66ad5a631c75",
-    "content-enricher.md": "a1cca87ad2884545",
-    "references/authorized-verify-keys/README.md": "badf32b421079acf",
+    "content-enricher.md": "5baebdab57d106b6",
     "references/pipeline-graph.md": "8ceca1ec14af245a"
   },
   "front_matter_baseline": {
@@ -699,11 +717,15 @@
       "effort": "medium"
     },
     "code-hygiene.md": {
+      "name": "Code Hygiene \u2014 ResearchTeam",
+      "description": "\"Read-only auditor that enforces modular architecture, file hygiene, script lifecycle, anti-sprawl rules, and agent documentation quality. Delegates removals to @cleanup; delegates structural extraction to @agent-refactor.\"",
       "tools": "Read, Grep, Glob",
       "model": "opus",
       "effort": "medium"
     },
     "adversarial.md": {
+      "name": "Adversarial \u2014 ResearchTeam",
+      "description": "\"Presupposition critic: challenges the assumptions underlying any plan, proposal, or diagnosis produced by the agent team. Traces how justified changes in presuppositions cascade through dependent logic.\"",
       "tools": "Read, Grep, Glob",
       "model": "opus",
       "effort": "medium"
@@ -723,16 +745,22 @@
       "effort": "medium"
     },
     "cleanup.md": {
+      "name": "Cleanup \u2014 ResearchTeam",
+      "description": "\"Removes stale drafts, build artifacts, and orphaned files from ResearchTeam with mandatory safety checks\"",
       "tools": "Edit, Write, Grep, Glob, Bash",
       "model": "opus",
       "effort": "medium"
     },
     "agent-updater.md": {
+      "name": "Agent Updater \u2014 ResearchTeam",
+      "description": "\"Synchronizes agent documentation after project structure, deliverable, or reference changes in ResearchTeam\"",
       "tools": "Edit, Write, Grep, Glob, Bash, Task",
       "model": "opus",
       "effort": "medium"
     },
     "agent-refactor.md": {
+      "name": "Agent Refactor \u2014 ResearchTeam",
+      "description": "\"Extracts shared data to reference files and enforces spec compliance across all agent documentation in ResearchTeam\"",
       "tools": "Edit, Write, Grep, Glob, Task",
       "model": "opus",
       "effort": "medium"
@@ -745,16 +773,22 @@
       "effort": "medium"
     },
     "git-operations.md": {
+      "name": "Git Operations \u2014 ResearchTeam",
+      "description": "\"Executes and governs Git and GitHub operations in ResearchTeam, including commit/push, pull/merge/rebase, conflict handling, and recovery workflows.\"",
       "tools": "Read, Bash, Grep, Glob",
       "model": "opus",
       "effort": "medium"
     },
     "work-summarizer.md": {
+      "name": "Work Summarizer \u2014 ResearchTeam",
+      "description": "\"Synthesizes daily, weekly, and monthly work summaries from canonical plan artifacts and git evidence for ResearchTeam; supports append-first daily capture, legacy tmp/ fallback, and required adversarial/conflict audits\"",
       "tools": "Read, Grep, Glob, Bash, Edit, Write, Task",
       "model": "opus",
       "effort": "medium"
     },
     "primary-producer.md": {
+      "name": "Primary Producer \u2014 ResearchTeam",
+      "description": "\"Drafts and revises deliverables in ResearchTeam from Component Briefs provided by workstream expert agents\"",
       "tools": "Read, Edit, Write, Grep, Glob",
       "model": "opus",
       "effort": "medium"
@@ -767,6 +801,8 @@
       "effort": "medium"
     },
     "cohesion-repairer.md": {
+      "name": "Cohesion Repairer \u2014 ResearchTeam",
+      "description": "\"Repairs within-section cohesion failures in ResearchTeam deliverables \u2014 disjointedness, broken transitions, and missing argumentative spine; does not reorganize across sections\"",
       "tools": "Read, Edit, Write",
       "model": "opus",
       "effort": "medium"
@@ -779,16 +815,27 @@
       "effort": "medium"
     },
     "format-converter.md": {
+      "name": "Format Converter \u2014 ResearchTeam",
+      "description": "\"Converts deliverables from their source format to Markdown with Chicago citations for final output in ResearchTeam\"",
       "tools": "Read, Edit, Write, Bash",
       "model": "opus",
       "effort": "medium"
     },
     "reference-manager.md": {
+      "name": "Reference Manager \u2014 ResearchTeam",
       "model": "opus",
       "effort": "medium"
     },
     "output-compiler.md": {
+      "name": "Output Compiler \u2014 ResearchTeam",
+      "description": "\"Assembles all converted components into a final deliverable package for ResearchTeam \u2014 dependency check, ordering, build manifest\"",
       "tools": "Read, Edit, Write, Bash",
+      "model": "opus",
+      "effort": "medium"
+    },
+    "visual-designer.md": {
+      "name": "Visual Designer \u2014 ResearchTeam",
+      "description": "\"Creates and revises diagrams and figures for ResearchTeam using the approved diagram toolchain\"",
       "model": "opus",
       "effort": "medium"
     },
@@ -859,6 +906,8 @@
       "model": "opus"
     },
     "content-enricher.md": {
+      "name": "Content Enricher \u2014 ResearchTeam",
+      "description": "\"Fills in default template placeholders and underdeveloped sections in generated agent files for ResearchTeam using the project's source materials\"",
       "tools": "Read, Edit, Write, Grep, Glob",
       "model": "opus",
       "effort": "medium"
@@ -867,16 +916,16 @@
   "front_matter_baseline_version": 2,
   "fence_baseline": {
     "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "a0a0f517937f77d001026ca089a5ddb7fd3d1dbfba6ef108005d97ff65121b45",
+      "threat_data": "b2395d22b9ac83eb088dabc901b2efbf214642d371dc6cf3a086b23fba249f52",
       "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
     },
     "references/framework-watch.reference.md": {
-      "framework_data": "2b2b3f066fec03058a10acd2f695074868ec3c591cf8021ed989783d6d45d0a4",
+      "framework_data": "8f069ce0e26229659d891653b0f42b9d73404cdc12afa6577c3cdb7b1c374032",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
     },
     "../CLAUDE.md": {
       "project_overview": "07dcb3e732c748cc1c71e38b9d2f3e570325f2c2bf036d5f02accf6571a092fa",
-      "agent_team": "5a327c13ff3a39ff15a8e027e918543c6042f04a66cbd76379c1debe908c8636",
+      "agent_team": "43d7cb1ffd576bb92c76926cd9660880c579552badf9789342fd43541db6e942",
       "tone_and_style": "d0b42a0c3d2c045dbbe4e980eb42023b1b31915d93e219545a8f78de1dcece24",
       "authority_hierarchy": "5ca16ab8402b9373f111ec96d2e4eb4324ea82c36aa4b5fafeb806921ed3aa01",
       "constitutional_core": "8896ee5fe6cdad80af39a7de4b5a73f3da7d98efaf5f0b7db4f3fbc7b41a6f17",
@@ -916,6 +965,12 @@
       "threat_intelligence": "4e82402bb890b0543099c68a12c1065863cd29b929323182cab49a4e38bded9e",
       "security_verdict_contract": "b716341cc2321f62c266f85cae69c7b639cf678396cec2d7ce4b933ea9c0b029"
     },
+    "code-hygiene.md": {
+      "content": "7723f951628d392bdfc5b088c086b517c8b6893dc152bc0085e784c2e455c672"
+    },
+    "adversarial.md": {
+      "content": "7af756d7bbf3c3a0c25e801aca0cdbe49fafdd795c3622f0d70ec513ceb66266"
+    },
     "conflict-auditor.md": {
       "invariant_core": "308398cb80c8f177c530b342f2112d4803f6a5f6116d14cabd1fee8331c69123",
       "typed_handoff_audit": "0e97b3282dea91447c619717973a880e003b1b4c139c12a06509b5525200187b",
@@ -940,12 +995,21 @@
       "protocols": "ebd4a9509ff2d57077334dd4978e5eb0a151d88782fde4690036bf539438b1b2",
       "output_format": "92a7ecbd969c55a1ba9b02c7d56b9e23c4a65d486eeb6a0ae775690d3fbd6a46"
     },
+    "work-summarizer.md": {
+      "content": "142d15260961aeb169f7d3aaf4bb4f80fc7f181d79eb5a912becf8d2e8e9973f"
+    },
+    "primary-producer.md": {
+      "content": "f831a31d8230c56530ab65ef810806e3e47a49b5c3e253a1a5bb5eb4d7bb4008"
+    },
     "quality-auditor.md": {
       "invariant_core": "22865343d5410a5b9f6bf746260ff712d050e3ef8c1427a60abd7f94bc5ec18e",
       "defect_taxonomy": "e9468640170cbdc1e966b0c589f2d1e4926c1fde9ca792f49923fae80e903b79",
       "audit_protocol": "6f7dd04ad5bc4fdc90898a08269ca14eca4e0bd5826af0444d66debf313e1498",
       "output_format": "4d2983fcb4a1bb09df289219928ea3844d56fed192f91098c702e458b5eb0e6e",
       "boundary_rules": "91444ed2e3202780cdc752d5e4cefb5aea17e9d58c0d6dd6b009dcbf51e7f64c"
+    },
+    "cohesion-repairer.md": {
+      "content": "a8a3316a5e38b522d2102fe2f0e6bfb4202f11ee99d1decf6252ee1460adb57e"
     },
     "technical-validator.md": {
       "authority_sources_list": "d14289f256b88759a9bd85994e228b7d13cd9fcd2b1c066bcbf9fdae1da38f21",
@@ -954,6 +1018,15 @@
       "cross_reference_rules": "a98aee0f1402dd069e280347dd6eb751d7de27c4f05884aa43aebb4b484cd92e",
       "output_format": "7bf8d1da76afa8db69ae4e2382d560767ef4c7a7831cc4d60f4917edc553272c",
       "boundary_rules": "633e41e63ba35fde70c573320cc6ddbe6983a5b5644ad52a08dfd6a330768cda"
+    },
+    "format-converter.md": {
+      "content": "52b0f5c51a5dcaf4e1dd45325681b188636f97e517aadd26de6dda207bbe2f3d"
+    },
+    "output-compiler.md": {
+      "content": "973c0762a5d2c40381f1261c4dc82877804370a5e0212938fb43fd70ed5e8a79"
+    },
+    "visual-designer.md": {
+      "content": "aaee8537be04a2ff66b2c3fadfd1064b5f7d6248f065a9c98bf670093b6fbb1d"
     },
     "retrieval-integrator.md": {
       "invariant_core": "c6e2ebd81a8bf4709f2e941bc865ef0e063a86a8c87d85e9eee3ae26db803205",
@@ -1040,9 +1113,6 @@
       "component_spec": "0e8cb3f5f9e024049680f83f06c2bf93e075feab1a961e73ce8bd93072d1b566",
       "review_protocol": "02cf50fba478fcc6202c2ffde432fbb02b7506c9784246ad66dbd71459959caf"
     },
-    "references/authorized-verify-keys/README.md": {
-      "content": "badf32b421079acf99f54a9748ec8d8115e224a762329dfce074095ed50a56a6"
-    },
     "references/pipeline-graph.md": {
       "content": "8ceca1ec14af245a253438923cc4ef9908cc1d6a9487d06cf330bf9bc2867b51"
     }
@@ -1052,7 +1122,7 @@
       "project_overview": "07dcb3e732c748cc1c71e38b9d2f3e570325f2c2bf036d5f02accf6571a092fa",
       "directory_structure": "1fdfd854b5b022c76ea359cbdfc1d760a6dc555bee409867e17a37278bc4f0ab",
       "output_conventions": "54836b18716f25479c932e33d9549523173d2f879ef0c422d7b6d013c12cf69e",
-      "agent_team": "5a327c13ff3a39ff15a8e027e918543c6042f04a66cbd76379c1debe908c8636",
+      "agent_team": "43d7cb1ffd576bb92c76926cd9660880c579552badf9789342fd43541db6e942",
       "tone_and_style": "d0b42a0c3d2c045dbbe4e980eb42023b1b31915d93e219545a8f78de1dcece24",
       "authority_hierarchy": "5ca16ab8402b9373f111ec96d2e4eb4324ea82c36aa4b5fafeb806921ed3aa01",
       "constitutional_core": "8896ee5fe6cdad80af39a7de4b5a73f3da7d98efaf5f0b7db4f3fbc7b41a6f17",
@@ -1067,22 +1137,22 @@
       "content": "ec5cc6c80bcbe2ea370870910cdcd7b39130bdba6facdd9300603643368462c9"
     },
     ".claude/agents/adversarial.md": {
-      "content": "538a1fc31a57f3ef058f96fa2e16ef8d4b9aa9d8e485e698e68d393a9a04492f"
+      "content": "7af756d7bbf3c3a0c25e801aca0cdbe49fafdd795c3622f0d70ec513ceb66266"
     },
     ".claude/agents/agent-refactor.md": {
-      "content": "6a14d259e3836ed96fc7d44b25447b1d7bdfaf2b9317be6f6867f1eb53d36b46"
+      "content": "cbe2b3a725b226706c60501a2c98497238d1f1525bc7a9869745b84df0355a56"
     },
     ".claude/agents/agent-updater.md": {
-      "content": "29457ecb768dc71d0c5503c9e413f8d1424b2d8c1f1ca10213c9f967609ae797"
+      "content": "14ccfa5a6f61e1504ed19650c3fc947643483b820175b69c32d2ce51fca92c62"
     },
     ".claude/agents/cleanup.md": {
-      "content": "02d430c8cbcd2ee4d9442bdd25175bbe71c45fb152208e29189c3e41e4eae655"
+      "content": "7f07a2ddd7ff949313785571e9b408c8e85be29a73dd18a3e076120c29e94957"
     },
     ".claude/agents/code-hygiene.md": {
-      "content": "f3b7f7ccd6f3a431704488ca1c5d6232b14a77b40137bbb5c81dcfea8fde7e33"
+      "content": "7723f951628d392bdfc5b088c086b517c8b6893dc152bc0085e784c2e455c672"
     },
     ".claude/agents/cohesion-repairer.md": {
-      "content": "c512b6d670195bf2bfab8d53a591d52a71fbcd86fde63dcd6a485901ea2e7533"
+      "content": "a8a3316a5e38b522d2102fe2f0e6bfb4202f11ee99d1decf6252ee1460adb57e"
     },
     ".claude/agents/conclusion-expert.md": {
       "invariant_core": "22865343d5410a5b9f6bf746260ff712d050e3ef8c1427a60abd7f94bc5ec18e",
@@ -1108,7 +1178,7 @@
       "rules": "b360ff31afdffda8d0af1928b7b76b60a38a5835fa537f08768f44dce39b61a8"
     },
     ".claude/agents/content-enricher.md": {
-      "content": "66ef0879472c171d029e5333470a134fc976bf17fdf5f67bec8f5d481258c80d"
+      "content": "b0de49d1b2fec5e964aced67c61e32f8492d7e4d816805c033fcbf71e9bad0ae"
     },
     ".claude/agents/devops-bloat.md": {
       "invariant_core": "7591fc3859361c883bd84a6f68778e48e41dc68df3febc1675340e740f27240b",
@@ -1116,13 +1186,13 @@
       "output_contract": "5bf45d5956379e87f94311509e717d3575cfe09c8bf7ed66cd07378f0f8c488d"
     },
     ".claude/agents/format-converter.md": {
-      "content": "74e6235667e83628eed7611c75cc56bb5b9e8ef7ee4a649c95a67b23a10a679a"
+      "content": "52b0f5c51a5dcaf4e1dd45325681b188636f97e517aadd26de6dda207bbe2f3d"
     },
     ".claude/agents/git-operations.md": {
-      "content": "35f50ff830f699d687119e22f4088d6c8956a7520e58234da59df9d9aedc0d31"
+      "content": "7546e72ec88a1561beb3c3b9b4288bd082d9d79df9939e5c2d413496aa9260f6"
     },
     ".claude/agents/interpretation-advisor.md": {
-      "*": "d773b1932de923fc8c8fd3b64ee3baa602d843d41c6117787843076d99f8fe6e"
+      "content": "29cd4c7bc5221bf23e963d0e11409b29998b7b88eb9c76c510638b8961a89478"
     },
     ".claude/agents/literature-review-expert.md": {
       "invariant_core": "22865343d5410a5b9f6bf746260ff712d050e3ef8c1427a60abd7f94bc5ec18e",
@@ -1148,7 +1218,7 @@
       "available_workflows": "9ef7bb4fab12075352649e5f07e44f84b538650419f1a01bb21a410b920ce889"
     },
     ".claude/agents/output-compiler.md": {
-      "content": "f6263aacfcd71e21f66bd511ed0914b800c362eb234a34c197220ea927772a34"
+      "content": "973c0762a5d2c40381f1261c4dc82877804370a5e0212938fb43fd70ed5e8a79"
     },
     ".claude/agents/pr-manager.md": {
       "invariant_core": "1e0e4ee8ccf278a7ba91f37c0f091175bbda8596df5f902b31b0c643433a53ea",
@@ -1161,7 +1231,7 @@
       "output_contract": "56ae90dbc7efb035efc0756bd1454575af9faafa5535906d6e8109aa9675823d"
     },
     ".claude/agents/primary-producer.md": {
-      "content": "d90c6321d556c8c986ca6aa2b97ea8042186064c7bc0a820d1b7df0818c90806"
+      "content": "f831a31d8230c56530ab65ef810806e3e47a49b5c3e253a1a5bb5eb4d7bb4008"
     },
     ".claude/agents/quality-auditor.md": {
       "invariant_core": "22865343d5410a5b9f6bf746260ff712d050e3ef8c1427a60abd7f94bc5ec18e",
@@ -1172,7 +1242,7 @@
       "boundary_rules": "91444ed2e3202780cdc752d5e4cefb5aea17e9d58c0d6dd6b009dcbf51e7f64c"
     },
     ".claude/agents/reference-manager.md": {
-      "content": "81f78676b9ae45758f259cd9cf1945e8ad59c767a574e036bde4369f8225dfab"
+      "content": "0989fdc31d288b122b7b202fbf462cc069ea7ae44ac6ca6445a3166ff39b8674"
     },
     ".claude/agents/repo-liaison.md": {
       "purpose": "ec87a91e7a040f445db9af2a85b4f43fded764957b9f49a7d75145677732ffab",
@@ -1225,7 +1295,7 @@
       "external_retrieval_quality_gate": "86ea12930fbd72607c3f26ded370da4ff1ec1b164c379d948f7d64025adf6cdd"
     },
     ".claude/agents/tool-pandoc.md": {
-      "*": "efbf1d786bb6433752b6f7fc897e3d19ac0da93f528e3fe4133f3203d0894ad5"
+      "tool_api_surface": "8042fcce024df55294bbb856f75f3e8cb8ddc22a4bdf37355b60d6ebe26750f4"
     },
     ".claude/agents/topic-scoping-expert.md": {
       "invariant_core": "22865343d5410a5b9f6bf746260ff712d050e3ef8c1427a60abd7f94bc5ec18e",
@@ -1233,10 +1303,10 @@
       "review_protocol": "02cf50fba478fcc6202c2ffde432fbb02b7506c9784246ad66dbd71459959caf"
     },
     ".claude/agents/visual-designer.md": {
-      "content": "afcbcdbaafd65d91006aee19966ab8c4bf26e00ca882496e8d489b1e9cda1dbf"
+      "content": "aaee8537be04a2ff66b2c3fadfd1064b5f7d6248f065a9c98bf670093b6fbb1d"
     },
     ".claude/agents/work-summarizer.md": {
-      "content": "d7983f4b4cafbdf7d0548b0885134bb353de53feffa95e79d7cad0c9d9994d07"
+      "content": "142d15260961aeb169f7d3aaf4bb4f80fc7f181d79eb5a912becf8d2e8e9973f"
     },
     ".claude/agents/workstream-expert.md": {
       "*": "6c1c38311a03e3a0316418eb729babcd985a0580d35f5e3c30ff65957e12168b"

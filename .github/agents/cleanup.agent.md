@@ -3,10 +3,14 @@ name: Cleanup — ResearchTeam
 description: "Removes stale drafts, build artifacts, and orphaned files from ResearchTeam with mandatory safety checks"
 tools: ['edit', 'search', 'execute']
 effort: medium
-
 user-invocable: false
 model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
+handoffs:
+  - label: Return to Orchestrator
+    agent: orchestrator
+    prompt: "Cleanup is complete. Review the removal report."
+    send: false
 ---
 
 <!-- AGENTTEAMS:BEGIN content v=1 -->

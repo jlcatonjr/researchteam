@@ -244,5 +244,6 @@
     "bulk_mutation_threshold": 10,
     "duplicate_cluster_cap": 20,
     "audit_slug": "post-production-audit"
-  }
+  },
+  "team_id": "researchteam"
 }

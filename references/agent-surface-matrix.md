@@ -11,6 +11,7 @@
 | `adversarial` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `agent-refactor` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `agent-updater` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `bridge-orchestrator` | — | — | ✓ | — | — | — |
 | `cleanup` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `code-hygiene` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `cohesion-repairer` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -45,7 +46,11 @@
 | `work-summarizer` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `workstream-expert` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 
-## Gaps (5 of 36 agents)
+## Gaps (6 of 37 agents)
+
+### `bridge-orchestrator` — missing on claude, copilot, codex, grok, antigravity
+
+- goose: developer — may write and run commands (assume so)
 
 ### `interpretation-advisor` — missing on antigravity
 

@@ -74,41 +74,41 @@ The handoff-only control-flow backbone (agents-list edges omitted):
 
 | Agent | Receives from | Hands off to |
 | --- | --- | --- |
-| `adversarial` | — | — |
-| `agent-refactor` | — | — |
-| `agent-updater` | — | — |
-| `cleanup` | — | — |
-| `code-hygiene` | — | — |
-| `cohesion-repairer` | — | — |
-| `conclusion-expert` | — | — |
-| `conflict-auditor` | — | — |
-| `conflict-resolution` | — | — |
-| `content-enricher` | — | — |
-| `devops-bloat` | — | — |
-| `format-converter` | — | — |
-| `git-operations` | — | — |
+| `adversarial` | `agent-updater`, `conclusion-expert`, `literature-review-expert`, `main-analysis-expert`, `orchestrator`, `research-analyst`, `retrieval-integrator`, `topic-scoping-expert`, `work-summarizer` | `conflict-auditor`, `orchestrator` |
+| `agent-refactor` | `agent-updater`, `code-hygiene`, `orchestrator` | `conflict-auditor`, `orchestrator` |
+| `agent-updater` | `conflict-auditor`, `conflict-resolution`, `git-operations`, `orchestrator`, `tool-doc-researcher` | `adversarial`, `agent-refactor`, `conflict-auditor`, `orchestrator` |
+| `cleanup` | `code-hygiene`, `orchestrator` | `orchestrator` |
+| `code-hygiene` | `orchestrator` | `agent-refactor`, `cleanup`, `conflict-auditor`, `orchestrator`, `security` |
+| `cohesion-repairer` | `orchestrator`, `primary-producer`, `quality-auditor` | `orchestrator`, `quality-auditor` |
+| `conclusion-expert` | — | `adversarial`, `orchestrator`, `primary-producer`, `reference-manager` |
+| `conflict-auditor` | `adversarial`, `agent-refactor`, `agent-updater`, `code-hygiene`, `devops-bloat`, `orchestrator`, `primary-producer`, `reference-manager`, `repo-liaison`, `retrieval-integrator`, `technical-validator`, `work-summarizer` | `agent-updater`, `conflict-resolution`, `orchestrator`, `technical-validator` |
+| `conflict-resolution` | `conflict-auditor`, `git-operations`, `orchestrator` | `agent-updater`, `orchestrator` |
+| `content-enricher` | — | `orchestrator`, `technical-validator` |
+| `devops-bloat` | — | `conflict-auditor`, `orchestrator`, `security` |
+| `format-converter` | `orchestrator`, `output-compiler` | `orchestrator`, `output-compiler`, `quality-auditor` |
+| `git-operations` | `orchestrator`, `pr-manager` | `agent-updater`, `conflict-resolution`, `orchestrator`, `security` |
 | `interpretation-advisor` | — | — |
-| `literature-review-expert` | — | — |
-| `main-analysis-expert` | — | — |
-| `navigator` | — | — |
-| `orchestrator` | — | — |
-| `output-compiler` | — | — |
-| `pr-manager` | — | — |
-| `pr-notifier` | — | — |
-| `primary-producer` | — | — |
-| `quality-auditor` | — | — |
-| `reference-manager` | — | — |
-| `repo-liaison` | — | — |
-| `research-analyst` | — | — |
-| `retrieval-integrator` | — | — |
-| `security` | — | — |
+| `literature-review-expert` | — | `adversarial`, `orchestrator`, `primary-producer`, `reference-manager` |
+| `main-analysis-expert` | — | `adversarial`, `orchestrator`, `primary-producer`, `reference-manager` |
+| `navigator` | `orchestrator` | `orchestrator` |
+| `orchestrator` | `adversarial`, `agent-refactor`, `agent-updater`, `cleanup`, `code-hygiene`, `cohesion-repairer`, `conclusion-expert`, `conflict-auditor`, `conflict-resolution`, `content-enricher`, `devops-bloat`, `format-converter`, `git-operations`, `literature-review-expert`, `main-analysis-expert`, `navigator`, `output-compiler`, `pr-manager`, `primary-producer`, `quality-auditor`, `reference-manager`, `repo-liaison`, `research-analyst`, `retrieval-integrator`, `security`, `technical-validator`, `tool-doc-researcher`, `topic-scoping-expert`, `work-summarizer` | `adversarial`, `agent-refactor`, `agent-updater`, `cleanup`, `code-hygiene`, `cohesion-repairer`, `conflict-auditor`, `conflict-resolution`, `format-converter`, `git-operations`, `navigator`, `output-compiler`, `primary-producer`, `quality-auditor`, `reference-manager`, `repo-liaison`, `security`, `technical-validator`, `visual-designer`, `work-summarizer` |
+| `output-compiler` | `format-converter`, `orchestrator` | `format-converter`, `orchestrator`, `technical-validator` |
+| `pr-manager` | `pr-notifier` | `git-operations`, `orchestrator`, `pr-notifier`, `security` |
+| `pr-notifier` | `pr-manager` | `pr-manager`, `security` |
+| `primary-producer` | `conclusion-expert`, `literature-review-expert`, `main-analysis-expert`, `orchestrator`, `quality-auditor`, `technical-validator`, `topic-scoping-expert` | `cohesion-repairer`, `conflict-auditor`, `orchestrator`, `quality-auditor` |
+| `quality-auditor` | `cohesion-repairer`, `format-converter`, `orchestrator`, `primary-producer` | `cohesion-repairer`, `orchestrator`, `primary-producer` |
+| `reference-manager` | `conclusion-expert`, `literature-review-expert`, `main-analysis-expert`, `orchestrator`, `technical-validator`, `topic-scoping-expert` | `conflict-auditor`, `orchestrator` |
+| `repo-liaison` | `orchestrator` | `conflict-auditor`, `orchestrator`, `security` |
+| `research-analyst` | — | `adversarial`, `orchestrator`, `technical-validator` |
+| `retrieval-integrator` | — | `adversarial`, `conflict-auditor`, `orchestrator`, `technical-validator` |
+| `security` | `code-hygiene`, `devops-bloat`, `git-operations`, `orchestrator`, `pr-manager`, `pr-notifier`, `repo-liaison` | `orchestrator` |
 | `team-builder` | — | — |
-| `technical-validator` | — | — |
-| `tool-doc-researcher` | — | — |
+| `technical-validator` | `conflict-auditor`, `content-enricher`, `orchestrator`, `output-compiler`, `research-analyst`, `retrieval-integrator`, `work-summarizer` | `conflict-auditor`, `orchestrator`, `primary-producer`, `reference-manager` |
+| `tool-doc-researcher` | — | `agent-updater`, `orchestrator` |
 | `tool-pandoc` | — | — |
-| `topic-scoping-expert` | — | — |
-| `visual-designer` | — | — |
-| `work-summarizer` | — | — |
+| `topic-scoping-expert` | — | `adversarial`, `orchestrator`, `primary-producer`, `reference-manager` |
+| `visual-designer` | `orchestrator` | — |
+| `work-summarizer` | `orchestrator` | `adversarial`, `conflict-auditor`, `orchestrator`, `technical-validator` |
 | `workstream-expert` | — | — |
 
 ---
@@ -197,6 +197,116 @@ flowchart LR
     class work_summarizer domain
     workstream_expert["workstream-expert"]
     class workstream_expert workstream_expert
+    adversarial -->|"Audit for Conflicts"| conflict_auditor
+    adversarial -->|"Return to Orchestrator"| orchestrator
+    agent_refactor -->|"Run Conflict Audit"| conflict_auditor
+    agent_refactor -->|"Return to Orchestrator"| orchestrator
+    agent_updater -->|"Run Adversarial Review"| adversarial
+    agent_updater -->|"Refactor Agent Docs"| agent_refactor
+    agent_updater -->|"Run Conflict Audit"| conflict_auditor
+    agent_updater -->|"Return to Orchestrator"| orchestrator
+    cleanup -->|"Return to Orchestrator"| orchestrator
+    code_hygiene -->|"Agent Refactor (Structural Violations)"| agent_refactor
+    code_hygiene -->|"Cleanup Agent"| cleanup
+    code_hygiene -->|"Log Conflict"| conflict_auditor
+    code_hygiene -->|"Return to Orchestrator"| orchestrator
+    code_hygiene -->|"Security Clearance (for Deletions)"| security
+    cohesion_repairer -->|"Return to Orchestrator"| orchestrator
+    cohesion_repairer -->|"Quality Re-Check"| quality_auditor
+    conclusion_expert -->|"Vet Brief Before Drafting"| adversarial
+    conclusion_expert -->|"Return to Orchestrator"| orchestrator
+    conclusion_expert -->|"Send to Primary Producer"| primary_producer
+    conclusion_expert -->|"Verify Citations"| reference_manager
+    conflict_auditor -->|"Update Agent Docs"| agent_updater
+    conflict_auditor -->|"Resolve Conflicts"| conflict_resolution
+    conflict_auditor -->|"Return to Orchestrator"| orchestrator
+    conflict_auditor -->|"Verify Source Drift"| technical_validator
+    conflict_resolution -->|"Update Agent Docs"| agent_updater
+    conflict_resolution -->|"Return to Orchestrator"| orchestrator
+    content_enricher -->|"Return to Orchestrator"| orchestrator
+    content_enricher -->|"Validate Enriched Content"| technical_validator
+    devops_bloat -->|"Conflict Audit"| conflict_auditor
+    devops_bloat -->|"Return to Orchestrator"| orchestrator
+    devops_bloat -->|"Security Review"| security
+    format_converter -->|"Return to Orchestrator"| orchestrator
+    format_converter -->|"Pass to Output Compiler"| output_compiler
+    format_converter -->|"Quality Check After Conversion"| quality_auditor
+    git_operations -->|"Update Agent Docs"| agent_updater
+    git_operations -->|"Conflict Resolution"| conflict_resolution
+    git_operations -->|"Return to Orchestrator"| orchestrator
+    git_operations -->|"Security Review"| security
+    literature_review_expert -->|"Vet Brief Before Drafting"| adversarial
+    literature_review_expert -->|"Return to Orchestrator"| orchestrator
+    literature_review_expert -->|"Send to Primary Producer"| primary_producer
+    literature_review_expert -->|"Verify Citations"| reference_manager
+    main_analysis_expert -->|"Vet Brief Before Drafting"| adversarial
+    main_analysis_expert -->|"Return to Orchestrator"| orchestrator
+    main_analysis_expert -->|"Send to Primary Producer"| primary_producer
+    main_analysis_expert -->|"Verify Citations"| reference_manager
+    navigator -->|"Return to Orchestrator"| orchestrator
+    orchestrator -->|"Adversarial Review"| adversarial
+    orchestrator -->|"Refactor Agent Docs"| agent_refactor
+    orchestrator -->|"Update Agent Docs"| agent_updater
+    orchestrator -->|"Clean Up Artifacts"| cleanup
+    orchestrator -->|"Code Hygiene Audit"| code_hygiene
+    orchestrator -->|"Repair Cohesion"| cohesion_repairer
+    orchestrator -->|"Conflict Audit"| conflict_auditor
+    orchestrator -->|"Resolve Conflicts"| conflict_resolution
+    orchestrator -->|"Convert / Transform Output"| format_converter
+    orchestrator -->|"Git Operations"| git_operations
+    orchestrator -->|"Navigate Project"| navigator
+    orchestrator -->|"Compile Final Output"| output_compiler
+    orchestrator -->|"Produce / Revise Deliverable"| primary_producer
+    orchestrator -->|"Audit Quality"| quality_auditor
+    orchestrator -->|"Manage References / Dependencies"| reference_manager
+    orchestrator -->|"Cross-Repository Liaison"| repo_liaison
+    orchestrator -->|"Security Review"| security
+    orchestrator -->|"Validate Technical Accuracy"| technical_validator
+    orchestrator -->|"Generate / Revise Diagram"| visual_designer
+    orchestrator -->|"Summarize Work Period"| work_summarizer
+    output_compiler -->|"Convert Missing Components"| format_converter
+    output_compiler -->|"Return to Orchestrator"| orchestrator
+    output_compiler -->|"Validate Technical Accuracy"| technical_validator
+    pr_manager -->|"Raw Git Operation"| git_operations
+    pr_manager -->|"Return to Orchestrator"| orchestrator
+    pr_manager -->|"Notify Recipients"| pr_notifier
+    pr_manager -->|"Security Review"| security
+    pr_notifier -->|"Return to PR Manager"| pr_manager
+    pr_notifier -->|"Security Review"| security
+    primary_producer -->|"Cohesion Audit"| cohesion_repairer
+    primary_producer -->|"Conflict Audit"| conflict_auditor
+    primary_producer -->|"Return to Orchestrator"| orchestrator
+    primary_producer -->|"Quality Audit"| quality_auditor
+    quality_auditor -->|"Route Cohesion Failures"| cohesion_repairer
+    quality_auditor -->|"Return to Orchestrator"| orchestrator
+    quality_auditor -->|"Route Corrections to Primary Producer"| primary_producer
+    reference_manager -->|"Run Conflict Audit"| conflict_auditor
+    reference_manager -->|"Return to Orchestrator"| orchestrator
+    repo_liaison -->|"Conflict Audit After Cross-Repo Change"| conflict_auditor
+    repo_liaison -->|"Return to Orchestrator"| orchestrator
+    repo_liaison -->|"Security Review for Cross-Repo Write"| security
+    research_analyst -->|"Adversarial Review"| adversarial
+    research_analyst -->|"Return to Orchestrator"| orchestrator
+    research_analyst -->|"Technical Validation"| technical_validator
+    retrieval_integrator -->|"Adversarial Review"| adversarial
+    retrieval_integrator -->|"Conflict Audit"| conflict_auditor
+    retrieval_integrator -->|"Return to Orchestrator"| orchestrator
+    retrieval_integrator -->|"Technical Validation"| technical_validator
+    security -->|"Return to Orchestrator"| orchestrator
+    technical_validator -->|"Log Conflict"| conflict_auditor
+    technical_validator -->|"Return to Orchestrator"| orchestrator
+    technical_validator -->|"Route Corrections to Primary Producer"| primary_producer
+    technical_validator -->|"Route Reference Issues"| reference_manager
+    tool_doc_researcher -->|"Update Brief and Generated Docs"| agent_updater
+    tool_doc_researcher -->|"Return to Orchestrator"| orchestrator
+    topic_scoping_expert -->|"Vet Brief Before Drafting"| adversarial
+    topic_scoping_expert -->|"Return to Orchestrator"| orchestrator
+    topic_scoping_expert -->|"Send to Primary Producer"| primary_producer
+    topic_scoping_expert -->|"Verify Citations"| reference_manager
+    work_summarizer -->|"Run Adversarial Audit"| adversarial
+    work_summarizer -->|"Run Conflict Audit"| conflict_auditor
+    work_summarizer -->|"Return to Orchestrator"| orchestrator
+    work_summarizer -->|"Verify Summary Accuracy"| technical_validator
 ```
 
 ```dot
@@ -240,6 +350,116 @@ digraph "ResearchTeam Agent Team" {
     "visual-designer" [label="Visual Designer", fillcolor="#e8ffe8"];
     "work-summarizer" [label="Work Summarizer", fillcolor="#e8ffe8"];
     "workstream-expert" [label="workstream-expert", fillcolor="#fff8e8"];
+    "adversarial" -> "conflict-auditor" [style=solid, label="Audit for Conflicts"];
+    "adversarial" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "agent-refactor" -> "conflict-auditor" [style=solid, label="Run Conflict Audit"];
+    "agent-refactor" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "agent-updater" -> "adversarial" [style=solid, label="Run Adversarial Review"];
+    "agent-updater" -> "agent-refactor" [style=solid, label="Refactor Agent Docs"];
+    "agent-updater" -> "conflict-auditor" [style=solid, label="Run Conflict Audit"];
+    "agent-updater" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "cleanup" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "code-hygiene" -> "agent-refactor" [style=solid, label="Agent Refactor (Structural Violations)"];
+    "code-hygiene" -> "cleanup" [style=solid, label="Cleanup Agent"];
+    "code-hygiene" -> "conflict-auditor" [style=solid, label="Log Conflict"];
+    "code-hygiene" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "code-hygiene" -> "security" [style=solid, label="Security Clearance (for Deletions)"];
+    "cohesion-repairer" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "cohesion-repairer" -> "quality-auditor" [style=solid, label="Quality Re-Check"];
+    "conclusion-expert" -> "adversarial" [style=solid, label="Vet Brief Before Drafting"];
+    "conclusion-expert" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "conclusion-expert" -> "primary-producer" [style=solid, label="Send to Primary Producer"];
+    "conclusion-expert" -> "reference-manager" [style=solid, label="Verify Citations"];
+    "conflict-auditor" -> "agent-updater" [style=solid, label="Update Agent Docs"];
+    "conflict-auditor" -> "conflict-resolution" [style=solid, label="Resolve Conflicts"];
+    "conflict-auditor" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "conflict-auditor" -> "technical-validator" [style=solid, label="Verify Source Drift"];
+    "conflict-resolution" -> "agent-updater" [style=solid, label="Update Agent Docs"];
+    "conflict-resolution" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "content-enricher" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "content-enricher" -> "technical-validator" [style=solid, label="Validate Enriched Content"];
+    "devops-bloat" -> "conflict-auditor" [style=solid, label="Conflict Audit"];
+    "devops-bloat" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "devops-bloat" -> "security" [style=solid, label="Security Review"];
+    "format-converter" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "format-converter" -> "output-compiler" [style=solid, label="Pass to Output Compiler"];
+    "format-converter" -> "quality-auditor" [style=solid, label="Quality Check After Conversion"];
+    "git-operations" -> "agent-updater" [style=solid, label="Update Agent Docs"];
+    "git-operations" -> "conflict-resolution" [style=solid, label="Conflict Resolution"];
+    "git-operations" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "git-operations" -> "security" [style=solid, label="Security Review"];
+    "literature-review-expert" -> "adversarial" [style=solid, label="Vet Brief Before Drafting"];
+    "literature-review-expert" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "literature-review-expert" -> "primary-producer" [style=solid, label="Send to Primary Producer"];
+    "literature-review-expert" -> "reference-manager" [style=solid, label="Verify Citations"];
+    "main-analysis-expert" -> "adversarial" [style=solid, label="Vet Brief Before Drafting"];
+    "main-analysis-expert" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "main-analysis-expert" -> "primary-producer" [style=solid, label="Send to Primary Producer"];
+    "main-analysis-expert" -> "reference-manager" [style=solid, label="Verify Citations"];
+    "navigator" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "orchestrator" -> "adversarial" [style=solid, label="Adversarial Review"];
+    "orchestrator" -> "agent-refactor" [style=solid, label="Refactor Agent Docs"];
+    "orchestrator" -> "agent-updater" [style=solid, label="Update Agent Docs"];
+    "orchestrator" -> "cleanup" [style=solid, label="Clean Up Artifacts"];
+    "orchestrator" -> "code-hygiene" [style=solid, label="Code Hygiene Audit"];
+    "orchestrator" -> "cohesion-repairer" [style=solid, label="Repair Cohesion"];
+    "orchestrator" -> "conflict-auditor" [style=solid, label="Conflict Audit"];
+    "orchestrator" -> "conflict-resolution" [style=solid, label="Resolve Conflicts"];
+    "orchestrator" -> "format-converter" [style=solid, label="Convert / Transform Output"];
+    "orchestrator" -> "git-operations" [style=solid, label="Git Operations"];
+    "orchestrator" -> "navigator" [style=solid, label="Navigate Project"];
+    "orchestrator" -> "output-compiler" [style=solid, label="Compile Final Output"];
+    "orchestrator" -> "primary-producer" [style=solid, label="Produce / Revise Deliverable"];
+    "orchestrator" -> "quality-auditor" [style=solid, label="Audit Quality"];
+    "orchestrator" -> "reference-manager" [style=solid, label="Manage References / Dependencies"];
+    "orchestrator" -> "repo-liaison" [style=solid, label="Cross-Repository Liaison"];
+    "orchestrator" -> "security" [style=solid, label="Security Review"];
+    "orchestrator" -> "technical-validator" [style=solid, label="Validate Technical Accuracy"];
+    "orchestrator" -> "visual-designer" [style=solid, label="Generate / Revise Diagram"];
+    "orchestrator" -> "work-summarizer" [style=solid, label="Summarize Work Period"];
+    "output-compiler" -> "format-converter" [style=solid, label="Convert Missing Components"];
+    "output-compiler" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "output-compiler" -> "technical-validator" [style=solid, label="Validate Technical Accuracy"];
+    "pr-manager" -> "git-operations" [style=solid, label="Raw Git Operation"];
+    "pr-manager" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "pr-manager" -> "pr-notifier" [style=solid, label="Notify Recipients"];
+    "pr-manager" -> "security" [style=solid, label="Security Review"];
+    "pr-notifier" -> "pr-manager" [style=solid, label="Return to PR Manager"];
+    "pr-notifier" -> "security" [style=solid, label="Security Review"];
+    "primary-producer" -> "cohesion-repairer" [style=solid, label="Cohesion Audit"];
+    "primary-producer" -> "conflict-auditor" [style=solid, label="Conflict Audit"];
+    "primary-producer" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "primary-producer" -> "quality-auditor" [style=solid, label="Quality Audit"];
+    "quality-auditor" -> "cohesion-repairer" [style=solid, label="Route Cohesion Failures"];
+    "quality-auditor" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "quality-auditor" -> "primary-producer" [style=solid, label="Route Corrections to Primary Producer"];
+    "reference-manager" -> "conflict-auditor" [style=solid, label="Run Conflict Audit"];
+    "reference-manager" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "repo-liaison" -> "conflict-auditor" [style=solid, label="Conflict Audit After Cross-Repo Change"];
+    "repo-liaison" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "repo-liaison" -> "security" [style=solid, label="Security Review for Cross-Repo Write"];
+    "research-analyst" -> "adversarial" [style=solid, label="Adversarial Review"];
+    "research-analyst" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "research-analyst" -> "technical-validator" [style=solid, label="Technical Validation"];
+    "retrieval-integrator" -> "adversarial" [style=solid, label="Adversarial Review"];
+    "retrieval-integrator" -> "conflict-auditor" [style=solid, label="Conflict Audit"];
+    "retrieval-integrator" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "retrieval-integrator" -> "technical-validator" [style=solid, label="Technical Validation"];
+    "security" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "technical-validator" -> "conflict-auditor" [style=solid, label="Log Conflict"];
+    "technical-validator" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "technical-validator" -> "primary-producer" [style=solid, label="Route Corrections to Primary Producer"];
+    "technical-validator" -> "reference-manager" [style=solid, label="Route Reference Issues"];
+    "tool-doc-researcher" -> "agent-updater" [style=solid, label="Update Brief and Generated Docs"];
+    "tool-doc-researcher" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "topic-scoping-expert" -> "adversarial" [style=solid, label="Vet Brief Before Drafting"];
+    "topic-scoping-expert" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "topic-scoping-expert" -> "primary-producer" [style=solid, label="Send to Primary Producer"];
+    "topic-scoping-expert" -> "reference-manager" [style=solid, label="Verify Citations"];
+    "work-summarizer" -> "adversarial" [style=solid, label="Run Adversarial Audit"];
+    "work-summarizer" -> "conflict-auditor" [style=solid, label="Run Conflict Audit"];
+    "work-summarizer" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
+    "work-summarizer" -> "technical-validator" [style=solid, label="Verify Summary Accuracy"];
 }
 ```
 
@@ -621,43 +841,845 @@ digraph "ResearchTeam Agent Team" {
       ]
     }
   },
-  "edges": [],
+  "edges": [
+    {
+      "source": "adversarial",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Audit for Conflicts"
+    },
+    {
+      "source": "adversarial",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "agent-refactor",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Run Conflict Audit"
+    },
+    {
+      "source": "agent-refactor",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "agent-updater",
+      "target": "adversarial",
+      "edge_type": "handoff",
+      "label": "Run Adversarial Review"
+    },
+    {
+      "source": "agent-updater",
+      "target": "agent-refactor",
+      "edge_type": "handoff",
+      "label": "Refactor Agent Docs"
+    },
+    {
+      "source": "agent-updater",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Run Conflict Audit"
+    },
+    {
+      "source": "agent-updater",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "cleanup",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "code-hygiene",
+      "target": "agent-refactor",
+      "edge_type": "handoff",
+      "label": "Agent Refactor (Structural Violations)"
+    },
+    {
+      "source": "code-hygiene",
+      "target": "cleanup",
+      "edge_type": "handoff",
+      "label": "Cleanup Agent"
+    },
+    {
+      "source": "code-hygiene",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Log Conflict"
+    },
+    {
+      "source": "code-hygiene",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "code-hygiene",
+      "target": "security",
+      "edge_type": "handoff",
+      "label": "Security Clearance (for Deletions)"
+    },
+    {
+      "source": "cohesion-repairer",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "cohesion-repairer",
+      "target": "quality-auditor",
+      "edge_type": "handoff",
+      "label": "Quality Re-Check"
+    },
+    {
+      "source": "conclusion-expert",
+      "target": "adversarial",
+      "edge_type": "handoff",
+      "label": "Vet Brief Before Drafting"
+    },
+    {
+      "source": "conclusion-expert",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "conclusion-expert",
+      "target": "primary-producer",
+      "edge_type": "handoff",
+      "label": "Send to Primary Producer"
+    },
+    {
+      "source": "conclusion-expert",
+      "target": "reference-manager",
+      "edge_type": "handoff",
+      "label": "Verify Citations"
+    },
+    {
+      "source": "conflict-auditor",
+      "target": "agent-updater",
+      "edge_type": "handoff",
+      "label": "Update Agent Docs"
+    },
+    {
+      "source": "conflict-auditor",
+      "target": "conflict-resolution",
+      "edge_type": "handoff",
+      "label": "Resolve Conflicts"
+    },
+    {
+      "source": "conflict-auditor",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "conflict-auditor",
+      "target": "technical-validator",
+      "edge_type": "handoff",
+      "label": "Verify Source Drift"
+    },
+    {
+      "source": "conflict-resolution",
+      "target": "agent-updater",
+      "edge_type": "handoff",
+      "label": "Update Agent Docs"
+    },
+    {
+      "source": "conflict-resolution",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "content-enricher",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "content-enricher",
+      "target": "technical-validator",
+      "edge_type": "handoff",
+      "label": "Validate Enriched Content"
+    },
+    {
+      "source": "devops-bloat",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Conflict Audit"
+    },
+    {
+      "source": "devops-bloat",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "devops-bloat",
+      "target": "security",
+      "edge_type": "handoff",
+      "label": "Security Review"
+    },
+    {
+      "source": "format-converter",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "format-converter",
+      "target": "output-compiler",
+      "edge_type": "handoff",
+      "label": "Pass to Output Compiler"
+    },
+    {
+      "source": "format-converter",
+      "target": "quality-auditor",
+      "edge_type": "handoff",
+      "label": "Quality Check After Conversion"
+    },
+    {
+      "source": "git-operations",
+      "target": "agent-updater",
+      "edge_type": "handoff",
+      "label": "Update Agent Docs"
+    },
+    {
+      "source": "git-operations",
+      "target": "conflict-resolution",
+      "edge_type": "handoff",
+      "label": "Conflict Resolution"
+    },
+    {
+      "source": "git-operations",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "git-operations",
+      "target": "security",
+      "edge_type": "handoff",
+      "label": "Security Review"
+    },
+    {
+      "source": "literature-review-expert",
+      "target": "adversarial",
+      "edge_type": "handoff",
+      "label": "Vet Brief Before Drafting"
+    },
+    {
+      "source": "literature-review-expert",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "literature-review-expert",
+      "target": "primary-producer",
+      "edge_type": "handoff",
+      "label": "Send to Primary Producer"
+    },
+    {
+      "source": "literature-review-expert",
+      "target": "reference-manager",
+      "edge_type": "handoff",
+      "label": "Verify Citations"
+    },
+    {
+      "source": "main-analysis-expert",
+      "target": "adversarial",
+      "edge_type": "handoff",
+      "label": "Vet Brief Before Drafting"
+    },
+    {
+      "source": "main-analysis-expert",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "main-analysis-expert",
+      "target": "primary-producer",
+      "edge_type": "handoff",
+      "label": "Send to Primary Producer"
+    },
+    {
+      "source": "main-analysis-expert",
+      "target": "reference-manager",
+      "edge_type": "handoff",
+      "label": "Verify Citations"
+    },
+    {
+      "source": "navigator",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "orchestrator",
+      "target": "adversarial",
+      "edge_type": "handoff",
+      "label": "Adversarial Review"
+    },
+    {
+      "source": "orchestrator",
+      "target": "agent-refactor",
+      "edge_type": "handoff",
+      "label": "Refactor Agent Docs"
+    },
+    {
+      "source": "orchestrator",
+      "target": "agent-updater",
+      "edge_type": "handoff",
+      "label": "Update Agent Docs"
+    },
+    {
+      "source": "orchestrator",
+      "target": "cleanup",
+      "edge_type": "handoff",
+      "label": "Clean Up Artifacts"
+    },
+    {
+      "source": "orchestrator",
+      "target": "code-hygiene",
+      "edge_type": "handoff",
+      "label": "Code Hygiene Audit"
+    },
+    {
+      "source": "orchestrator",
+      "target": "cohesion-repairer",
+      "edge_type": "handoff",
+      "label": "Repair Cohesion"
+    },
+    {
+      "source": "orchestrator",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Conflict Audit"
+    },
+    {
+      "source": "orchestrator",
+      "target": "conflict-resolution",
+      "edge_type": "handoff",
+      "label": "Resolve Conflicts"
+    },
+    {
+      "source": "orchestrator",
+      "target": "format-converter",
+      "edge_type": "handoff",
+      "label": "Convert / Transform Output"
+    },
+    {
+      "source": "orchestrator",
+      "target": "git-operations",
+      "edge_type": "handoff",
+      "label": "Git Operations"
+    },
+    {
+      "source": "orchestrator",
+      "target": "navigator",
+      "edge_type": "handoff",
+      "label": "Navigate Project"
+    },
+    {
+      "source": "orchestrator",
+      "target": "output-compiler",
+      "edge_type": "handoff",
+      "label": "Compile Final Output"
+    },
+    {
+      "source": "orchestrator",
+      "target": "primary-producer",
+      "edge_type": "handoff",
+      "label": "Produce / Revise Deliverable"
+    },
+    {
+      "source": "orchestrator",
+      "target": "quality-auditor",
+      "edge_type": "handoff",
+      "label": "Audit Quality"
+    },
+    {
+      "source": "orchestrator",
+      "target": "reference-manager",
+      "edge_type": "handoff",
+      "label": "Manage References / Dependencies"
+    },
+    {
+      "source": "orchestrator",
+      "target": "repo-liaison",
+      "edge_type": "handoff",
+      "label": "Cross-Repository Liaison"
+    },
+    {
+      "source": "orchestrator",
+      "target": "security",
+      "edge_type": "handoff",
+      "label": "Security Review"
+    },
+    {
+      "source": "orchestrator",
+      "target": "technical-validator",
+      "edge_type": "handoff",
+      "label": "Validate Technical Accuracy"
+    },
+    {
+      "source": "orchestrator",
+      "target": "visual-designer",
+      "edge_type": "handoff",
+      "label": "Generate / Revise Diagram"
+    },
+    {
+      "source": "orchestrator",
+      "target": "work-summarizer",
+      "edge_type": "handoff",
+      "label": "Summarize Work Period"
+    },
+    {
+      "source": "output-compiler",
+      "target": "format-converter",
+      "edge_type": "handoff",
+      "label": "Convert Missing Components"
+    },
+    {
+      "source": "output-compiler",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "output-compiler",
+      "target": "technical-validator",
+      "edge_type": "handoff",
+      "label": "Validate Technical Accuracy"
+    },
+    {
+      "source": "pr-manager",
+      "target": "git-operations",
+      "edge_type": "handoff",
+      "label": "Raw Git Operation"
+    },
+    {
+      "source": "pr-manager",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "pr-manager",
+      "target": "pr-notifier",
+      "edge_type": "handoff",
+      "label": "Notify Recipients"
+    },
+    {
+      "source": "pr-manager",
+      "target": "security",
+      "edge_type": "handoff",
+      "label": "Security Review"
+    },
+    {
+      "source": "pr-notifier",
+      "target": "pr-manager",
+      "edge_type": "handoff",
+      "label": "Return to PR Manager"
+    },
+    {
+      "source": "pr-notifier",
+      "target": "security",
+      "edge_type": "handoff",
+      "label": "Security Review"
+    },
+    {
+      "source": "primary-producer",
+      "target": "cohesion-repairer",
+      "edge_type": "handoff",
+      "label": "Cohesion Audit"
+    },
+    {
+      "source": "primary-producer",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Conflict Audit"
+    },
+    {
+      "source": "primary-producer",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "primary-producer",
+      "target": "quality-auditor",
+      "edge_type": "handoff",
+      "label": "Quality Audit"
+    },
+    {
+      "source": "quality-auditor",
+      "target": "cohesion-repairer",
+      "edge_type": "handoff",
+      "label": "Route Cohesion Failures"
+    },
+    {
+      "source": "quality-auditor",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "quality-auditor",
+      "target": "primary-producer",
+      "edge_type": "handoff",
+      "label": "Route Corrections to Primary Producer"
+    },
+    {
+      "source": "reference-manager",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Run Conflict Audit"
+    },
+    {
+      "source": "reference-manager",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "repo-liaison",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Conflict Audit After Cross-Repo Change"
+    },
+    {
+      "source": "repo-liaison",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "repo-liaison",
+      "target": "security",
+      "edge_type": "handoff",
+      "label": "Security Review for Cross-Repo Write"
+    },
+    {
+      "source": "research-analyst",
+      "target": "adversarial",
+      "edge_type": "handoff",
+      "label": "Adversarial Review"
+    },
+    {
+      "source": "research-analyst",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "research-analyst",
+      "target": "technical-validator",
+      "edge_type": "handoff",
+      "label": "Technical Validation"
+    },
+    {
+      "source": "retrieval-integrator",
+      "target": "adversarial",
+      "edge_type": "handoff",
+      "label": "Adversarial Review"
+    },
+    {
+      "source": "retrieval-integrator",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Conflict Audit"
+    },
+    {
+      "source": "retrieval-integrator",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "retrieval-integrator",
+      "target": "technical-validator",
+      "edge_type": "handoff",
+      "label": "Technical Validation"
+    },
+    {
+      "source": "security",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "technical-validator",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Log Conflict"
+    },
+    {
+      "source": "technical-validator",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "technical-validator",
+      "target": "primary-producer",
+      "edge_type": "handoff",
+      "label": "Route Corrections to Primary Producer"
+    },
+    {
+      "source": "technical-validator",
+      "target": "reference-manager",
+      "edge_type": "handoff",
+      "label": "Route Reference Issues"
+    },
+    {
+      "source": "tool-doc-researcher",
+      "target": "agent-updater",
+      "edge_type": "handoff",
+      "label": "Update Brief and Generated Docs"
+    },
+    {
+      "source": "tool-doc-researcher",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "topic-scoping-expert",
+      "target": "adversarial",
+      "edge_type": "handoff",
+      "label": "Vet Brief Before Drafting"
+    },
+    {
+      "source": "topic-scoping-expert",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "topic-scoping-expert",
+      "target": "primary-producer",
+      "edge_type": "handoff",
+      "label": "Send to Primary Producer"
+    },
+    {
+      "source": "topic-scoping-expert",
+      "target": "reference-manager",
+      "edge_type": "handoff",
+      "label": "Verify Citations"
+    },
+    {
+      "source": "work-summarizer",
+      "target": "adversarial",
+      "edge_type": "handoff",
+      "label": "Run Adversarial Audit"
+    },
+    {
+      "source": "work-summarizer",
+      "target": "conflict-auditor",
+      "edge_type": "handoff",
+      "label": "Run Conflict Audit"
+    },
+    {
+      "source": "work-summarizer",
+      "target": "orchestrator",
+      "edge_type": "handoff",
+      "label": "Return to Orchestrator"
+    },
+    {
+      "source": "work-summarizer",
+      "target": "technical-validator",
+      "edge_type": "handoff",
+      "label": "Verify Summary Accuracy"
+    }
+  ],
   "adjacency": {
-    "adversarial": [],
-    "agent-refactor": [],
-    "agent-updater": [],
-    "cleanup": [],
-    "code-hygiene": [],
-    "cohesion-repairer": [],
-    "conclusion-expert": [],
-    "conflict-auditor": [],
-    "conflict-resolution": [],
-    "content-enricher": [],
-    "devops-bloat": [],
-    "format-converter": [],
-    "git-operations": [],
+    "adversarial": [
+      "conflict-auditor",
+      "orchestrator"
+    ],
+    "agent-refactor": [
+      "conflict-auditor",
+      "orchestrator"
+    ],
+    "agent-updater": [
+      "adversarial",
+      "agent-refactor",
+      "conflict-auditor",
+      "orchestrator"
+    ],
+    "cleanup": [
+      "orchestrator"
+    ],
+    "code-hygiene": [
+      "agent-refactor",
+      "cleanup",
+      "conflict-auditor",
+      "orchestrator",
+      "security"
+    ],
+    "cohesion-repairer": [
+      "orchestrator",
+      "quality-auditor"
+    ],
+    "conclusion-expert": [
+      "adversarial",
+      "orchestrator",
+      "primary-producer",
+      "reference-manager"
+    ],
+    "conflict-auditor": [
+      "agent-updater",
+      "conflict-resolution",
+      "orchestrator",
+      "technical-validator"
+    ],
+    "conflict-resolution": [
+      "agent-updater",
+      "orchestrator"
+    ],
+    "content-enricher": [
+      "orchestrator",
+      "technical-validator"
+    ],
+    "devops-bloat": [
+      "conflict-auditor",
+      "orchestrator",
+      "security"
+    ],
+    "format-converter": [
+      "orchestrator",
+      "output-compiler",
+      "quality-auditor"
+    ],
+    "git-operations": [
+      "agent-updater",
+      "conflict-resolution",
+      "orchestrator",
+      "security"
+    ],
     "interpretation-advisor": [],
-    "literature-review-expert": [],
-    "main-analysis-expert": [],
-    "navigator": [],
-    "orchestrator": [],
-    "output-compiler": [],
-    "pr-manager": [],
-    "pr-notifier": [],
-    "primary-producer": [],
-    "quality-auditor": [],
-    "reference-manager": [],
-    "repo-liaison": [],
-    "research-analyst": [],
-    "retrieval-integrator": [],
-    "security": [],
+    "literature-review-expert": [
+      "adversarial",
+      "orchestrator",
+      "primary-producer",
+      "reference-manager"
+    ],
+    "main-analysis-expert": [
+      "adversarial",
+      "orchestrator",
+      "primary-producer",
+      "reference-manager"
+    ],
+    "navigator": [
+      "orchestrator"
+    ],
+    "orchestrator": [
+      "adversarial",
+      "agent-refactor",
+      "agent-updater",
+      "cleanup",
+      "code-hygiene",
+      "cohesion-repairer",
+      "conflict-auditor",
+      "conflict-resolution",
+      "format-converter",
+      "git-operations",
+      "navigator",
+      "output-compiler",
+      "primary-producer",
+      "quality-auditor",
+      "reference-manager",
+      "repo-liaison",
+      "security",
+      "technical-validator",
+      "visual-designer",
+      "work-summarizer"
+    ],
+    "output-compiler": [
+      "format-converter",
+      "orchestrator",
+      "technical-validator"
+    ],
+    "pr-manager": [
+      "git-operations",
+      "orchestrator",
+      "pr-notifier",
+      "security"
+    ],
+    "pr-notifier": [
+      "pr-manager",
+      "security"
+    ],
+    "primary-producer": [
+      "cohesion-repairer",
+      "conflict-auditor",
+      "orchestrator",
+      "quality-auditor"
+    ],
+    "quality-auditor": [
+      "cohesion-repairer",
+      "orchestrator",
+      "primary-producer"
+    ],
+    "reference-manager": [
+      "conflict-auditor",
+      "orchestrator"
+    ],
+    "repo-liaison": [
+      "conflict-auditor",
+      "orchestrator",
+      "security"
+    ],
+    "research-analyst": [
+      "adversarial",
+      "orchestrator",
+      "technical-validator"
+    ],
+    "retrieval-integrator": [
+      "adversarial",
+      "conflict-auditor",
+      "orchestrator",
+      "technical-validator"
+    ],
+    "security": [
+      "orchestrator"
+    ],
     "team-builder": [],
-    "technical-validator": [],
-    "tool-doc-researcher": [],
+    "technical-validator": [
+      "conflict-auditor",
+      "orchestrator",
+      "primary-producer",
+      "reference-manager"
+    ],
+    "tool-doc-researcher": [
+      "agent-updater",
+      "orchestrator"
+    ],
     "tool-pandoc": [],
-    "topic-scoping-expert": [],
+    "topic-scoping-expert": [
+      "adversarial",
+      "orchestrator",
+      "primary-producer",
+      "reference-manager"
+    ],
     "visual-designer": [],
-    "work-summarizer": [],
+    "work-summarizer": [
+      "adversarial",
+      "conflict-auditor",
+      "orchestrator",
+      "technical-validator"
+    ],
     "workstream-expert": []
   }
 }
