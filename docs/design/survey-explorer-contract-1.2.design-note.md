@@ -99,6 +99,9 @@ Recommendation: **A**. It reads the survey output unchanged, so no survey versio
 
 ### C6. Passage browser and codebook display (accepted 2026-12-11)
 
+The operator's ruling of 2026-12-11 was "Accept both, in S4", that is, with contract 1.2. Option B below departs
+from that ruling on timing only (the work stays accepted) and needs a new ruling to take effect.
+
 Data needed. Browser: the passage list plus passage attributes (gap 1 of #243), which the passage list does not
 carry. Codebook: outcome ids, levels with labels and order, NA and missing codes, rollup rule; today these live in
 `study.json` and have no explorer field.

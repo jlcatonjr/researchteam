@@ -38,6 +38,10 @@ CONDITIONAL PASS `render-local:w50-agentteams-1.4.5`. Command: `researchteam upd
 
 ## Approach
 
+*Superseded in part by the third progress entry (2026-12-11): upstream's fixed hub will drop the protections
+too, so "project from the hub" alone no longer meets the acceptance below; the fix waits for upstream's answer
+to the decoupling request (R21).*
+
 1. Read the update command's hub handling and the hub's own projection command. State which of the two is
    meant to be the generator for each surface after PR #303.
 2. Classify each of the 81 changed files: wanted (for example the Codex write-policy sections), regression
@@ -55,7 +59,8 @@ CONDITIONAL PASS `render-local:w50-agentteams-1.4.5`. Command: `researchteam upd
 - A render of `main` with the locked toolchain changes nothing outside the volatile generated files, and
   removes no protection or tool limit.
 - A test fails if an update would drop a hub protection or a tool limit.
-- The autosync pull request of 2026-12-14, if any, is checked against the stop conditions.
+- The autosync pull request of 2026-12-14, if any, is checked against the stop conditions. (R21: it stays
+  unmerged until upstream decouples.)
 
 ## Progress, 2026-12-11: the cause (step P10.1, read-only)
 

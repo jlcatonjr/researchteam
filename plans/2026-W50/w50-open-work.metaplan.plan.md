@@ -1,7 +1,7 @@
 # Metaplan: all open and planned work, 2026-W50
 
-**Date:** 2026-12-11. **Status:** revised after two audits; in execution since 2026-12-11 (see the last two sections for rulings and progress). Nothing in it has
-started.
+**Date:** 2026-12-11. **Status:** revised after two audits; in execution since 2026-12-11 (see the last two sections for rulings and progress). Steps done and
+open are counted in the mechanical-check line.
 
 **Basis.** `origin/main` at `a55767b` (researchteam `v1.4.2`, agentteams pin `v1.4.5`). Read on 2026-12-11:
 the working tree, every steps file under `plans/`, `references/plans/` and `tmp/by-week/`, the open pull
@@ -133,6 +133,7 @@ flowchart TD
 | R18 | A roster fix that adds or removes agents | P6.3 | P6 | only if the check finds one is needed |
 | R19 | W3 to W7 for the integration branch | P7.1 | P7 | as the 1.3.3 plan recommends |
 | R20 (ruled) | How to resolve the update command against the canonical hub | P10.3 | P10, P1, P3 | from the finding |
+| R21 (ruled) | The hub's write protections on Claude and goose, after agentteams said the native reading is intended | P10.3 follow-up | P10, P1, P3 | keep them; ask upstream to decouple |
 
 Each question is asked once, at the step where its evidence exists.
 
@@ -243,7 +244,7 @@ has 24 columns since v1.4.1) and a scope table for the operator.
 **Mechanical check after round 2:** see the last line of this section, written by the check itself.
 
 
-Mechanical check, end of 2026-12-11 (rerun in the evening): 136 steps in 11 steps files (1 blocked, 29 done, 106 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
+Mechanical check, end of 2026-12-11 (rerun in the evening): 136 steps in 11 steps files (2 blocked, 29 done, 105 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
 
 ## Rulings and progress, 2026-12-11, later in the day
 

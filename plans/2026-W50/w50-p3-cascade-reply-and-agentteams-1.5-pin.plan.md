@@ -112,7 +112,8 @@ This section and the steps CSV govern over everything above.
   and 2 done; part 3 by each repository's own session or infrastructureManagement, from a researchteam release;
   advice to wait until the update command reads the hub (plan P10).
 - **Departures from the steps:** P3.1 (which settings come from the scaffold) was not run, and the reply
-  promises a checklist with the release that carries the fix, so P3.1 is still owed for that checklist. The
+  promises a checklist with the release that carries the fix, so P3.1 is still owed for that checklist. (Superseded: done later the same day, see the
+  second entry.) The
   operator ruled on options and a summary, not on the reply's text. No reply file or pull request was made.
 - The pin steps (P3.5 on) are unchanged: they wait for R4 and for plan P10.
 
