@@ -5,6 +5,22 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### added (survey contract version 2: draft text, no tools yet)
+
+- **`docs/survey-toolkit.md` section 13** drafts survey contract version 2 from the operator rulings of
+  2026-12-11, as deltas against version 1's numbered sections. Sections 1 to 12 are unchanged and still govern
+  version 1 studies; pointer lines were added to the header, 4.5 and open points 3 and 5.
+  - A passage-registry output (`researchteam.passage-registry` 1.0, JSONL) written by `survey-frame`; a shared
+    adjudications file, guarded; a declared engine pin (`engine_pin`) that S6 must cover, closing open point 5 for a version 2 study.
+  - States that `survey-frame` refuses a study that declares post-steps and writes no frame; running them stays
+    deferred. An author study's frame and explorer 1.2/1.3 are out of scope.
+  - Ruled by the operator on 2026-12-11: the version marker and how a study moves, the engine-pin field and
+    its checks, and the registry's unit, version placement and field list. Also ruled that day: the one-pass
+    check of a shared adjudications file and the registry's schema id and version, flag name, writing rule and
+    rule ids. One point is still marked PROPOSED: whether the attribution file's `basis` and `note` columns
+    enter the registry, held until the consuming team answers. No
+    tool, schema or test implements version 2 yet.
+
 ### added (survey toolkit step E: the explorer projection)
 
 - **`scripts/survey/survey_explorer.py`** (bridge `survey-explorer <project> <final file> --rollup <rollup file> --out
