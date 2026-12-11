@@ -99,6 +99,14 @@ Commands:
                 refuses in an author study, and unless the frame-change log ends with this frame's entry:
                 without the change arguments it prints the entry needed; with them it appends the entry in
                 the same write, and replaces its own earlier frame and lists at the same paths.
+  briefing-ingest <store> <briefing.json> [--as-of DATE]
+                Add one topic's briefing (dated external claims) to a gitignored briefing library;
+                replaces that topic's earlier records and prunes expired ones. Refuses a tracked store.
+  briefing-check <store> [--as-of DATE]
+                Integrity gate for a briefing library: TRACKED/SCHEMA/STALE/CEILING are DEFECTs (exit 1);
+                EXPIRED is advisory. See docs/literature-library-protocol.md (Briefing records).
+  briefing-query <store> "<terms>" [-k N] [--as-of DATE]
+                Lexical candidates among unexpired briefing claims (NAVIGATION only, NOT evidence).
   code-query "<terms>" [--code-kind local|api|doc|all] [--code-query-k N]
                 Retrieval surface #2 (agentteams code & API index) — ranked candidates for
                 "where is this function / which API does this script call". NAVIGATION ONLY, not
@@ -228,6 +236,15 @@ command_library_build() {
     python3 scripts/build_literature_library.py "$@"
   else
     echo "Literature-library builder not found at scripts/build_literature_library.py" >&2
+    exit 1
+  fi
+}
+
+command_briefing() {
+  if [[ -f "scripts/briefing_library.py" ]]; then
+    python3 scripts/briefing_library.py "$@"
+  else
+    echo "Briefing library not found at scripts/briefing_library.py" >&2
     exit 1
   fi
 }
@@ -403,6 +420,18 @@ case "$cmd" in
   survey-frame)
     shift
     command_survey survey_frame.py "$@"
+    ;;
+  briefing-ingest)
+    shift
+    command_briefing ingest "$@"
+    ;;
+  briefing-check)
+    shift
+    command_briefing check "$@"
+    ;;
+  briefing-query)
+    shift
+    command_briefing query "$@"
     ;;
   code-query)
     shift

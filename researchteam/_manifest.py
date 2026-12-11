@@ -116,6 +116,7 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/survey/survey_frame.py",
     # Step F: sign-off verification (6.2), reaching agentteams only as a child process.
     "scripts/survey/survey_verify.py",
+    "scripts/briefing_library.py",                 # short-lived briefing records (masterTeacher nx1f N22.5)
     # OrthodoxLLM Item 1: formerly seeded at init only; now synced.
     ".github/agents/interpretation-advisor.agent.md",       # above-notes (see MERGE_STRATEGIES)
     ".github/agents/references/methodology/_TEMPLATE.methodology.guide.md",
