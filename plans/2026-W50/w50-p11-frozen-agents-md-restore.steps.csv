@@ -1,0 +1,7 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+P11.1,primary-producer,Test that reproduces the loss: kill the update between freeze and restore,researchteam CLI source; w50-p9-ledger-verification.md section 2,failing test,pending,test only,
+P11.2,orchestrator,Design note with the two options (sidecar file; render into a copy) and the operator's ruling,P11.1,ruling,pending,PS-3 picker,P11.1
+P11.3,primary-producer,Build as ruled with tests for a normal run; a killed run then a new run; a killed run then a hand edit,P11.2,fix branch,pending,,P11.2
+P11.4,security,Review the restore path (it overwrites a file),P11.3,verdict,pending,C-5 class to check,P11.3
+P11.5,code-hygiene,Audit the change,P11.3,audit,pending,,P11.3
+P11.6,orchestrator,Pull request; conflict audit; head-branch check; operator's live answer naming the pull request and head; @git-operations merges; verify main,P11.4;P11.5,merged fix,pending,PS-2,P11.4;P11.5
