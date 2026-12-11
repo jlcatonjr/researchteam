@@ -14,6 +14,9 @@
 
 ## Approach
 
+*Superseded by "Outcome" at the end: the path named under Risks was taken (a new branch from `main`, PR #311),
+and the head branch deleted at the merge was `feat/briefing-records-on-main`, not `feat/briefing-records`.*
+
 1. In the branch's existing worktree, merge `main` into the branch (no rebase: the branch is public and PS-2
    forbids history rewrites). Resolve conflicts in the four shared files by keeping `main`'s structure and
    re-adding the briefing entries.
@@ -56,7 +59,8 @@ branch) was not taken: the branch was about 660 commits behind, so the feature w
 from `main` and reviewed there as PR #311. The script and tests were byte-identical to #135's head `78c8fd1`
 before the review fixes. `@security` asked for three changes (a stored record's key and topic are validated; a
 malformed key is printed escaped; the protocol says a briefing record is never a citation) and passed the
-result, managed-file entry included. `@code-hygiene` and the conflict audit corrected the docs and two unguarded
+result, managed-file entry included (on `bb0a61d`; the four documentation files changed after that were not
+re-reviewed). `@code-hygiene` and the conflict audit corrected the docs and two unguarded
 parses. PR #311 merged as `7863736` on the operator's answer naming it and `63f5a65`; #135 is closed with a
 pointer; its branch and worktree are kept.
 

@@ -3,7 +3,7 @@
 **Date:** 2026-12-11  
 **Week:** 2026-W50  
 **Trigger:** Cross-repo handoff `2026-W50-survey-pipeline-to-researchteam` (`20261211T140145Z-7f6b1fc4`) from `orthodoxllm`  
-**Status:** Planned
+**Status:** in execution; rulings and progress are in the dated sections at the end, and the latest governs.
 
 ## Design
 
@@ -171,7 +171,8 @@ This section and the steps CSV govern over everything above.
   locked commit and not run: the column is the last optional signed axis, added as `expires_at=<value>` only
   when non-empty, so an empty cell on a legacy row is supported by design. Not checked: whether step F treats
   an expired sign-off row as not clearing a gate. That check belongs to S2.
-- **S4b is smaller now:** it still holds the contract 1.2 design choices, S1a, S6a and S7a.
+- **S4b is smaller now:** it still holds the contract 1.2 design choices, S1a, S6a and S7a. (Superseded: all ruled;
+  fourth and fifth entries.)
 
 ## Steps added 2026-12-11: the three accepted commands (S10a to S10m)
 
@@ -218,7 +219,7 @@ points 2 and 5 together, "its own pull request each"), this entry governs.
   the operator:** keep refusing; ask the requester what it needs; if the need is real, take a verify-only mode
   (the study runs its steps, the tool checks that only columns were added and records the hash) to version 2.
   The question went to the requester with the S1a and S7a rulings (`20261211T191842Z-b4c2ed52`). S6a is asked
-  again when it answers.
+  again when it answers. (Superseded: ruled, fifth entry.)
 
 ## Progress, 2026-12-11, fifth entry: step D part 2 ruled; the requester's append test
 
