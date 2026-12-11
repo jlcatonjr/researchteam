@@ -72,8 +72,10 @@ and `Example (2001)` at the start of a line), every author named in such a group
 letters (`Künsch`, `Ørsted`), reference-list entries with or without a bullet or number, and Pandoc keys
 (`[@key]`, `[see @key, p. 3]`, `@key`), which mark the entry with exactly that key as cited. The results do not
 depend on the locale. Only the project's top-level deliverables are read; set
-`CITATION_INTEGRITY_SUBDIR_CITES=1` to let `.md` files in its subdirectories (not `references/`) also count as
-citing an entry for `[PE]`. These wider matchers never feed a `DEFECT`: `[NOBIB]` and `[REFURL]` keep their own
+`CITATION_INTEGRITY_SUBDIR_CITES=1` to let `.md` files in its subdirectories also count as citing an entry for
+`[PE]`. That reading skips the project's `references/` and every directory the project search skips
+(`.agentteams-backups`, `.git`, `plans`, `JSModules`, `cssfiles`, `node_modules`), so a backup copy cannot mark an
+entry cited. These wider matchers never feed a `DEFECT`: `[NOBIB]` and `[REFURL]` keep their own
 matching, so a change in what counts as cited cannot change what blocks.
 
 The detector is a **stateless stdout scanner**: it does not write `conflict-log.csv`. Its code tags

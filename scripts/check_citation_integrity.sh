@@ -270,13 +270,15 @@ adv_bib_index() { LC_ALL=C bib_index "$1"; }
 
 # Split one matched citation group into "surname<TAB>year" lines, one per author:
 # "Example, Sample and Other 2005" / "Example et al. 2005" / "Ölund & Bé 1999".
+# Tokens shorter than 2 bytes are dropped: "(Example, J. 2005)" would otherwise yield "j", and
+# the matchers compare by substring, so "j" would mark every 2005 key containing a j as cited.
 adv_split_names() {
   LC_ALL=C awk '{
     y = ""; if (match($0, /[12][0-9][0-9][0-9][a-z]?[)]?$/)) { y = substr($0, RSTART, 4); $0 = substr($0, 1, RSTART-1) }
     if (y == "") next
     gsub(/ et al\.?/, " "); gsub(/ and /, ","); gsub(/ & /, ","); gsub(/[(.]/, "")
     n = split($0, a, ",")
-    for (i = 1; i <= n; i++) { s = a[i]; gsub(/^[ ]+|[ ]+$/, "", s); s = tolower(s); if (s != "") printf "%s\t%s\n", s, y }
+    for (i = 1; i <= n; i++) { s = a[i]; gsub(/^[ ]+|[ ]+$/, "", s); s = tolower(s); if (length(s) >= 2) printf "%s\t%s\n", s, y }
   }'
 }
 
@@ -310,9 +312,15 @@ cited_keys() {
 }
 
 # Opt-in (cause 4 of issue #236): CITATION_INTEGRITY_SUBDIR_CITES=1 also reads .md files in the
-# project's subdirectories (not references/), for the "is it cited" test of [PE] only.
+# project's subdirectories, for the "is it cited" test of [PE] only. It skips references/ and the
+# directories discover_projects prunes, so a backup copy cannot mark an entry cited.
+# find runs from inside the project so no pattern is built from its path (BSD find, bash 3.2).
 subdir_markdown() {
-  find "$1" -mindepth 2 -type f -name '*.md' 2>/dev/null | grep -v "^$1/references/" | sort
+  local f
+  ( cd "$1" 2>/dev/null && find . \( -path './references' -o -name '.agentteams-backups' \
+      -o -name '.git' -o -name 'plans' -o -name 'JSModules' -o -name 'cssfiles' -o -name 'node_modules' \) \
+      -prune -o -type f -path './*/*' -name '*.md' -print 2>/dev/null ) | LC_ALL=C sort \
+    | while IFS= read -r f; do printf '%s/%s\n' "$1" "${f#./}"; done
 }
 
 # Split a deliverable into BODY (pre-references) and REFS. Truncates both first so nothing

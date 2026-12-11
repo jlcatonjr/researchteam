@@ -17,12 +17,16 @@ SCRIPT = ROOT / "scripts" / "check_citation_integrity.sh"
 FIXTURE = ROOT / "tests" / "fixtures" / "citation_advisories"
 
 
-def _utf8_locale() -> str:
-    out = subprocess.run(["locale", "-a"], capture_output=True, text=True).stdout.split()
+def _utf8_locale():
+    """A UTF-8 locale parameter, skipped with a reason when the host has none; C always runs."""
+    try:
+        out = subprocess.run(["locale", "-a"], capture_output=True, text=True).stdout.split()
+    except OSError:
+        return pytest.param("UTF-8", marks=pytest.mark.skip(reason="no `locale` command to list a UTF-8 locale"))
     for name in ("C.UTF-8", "C.utf8", "en_US.UTF-8", "en_US.utf8"):
         if name in out:
             return name
-    return "en_US.UTF-8"  # macOS lists it; elsewhere the run still proves the C locale
+    return pytest.param("UTF-8", marks=pytest.mark.skip(reason="no UTF-8 locale installed (locale -a)"))
 
 
 LOCALES = ["C", _utf8_locale()]
@@ -102,6 +106,30 @@ def test_a_wider_match_never_marks_a_different_entry_cited(tmp_path, locale):
     # Same surname, other year; a key that is only a prefix; an e-mail address.
     body = "A claim (Forgotten et al. 2000). See [@forgotten19]. Write to forgotten1999.x@example.org.\n"
     r = run(project(tmp_path, "Example, Alpha", body + "Also (Example 2001).\n"), locale)
+    assert "forgotten1999" in pe_line(r.stdout), r.stdout
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_an_initial_does_not_mark_other_entries_cited(tmp_path, locale):
+    root = project(tmp_path, "Example, Alpha", "A claim (Example, J. 2005). Also (Example 2001).\n")
+    bib = root / "Projects" / "Case" / "references" / "bibliography.bib"
+    bib.write_text(bib.read_text(encoding="utf-8") + entry("jumble2005", "Jumble, Rho", 2005), encoding="utf-8")
+    line = pe_line(run(root, locale).stdout)
+    assert "2 bibliography entries" in line and "jumble2005" in line, line
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_a_citing_file_under_a_pruned_directory_does_not_count(tmp_path, locale):
+    root = project(tmp_path, "Deeper, Theta", "A claim (Somebody 1990).\n",
+                   {".agentteams-backups/old/01-article.md": "A claim (Deeper 2001).\n",
+                    "plans/p.md": "See [@target2001].\n", "node_modules/x/readme.md": "(Deeper 2001)\n"})
+    line = pe_line(run(root, locale, CITATION_INTEGRITY_SUBDIR_CITES="1").stdout)
+    assert "2 bibliography entries" in line and "target2001" in line, line
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_a_bare_handle_marks_only_the_entry_with_exactly_that_key(tmp_path, locale):
+    r = run(project(tmp_path, "Example, Alpha", "Ask @forgotten about it. Also (Example 2001).\n"), locale)
     assert "forgotten1999" in pe_line(r.stdout), r.stdout
 
 
