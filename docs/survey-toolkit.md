@@ -1008,21 +1008,26 @@ implements them for explorer contract 1.1. They add to this section and change n
    established.
 3. **Periods are matched by label and years.** A survey period maps to the established explorer period with
    the same label, whose years must equal the survey's cuts (4.8). A person no year places goes to the
-   explorer's single unestablished period. No match, different years, or no single unestablished period is
-   refused (`explorer-period`, `explorer-period-years`, `explorer-period-unplaced`). A person's period is worked
+   explorer's single unestablished period. No match or more than one match, different years, or, when some
+   person is unplaced, no single unestablished period, is refused (`explorer-period`, `explorer-period-years`,
+   `explorer-period-unplaced`). A person's period is worked
    out by the frame's rule (4.7).
 4. **A merged id's evidence is its person's.** Evidence for an id that the overrides merge is written under
    the person it was merged into, as the rollup and the frame already count it.
 5. **`mixed` is established.** A rolled-up `mixed` value is written with `established` true, and its
-   `evidence_ids` are the evidence of every final row that holds a level code. For any other value the ids
-   are those of the final rows whose code is that value. `<outcome>__types` has no explorer 1.1 column and is
+   `evidence_ids` are the evidence of that person's final rows for the outcome, on counted passages, that
+   hold a level code (NA codes and the missing value left out). For any other established value the ids are
+   those of the same rows whose code is that value; the missing value has none. `<outcome>__types` has no explorer 1.1 column and is
    not carried.
 6. **The records list gate S5**, the gate of the final codes and the rollup. As for the rollup, the gate's
    state is recorded and not enforced.
 
-The projection refuses, and writes nothing, for a study that declares `unit.rollup_by` (explorer 1.1 allows
+Among its other refusals (the command's own description lists them all), the projection refuses, and writes
+nothing, for a study that declares `unit.rollup_by` (explorer 1.1 allows
 one code per person and key; explorer 1.2 adds the split), for an author study, and for an evidence row that
-the explorer would reject (an empty value; neither `source_id` nor `citation`).
+the explorer would reject (an empty value; neither `source_id` nor `citation`). It also refuses a rollup that
+is not current, a registry person with no `author_kind` (`explorer-person-kind`), and an established code
+with no evidence (`explorer-code-evidence`).
 
 ## 10. Delivery and order of work
 
