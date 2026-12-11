@@ -936,7 +936,8 @@ Bridge commands, each taking a project:
 | `survey-quotecheck` | re-finds each quotation at its locus or against its fetch receipt |
 
 A later version may add commands. The explorer projection (section 9) and the query-plan runner
-get theirs when those tools are written.
+get theirs when those tools are written. (Status, 2026-12-11: the projection is written, as
+`survey-explorer`, for explorer contract 1.1; the query-plan runner is not.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
 request: an unsigned gate is the normal state while work is being prepared. A malformed manifest or
