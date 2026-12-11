@@ -12,7 +12,9 @@ frozen bytes back. No test covers a killed run. Verified as not fixed on `main` 
 ## Approach
 
 1. Reproduce: a test that kills the update between freeze and restore and shows the file is not restored.
-2. Design, for the operator's ruling, between: (a) write the frozen bytes to a sidecar file beside the
+2. Design, for the operator's ruling, between: (0) the fix first proposed in the open-items list: snapshot
+   the bytes under `.git/` and restore them at the next freeze (a regression test is sketched in
+   `references/plans/open-p5/repro-result.md`; start step 1 from it); (a) write the frozen bytes to a sidecar file beside the
    original before the render and restore from it at the next start; (b) render into a temporary copy and
    replace only on success. The sidecar must not be tracked, must not be left behind on success, and its
    restore must refuse when the file was edited after the kill.

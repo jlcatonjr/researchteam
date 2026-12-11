@@ -56,7 +56,7 @@ Apart from M11 and M13, every row is `done`, and M5 to M12 have merge or file ev
 
 ## 4. P9.6: branches and worktrees
 
-There are 216 local branches; 203 are merged into `origin/main` (by ancestry). No PR is open in the repository.
+There are 216 local branches; 203 are merged into `origin/main` (by ancestry). No PR was open in the repository when this was read (earlier on 2026-12-11, before PRs #313 to #318).
 
 ### Grouped: merged and unused (189 branches, 0 ahead, no worktree)
 

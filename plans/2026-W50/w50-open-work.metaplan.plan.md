@@ -324,7 +324,7 @@ last entry of the day.)
   the requester's two answers (`20261211T193130Z-72a2005d`, `20261211T193834Z-3263278c`).
 - **Open pull requests:** none of this session's.
 - **Still with the operator:** R4 (the 1.5 line; the hub fix may ship only there), R8 (plan P8), R12, the signing
-  of the day's `@security` rows (now nine: four of plan P1, three on PR #307, two on PR #311), the records
+  of the day's `@security` rows (eleven by the end of 2026-12-11: four of plan P1, three on PR #307, two on PR #311, two on PR #316), the records
   missing for PRs #302 to #305.
 - **Next for the session, no ruling needed:** step G (S2a, S2) and step E (S3); the version 2 text (S4d); plans
   P5, P6, P7 (after the pin) and P9.
