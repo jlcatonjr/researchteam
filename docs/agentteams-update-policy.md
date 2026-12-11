@@ -67,10 +67,7 @@ What changed that a consumer of this framework should know:
 4. **CAI v2 (durable canonical agent format) and multi-framework pinned-sync landed upstream as
    opt-in features** — available if this repo ever wants `--pin`/`--sync`/canonical
    materialization, but not adopted, so no rendered files changed because of them.
-   *Since PR #303 (2026-12-09) this repository does use the canonical hub (`.agentteams/`, pinned to the
-   Claude surface). `researchteam update` does not read it yet and renders each surface natively, which
-   drops the hub's write protections; do not land such a render. `tests/test_hub_protections.py` fails if
-   one does. See `plans/2026-W50/w50-p10-update-against-canonical-hub.plan.md`.*
+   *Since PR #303 (2026-12-09) this repository does use the canonical hub; see Reviewer Gate item 6.*
 
 Earlier integrated (ref `67655da`, 2026-08-03; kept for continuity):
 
@@ -408,6 +405,10 @@ Before merging a sync PR, reviewers must confirm:
 3. No new `{MANUAL:*}` placeholders were introduced.
 4. No user-authored content outside fenced regions was removed.
 5. Derived-owned `.gitignore` region (below `# <<< researchteam:managed`) is preserved intact.
+6. The canonical hub's write protections are still there (this repository uses the hub, `.agentteams/`, pinned to
+   the Claude surface, since PR #303). `researchteam update` does not read the hub yet and renders each surface
+   natively, which drops those protections; do not land such a render. `tests/test_hub_protections.py` fails if one
+   does. See `plans/2026-W50/w50-p10-update-against-canonical-hub.plan.md`.
 
 ## Rollback Protocol
 
