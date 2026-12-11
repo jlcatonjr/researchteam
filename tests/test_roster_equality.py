@@ -25,7 +25,12 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 PIN = REPO / ".agentteams" / "pin.json"
 
-pytestmark = pytest.mark.skipif(not PIN.is_file(), reason="this repository has no canonical hub pin")
+pytestmark = pytest.mark.skipif(not (REPO / ".agentteams").is_dir(), reason="this repository has no canonical hub")
+
+FIX = (
+    "Re-render the surface so it matches the hub, or, when the difference is intended, edit the known-gap list "
+    "(AGENTS_MD_KNOWN_GAP / DOT_AGENTS_AGENTS_KNOWN_GAP) in tests/test_roster_equality.py in the same pull request."
+)
 
 # Files in an agents folder that are not agents. Sub-folders (`references/`, `skills/`) are never read.
 NON_AGENT_STEMS = frozenset({"setup-required", "recipe-check.report"})
@@ -120,12 +125,16 @@ def pinned_frameworks(root: Path) -> list[str]:
     frameworks = pin.get("frameworks")
     if not isinstance(frameworks, list) or not frameworks:
         raise AssertionError(".agentteams/pin.json lists no frameworks")
-    return [str(name) for name in frameworks]
+    if not all(isinstance(name, str) for name in frameworks):
+        raise AssertionError(".agentteams/pin.json: a framework name is not a string")
+    return list(frameworks)
 
 
 def canonical_slugs(root: Path) -> set[str]:
     pin = json.loads((root / ".agentteams" / "pin.json").read_text(encoding="utf-8"))
-    canonical = pin.get("canonical_dir", ".agentteams/canonical")
+    canonical = pin.get("canonical_dir")
+    if not isinstance(canonical, str) or not canonical:
+        raise AssertionError(".agentteams/pin.json names no canonical folder")
     return folder_slugs(root, f"{canonical}/agents", ".md")
 
 
@@ -146,6 +155,8 @@ def roster_problems(root: Path) -> list[str]:
     for name, (folder, suffix, gap) in UNPINNED_SURFACES.items():
         if (root / folder).is_dir():
             surfaces.append((name, folder_slugs(root, folder, suffix), gap))
+        elif gap:
+            problems.append(f"{name}: the folder {folder} is gone but its known-gap list is not empty: remove the list")
 
     for name, slugs, known_gap in surfaces:
         missing = hub - slugs
@@ -174,12 +185,12 @@ def test_directory_surfaces_hold_the_same_agents():
     sets = {name: folder_slugs(REPO, folder, suffix) for name, (folder, suffix) in DIRECTORY_SURFACES.items()}
     union = set().union(*sets.values())
     gaps = {name: sorted(union - slugs) for name, slugs in sets.items() if union - slugs}
-    assert not gaps, f"agents missing from directory surfaces: {gaps}"
+    assert not gaps, f"agents missing from directory surfaces: {gaps}. {FIX}"
 
 
 def test_rosters_match_the_hub_apart_from_listed_gaps():
     problems = roster_problems(REPO)
-    assert not problems, "agent rosters differ:\n" + "\n".join(problems)
+    assert not problems, "agent rosters differ:\n" + "\n".join(problems) + "\n" + FIX
 
 
 def test_agents_md_roster_is_read():
