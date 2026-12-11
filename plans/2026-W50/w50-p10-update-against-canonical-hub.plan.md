@@ -1,0 +1,58 @@
+# Plan P10: `researchteam update` against the canonical hub
+
+**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** planned; found by
+plan P1's render.
+
+## What was found
+
+On 2026-12-11 the owed render of plan P1 was made locally, in a clean worktree at `origin/main` (`a55767b`), on
+an unpushed branch, with the toolchain built from `toolchain.lock` (agentteams at `5c2d1ac`), under `@security`'s
+CONDITIONAL PASS `render-local:w50-agentteams-1.4.5`. Command: `researchteam update --layer1-only --yes`.
+
+- It changed 110 files and deleted none. 81 of them are outside the volatile generated files (2,906 lines
+  added, 531 removed).
+- It is close to the render archived on `archive/w50-uncommitted-render-2026-12-09`: on those 81 paths the two
+  differ in 7 files. So the uncommitted files found that morning were, in substance, this render.
+- **It hit two of the clearance's stop conditions, so nothing was committed:**
+  1. *A wider sandbox.* `.goose/sandbox.sb` loses the write-deny entries for `/.agentteams` and
+     `/.goose/recipes`. `.claude/settings.hooks.example.json` loses `Edit(/.agentteams/**)` and
+     `Edit(/.claude/agents/**)` from its deny list and `.agentteams` from the sandbox's protected paths.
+  2. *A widened grant.* `.goose/recipes/team-builder.yaml` loses the `available_tools` limit on its developer
+     extension and its read-only file extension.
+- It also adds a "Write Policy" section to 23 Codex agents (none on `main`), which matches the brief's
+  `write_policy` scoped to Codex, and adds two agents to `AGENTS.md` and `.claude/CLAUDE.md`'s agent list.
+- No home path or user name is added.
+
+## What this means, and what is not known
+
+- `main`'s generated files and the output of `researchteam update` under the locked toolchain disagree. The
+  dry run's "render is owed" was right about the disagreement, but the render is not safe to land as it is.
+- A likely cause, not yet confirmed in code: PR #303 introduced the canonical hub (`.agentteams/`, pinned to
+  the Claude surface) and its protections, and the update command renders each surface from the descriptor
+  without consulting the hub. `researchteam/_update_cmd.py` mentions the hub in 7 places; what those do has not
+  been read.
+- **The weekly AgentTeams Autosync runs the same update.** Its next scheduled run is Monday 2026-12-14. If it
+  opens a pull request, that pull request may carry the same two regressions. It must not be merged without
+  this check.
+- Derived repositories update the same way, so the cascade of plan P3 depends on this.
+
+## Approach
+
+1. Read the update command's hub handling and the hub's own projection command. State which of the two is
+   meant to be the generator for each surface after PR #303.
+2. Classify each of the 81 changed files: wanted (for example the Codex write-policy sections), regression
+   (the two above), or noise.
+3. Decide with the operator: fix the update command so it projects from the hub and keeps the hub's
+   protections; or keep both paths and make the update preserve those entries; or report upstream if the cause
+   is in agentteams.
+4. Fix, with tests that fail on the two regressions; `@security` and `@code-hygiene` review; pull request;
+   operator's answer; merge. Then re-run the render and land it (plan P1, steps P1.5a and P1.5).
+5. Before Monday's autosync: tell the operator what to look for, and check any autosync pull request against
+   the stop conditions before it counts as mergeable.
+
+## Acceptance
+
+- A render of `main` with the locked toolchain changes nothing outside the volatile generated files, and
+  removes no protection or tool limit.
+- A test fails if an update would drop a hub protection or a tool limit.
+- The autosync pull request of 2026-12-14, if any, is checked against the stop conditions.
