@@ -1065,7 +1065,7 @@ Still open:
    builds frames while some units are not yet coded.
 5. **A checkable engine pin.** A pin file is named inside the opaque `analysis` object, so no toolkit
    check sees it (section 3). A declared field would let the validator require that S6 covers it.
-   Taken into version 2 (operator ruling S7a, 2026-12-11); the proposed field is `engine_pin` (13.4, PROPOSED).
+   Taken into version 2 (operator ruling S7a, 2026-12-11); the field is `engine_pin` (13.4; operator ruling, 2026-12-11).
    It stays open for a version 1 study.
 6. **Frame rules over cells, plug-in bucketers in a frame, and `merges`.** Version 1 defines only
    `not-on-question` for a passage or work frame, refuses a plug-in bucketer there, and
@@ -1159,7 +1159,7 @@ Not in version 2:
 
 ### 13.1 Declaring version 2, and versions side by side
 
-**PROPOSED, for the operator's ruling.** A study declares version 2 with `"schema_version": "2"`. The
+**Ruled (operator, 2026-12-11).** A study declares version 2 with `"schema_version": "2"`. The
 validator accepts `"0"`, `"1"` and `"2"`. `"0"` and `"1"` are read under sections 1 to 12, exactly as now;
 `"2"` is read under sections 1 to 12 with the changes of this section. Anything that writes a new
 specification writes `"2"` once the version 2 tools are released; until then it writes `"1"`.
@@ -1177,9 +1177,9 @@ specification writes `"2"` once the version 2 tools are released; until then it 
 
 ### 13.2 Moving a signed version 1 study to version 2
 
-**PROPOSED, for the operator's ruling:** a study moves by editing its own `study.json`, `schema_version` from
+**Ruled (operator, 2026-12-11):** a study moves by editing its own `study.json`, `schema_version` from
 `"1"` (or `"0"`) to `"2"`, plus any version 2 field it takes up (`engine_pin`). No tool rewrites a
-specification. What follows from version 1's own rules, and so is known, not proposed:
+specification. What follows from version 1's own rules, and the operator accepted with the ruling:
 
 - **Every signed gate un-clears.** Every manifest lists the specification first and carries
   `schema_version` (6.1). Changing the specification changes every gate's manifest hash, so every gate is
@@ -1221,7 +1221,7 @@ whose `outcome` is not that outcome's key is `adjudication-outcome`.
 
 ### 13.4 A declared engine pin (change to section 3 and 6.1; closes open point 5)
 
-**PROPOSED, for the operator's ruling:** the field and its checks. A new optional top-level key of
+**Ruled (operator, 2026-12-11):** the field and its checks. A new optional top-level key of
 `study.json`:
 
 ```
@@ -1269,17 +1269,18 @@ own schema id and version (ruled, C7; the values themselves are PROPOSED):
 - written only when the command is given `--registry <path>` (**PROPOSED**: the flag's name) together with
   `--passages`; refused in a version 1 study (`passage-registry-version`) and, like the frame, in an author study.
 
-**Which passages.** **PROPOSED, for the operator's ruling:** one object for every unit of the attribution
+**Which passages.** **Ruled (operator, 2026-12-11):** one object for every unit of the attribution
 file (4.3), counted or not, and whether or not any evidence row names it, so that a reader can tell "no such
 passage" from "a passage not counted". The passage list (4.7) has one row per evidence row instead; the two
 are different outputs and neither replaces the other.
 
-**Where its version is carried.** **PROPOSED, for the operator's ruling:** in every object, as the fields
+**Where its version is carried.** **Ruled (operator, 2026-12-11):** in every object, as the fields
 `schema` and `schema_version`, not in a header record. Reasons: the ruling says one object per passage, and a
 header line would be an object that is not a passage; each line can be read, filtered or split on its own
 without losing its version; a reader checks one shape, not two. The cost is about sixty bytes a line.
 
-**Fields.** **PROPOSED, for the operator's ruling:** the whole list. Every value comes from a file
+**Fields.** **Ruled (operator, 2026-12-11), and sent to the consuming team for comment before any tool is
+built:** the whole list. Every value comes from a file
 `survey-frame` already reads; the last column names it. No field is included that has no source.
 
 | Field | Type | Required | Value | Source |
@@ -1327,7 +1328,7 @@ registry's own schema id and version are in its objects, not in the record.
 
 **Checks before writing.** The registry is built and checked with the frame, before anything is written. On
 any breach no output of the run is written (frame, passage list, dropped list, registry), and the breaches
-are listed. Rule ids (**PROPOSED**):
+are listed. Rule ids (the `passage-registry-` prefix is ruled, 2026-12-11; the individual ids are PROPOSED):
 
 The ids begin `passage-registry-` because `registry-*` ids already belong to the identity registry (4.4).
 `--registry` without `--passages` is a usage error, as `--passages` is already required.
