@@ -112,6 +112,31 @@ This section and the steps CSV govern over everything above.
   and 2 done; part 3 by each repository's own session or infrastructureManagement, from a researchteam release;
   advice to wait until the update command reads the hub (plan P10).
 - **Departures from the steps:** P3.1 (which settings come from the scaffold) was not run, and the reply
-  promises a checklist with the release that carries the fix, so P3.1 is still owed for that checklist. The
+  promises a checklist with the release that carries the fix, so P3.1 is still owed for that checklist. (Superseded: done later the same day, see the
+  second entry.) The
   operator ruled on options and a summary, not on the reply's text. No reply file or pull request was made.
 - The pin steps (P3.5 on) are unchanged: they wait for R4 and for plan P10.
+
+## Progress, 2026-12-11, second entry: P3.1, where each requested setting comes from
+
+Nothing in researchteam delivers the hub or six of the eight settings to a derived repository. `brief.json` is
+never synced, and the scaffold's template brief carries only two of them.
+
+| Setting or artifact | In the scaffold template | Reaches a derived repository by |
+|---|---|---|
+| `project_rules_source`, `coordination_protocol`, `post_production_audit`, `pr_management`, `goose_tool_scoping` | no | an edit of that repository's own brief, then a layer-1 render |
+| `github_management` | no | the render: agentteams treats a missing key as on |
+| `vulnerability_scanning`, `enforce_decision_signing` | yes, same values | the scaffold for new repositories; a brief edit for existing ones |
+| the hub (`.agentteams/canonical/`, `pin.json`) | no | a hand-run agentteams `--sync-init --pin` command only |
+| the agentteams pin in `toolchain.lock` | not managed | the autosync gate writes it; a release-locked repository needs a new lock by hand |
+
+Checklist for a derived repository's own session, in order: (1) toolchain (bootstrap, then
+`check_toolchain.py`); (2) `researchteam update --layer2-only --yes`; (3) by hand: project rules into its
+`.claude/CLAUDE.md`, then the missing brief keys; (4) `researchteam update --layer1-only --yes`; (5) by hand:
+the hub; (6) **known problem:** any later `researchteam update` drops the hub's write protections, and the guard
+test is not a managed file, so derived repositories do not have it; (7) verify with the doctor, the security
+scan and the bridge's validate.
+
+Not determined: what agentteams does when one of the first three keys is missing; whether `--sync-init` can be
+re-run after a later render; what any of the 15 repositories has now. Step (5) is advised against until plan
+P10 is settled (ruling R3).

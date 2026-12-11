@@ -172,3 +172,20 @@ This section and the steps CSV govern over everything above.
   when non-empty, so an empty cell on a legacy row is supported by design. Not checked: whether step F treats
   an expired sign-off row as not clearing a gate. That check belongs to S2.
 - **S4b is smaller now:** it still holds the contract 1.2 design choices, S1a, S6a and S7a.
+
+## Steps added 2026-12-11: the three accepted commands (S10a to S10m)
+
+The operator accepted items 7, 11 and 12 as new toolkit commands, after S1 to S7. Six rows are added:
+S10a writes a short specification for each command from the requester's one-off tools (read as data); S10b is
+the operator's ruling on the specifications; S10c, S10d and S10e build one command each, only as ruled; S10m is
+their merge path. S8 (close-out) now also waits for S10m. Nothing here starts before S7m.
+
+## Progress, 2026-12-11, third entry: the design note (S4a)
+
+`docs/design/survey-explorer-contract-1.2.design-note.md` sets out eight choices (C1 to C8) with options and a
+recommendation each, for the operator's round S4b. Its main finding: there are two contracts with separate
+version lines. Explorer 1.2 changes only the explorer contract (now 1.1). A passage registry, or a change to
+the passage list's columns, changes the survey contract, which is fixed at version 1, so the registry accepted
+on 2026-12-11 raises the question of a new survey contract version. That question is added to S4b. The note's
+recommendation puts the passage browser and codebook display in explorer 1.3, not 1.2. The note lists the
+facts it could not establish. It has not been checked by `@technical-validator` yet.
