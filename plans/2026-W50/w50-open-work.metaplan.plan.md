@@ -244,3 +244,39 @@ has 24 columns since v1.4.1) and a scope table for the operator.
 
 
 Mechanical check, end of 2026-12-11: 130 steps in 11 steps files (1 blocked, 18 done, 1 in progress, 110 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
+
+## Rulings and progress, 2026-12-11, later in the day
+
+Rulings (operator, in the session's picker):
+
+- **Merge of PR #306:** "Merge #306 at 645a1af". Merged as `221536d`; the tree equals the head; Tests green on
+  `main`. This closes P1.10.
+- **R20:** "Report upstream, guard here". The report went to infrastructureManagement for agentteams on the bus
+  (`20261211T173252Z-96564ac3`). The guard is `tests/test_hub_protections.py`.
+- **Merge of PR #307:** "Merge #307 at 86e8f8c". Merged as `10cdfb7`; the tree equals the head. Reviews on the
+  way: `@security` conditional pass on `a2f8c21`, PASS on `3adad97` and on `86e8f8c`; `@code-hygiene` pass with
+  changes (applied); conflict audit with two medium findings, one applied (the policy file is synced to derived
+  repositories, so its new reviewer-gate item 6 is stated as a condition) and one left: reviewer-gate item 1
+  names only `.github/**`, `brief.json` and docs as the approved scope of a sync pull request, which was already
+  out of date. It goes to plan P10's fix.
+- **Round-2 scope (asked early, because the operator said to handle the bus items; plan P2 step S9a):**
+  - items 1 and 4, "Accept both, in S4": passage browser, codebook display and emitting a passage-registry
+    contract go into the contract 1.2 design note;
+  - items 2, 3 and 8, "Assign 2, decline 3 and 8": coverage view to agenticStats; site assembly and the
+    author-card hook stay with the requester;
+  - items 7, 11 and 12, "Accept all, after current items": three new toolkit commands, after S1 to S7, no date.
+- **R3:** "Own sessions, after the hub fix". Reply sent (`20261211T180511Z-e6412df5`).
+
+Bus: the inbox is empty. Four messages were acknowledged (three as in progress, one closed). Sent today:
+`20261211T171458Z-5eff5cd9`, `20261211T174345Z-6af9da4f` and `20261211T174457Z-f83c8451` to the survey requester;
+`20261211T174351Z-75499fd0` to agenticStats; `20261211T173252Z-96564ac3` and `20261211T180511Z-e6412df5` to
+infrastructureManagement.
+
+Follow-up kept from the `@security` review of PR #307, for plan P10: the sandbox-profile parser of the guard
+test does not see an allow rule that is indented, uses `file-write-data` or a similar operation, or is written
+as `literal`, `regex` or `prefix`; and the guard covers three files, not the other control-plane entries or the
+other 35 goose recipes.
+
+Still open with the operator: R4 (the 1.5 line), R7 (PR #135), R8 (plan P8's items), R12, the contract round
+(R6, R15, R16: S1a, S4a design note first), the signing of the day's `@security` rows (now seven: the four of
+plan P1 and three on PR #307), and what to do about the records missing for PRs #302 to #305.

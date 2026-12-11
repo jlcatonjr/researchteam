@@ -155,3 +155,19 @@ This section and the steps CSV govern over everything above.
 - **A defect found while checking:** the refusal message in `scripts/survey/survey_ledger.py` still names
   "agentteams 1.3.0's sign-off log columns", which no longer matches the 24-column header. It is a one-line fix
   for step S2 or its own small pull request.
+
+## Progress, 2026-12-11, later
+
+- **Scope rulings on round 2 (operator, picker; step S9a, asked before the contract round because the operator
+  said to handle the bus items):** items 1 and 4 accepted into S4 (the design note S4a now also covers the
+  passage browser, the codebook display and the passage-registry contract that agenticStats will consume);
+  item 2 assigned to agenticStats; items 3 and 8 declined; items 7, 11 and 12 accepted as new commands after S1
+  to S7. The three new commands have no steps yet: they need their own plan rows before any work.
+- **Replies sent:** `20261211T174345Z-6af9da4f` to the requester, `20261211T174351Z-75499fd0` to agenticStats.
+- **The requester's operator chose to migrate** its sign-off log to the 24-column header after syncing to
+  v1.4.2 (its message `20261211T174330Z-d0a19304`); its scratch run cleared the four gates. It asked how
+  `expires_at` enters the signed payload. Answer sent (`20261211T174457Z-f83c8451`), read from agentteams at the
+  locked commit and not run: the column is the last optional signed axis, added as `expires_at=<value>` only
+  when non-empty, so an empty cell on a legacy row is supported by design. Not checked: whether step F treats
+  an expired sign-off row as not clearing a gate. That check belongs to S2.
+- **S4b is smaller now:** it still holds the contract 1.2 design choices, S1a, S6a and S7a.
