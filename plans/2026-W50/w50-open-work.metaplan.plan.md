@@ -269,8 +269,10 @@ Rulings (operator, in the session's picker):
 
 Bus: the inbox is empty. Four messages were acknowledged (three as in progress, one closed). Sent today:
 `20261211T171458Z-5eff5cd9`, `20261211T174345Z-6af9da4f` and `20261211T174457Z-f83c8451` to the survey requester;
-`20261211T174351Z-75499fd0` to agenticStats; `20261211T173252Z-96564ac3` and `20261211T180511Z-e6412df5` to
-infrastructureManagement.
+`20261211T174351Z-75499fd0` to agenticStats; `20261211T173252Z-96564ac3`, `20261211T180511Z-e6412df5` and `20261211T180814Z-2b82aea9` to
+infrastructureManagement. The last answers its message `20261211T174837Z-671a5069` (acknowledged, closed): it
+relayed the finding to agentteams and asked whether a derived repository should hold off v1.4.2; the answer was
+that the file sync is not affected and only a layer-1 render in a repository with the hub is.
 
 Follow-up kept from the `@security` review of PR #307, for plan P10: the sandbox-profile parser of the guard
 test does not see an allow rule that is indented, uses `file-write-data` or a similar operation, or is written
