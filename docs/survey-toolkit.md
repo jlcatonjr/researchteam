@@ -1173,7 +1173,7 @@ specification writes `"2"` once the version 2 tools are released; until then it 
 - A manifest (6.1) and a provenance record (4.6) carry the study's `schema_version`, as now. A record
   written for one version is not current for a study of another: the specification is one of its inputs (4.6), and
   `survey-finalize` and the identity-registry check also compare the record's `schema_version` with the
-  specification's.
+  specification's (what the tools do today; not part of the ruling).
 
 ### 13.2 Moving a signed version 1 study to version 2
 
@@ -1207,19 +1207,19 @@ replace the sentence of 4.2 "The file is the one the outcome's `source.adjudicat
 
 - **Each outcome reads only its own rows**, the rows whose `outcome` is that outcome's `key`. Rows for
   another outcome that names the same file are not read by this one and are not errors for it.
-- **A row whose `outcome` is not the key of an outcome that names the file is an error**, as in version 1:
-  rule id `adjudication-outcome`. A row for an outcome that is declared but names another adjudications file,
+- **A row whose `outcome` is not the key of an outcome that names the file is an error**, as the version 1
+  tool already reports it: rule id `adjudication-outcome` (the id is the tool's; 4.2 does not name it). A row for an outcome that is declared but names another adjudications file,
   or none, is such a row.
 - **Duplicates stay errors**: two rows for the same `unit_id` and `outcome`, rule id
-  `adjudication-duplicate`, as in version 1.
+  `adjudication-duplicate`, as the version 1 tool reports it (4.2 does not name the id).
 - Every other rule of 4.2 on adjudications applies per outcome, to that outcome's rows.
 - **PROPOSED, for the operator's ruling:** the file is checked once, as a whole, against every outcome that
   names it. A file that fails, fails for each of them, so a shared file is never partly accepted.
 
-In a version 1 study 4.2 is unchanged: the file belongs to the one outcome that names it, and every row
-whose `outcome` is not that outcome's key is `adjudication-outcome`.
+In a version 1 study 4.2 is unchanged, and so is the tool: the file belongs to the one outcome that names it,
+and the tool reports every row whose `outcome` is not that outcome's key as `adjudication-outcome`.
 
-### 13.4 A declared engine pin (change to section 3 and 6.1; closes open point 5)
+### 13.4 A declared engine pin (change to section 3 and 6.1; closes open point 5 for a version 2 study)
 
 **Ruled (operator, 2026-12-11):** the field and its checks. A new optional top-level key of
 `study.json`:
@@ -1242,13 +1242,14 @@ Each of these is an error (the rule id is what the report shows):
 | `engine-pin-no-s6` | the study declares `engine_pin` but no gate S6 |
 | `engine-pin-uncovered` | gate S6's `covers` does not list the file (judged on resolved paths, rule 1.6) |
 
-Another gate may cover the file as well; the validator reports that as a note, not an error, because a pin
+**PROPOSED:** another gate may cover the file as well; the validator reports that as a note, not an error, because a pin
 covered by S0 or S5 un-clears that gate at every engine release, which is what the separate file exists to
 avoid (section 3). 6.1's S6 row already names the pin file; version 2 makes that coverage checked.
 
-### 13.5 Post-steps: what the tool does (4.5 unchanged)
+### 13.5 Post-steps: what the tool does (4.5's definition kept; its "runs each step" not implemented)
 
-Section 4.5 still defines post-steps; version 2 neither removes the definition nor implements it. For a
+Section 4.5 still defines post-steps; version 2 neither removes the definition nor implements it. 4.5's
+sentence "The frame build runs each step" describes the deferred design, not any tool: no version runs a step. For a
 study that declares `frame_rules.post_steps`, `survey-frame` does this, in version 1 and version 2 alike:
 
 - it checks each step's path (rule 1.6; inside the study's folder; no symbolic link; a regular file) and the
@@ -1265,7 +1266,7 @@ A separate output of `survey-frame`, beside the passage list, read by another te
 own schema id and version (ruled, C7; the values themselves are PROPOSED):
 
 - schema id `researchteam.passage-registry`, version `1.0` (PROPOSED);
-- JSON Lines, UTF-8: one object per passage, one per line;
+- JSON Lines, UTF-8: one object per unit of the attribution file (called a passage below), one per line;
 - written only when the command is given `--registry <path>` (**PROPOSED**: the flag's name) together with
   `--passages`; refused in a version 1 study (`passage-registry-version`) and, like the frame, in an author study.
 
@@ -1288,7 +1289,7 @@ built:** the whole list. Every value comes from a file
 | `schema` | string | yes | `"researchteam.passage-registry"` | constant |
 | `schema_version` | string | yes | `"1.0"` | constant |
 | `passage_id` | string | yes | the passage's own unit id | attribution file, `unit_id` (4.3) |
-| `unit_id` | string | yes | the cell the passage belongs to, or would belong to if counted (4.7) | as the passage list's `unit_id`: the attribution row and `unit.rollup_by`, with the author read through the overrides' merges |
+| `unit_id` | string | yes | the cell the passage belongs to, or would belong to if counted (4.7) | as the passage list's `unit_id`: the attribution row and `unit.rollup_by`, with the author read through the overrides' merges (as the frame tool does under ruling D; 4.7 does not state it) |
 | `person_id` | string | yes | the attributed author | attribution file, `person_id` |
 | `author_kind` | string | yes | `person` or a declared collective kind | attribution file, `author_kind` |
 | `work` | string | no | as given; absent when the cell is empty | attribution file, `work` |
@@ -1310,14 +1311,15 @@ Notes on the fields:
   row (4.1), and a passage may have several or none; a reader reaches them through `evidence_ids`. No survey
   file records a language or a label. A field with no source needs a new input first, which is a further
   version.
-- **PROPOSED:** the attribution file's own `basis` and `note` columns are left out; they could be added as
+- **PROPOSED** (the one part of the list not ruled; both columns have a source): the attribution file's own
+  `basis` and `note` columns are left out; they could be added as
   optional `attribution_basis` and `attribution_note` if the reader needs them.
 
 **How it is written.** **PROPOSED, for the operator's ruling:** byte-stable under rule 1.5.
 
 - Objects in ascending code-point order of `passage_id`.
 - Each object as canonical JSON, as a manifest is (6.1): keys sorted, no whitespace, UTF-8, non-ASCII
-  characters written as themselves; one LF after each object, the last included; no blank line.
+  characters written as themselves (what the manifest writer does; 6.1 does not state it); one LF after each object, the last included; no blank line.
 - An optional field with no value is left out, never written as `null` or `""`.
 - No timestamp and no hash of the registry itself.
 
@@ -1330,7 +1332,8 @@ registry's own schema id and version are in its objects, not in the record.
 any breach no output of the run is written (frame, passage list, dropped list, registry), and the breaches
 are listed. Rule ids (the `passage-registry-` prefix is ruled, 2026-12-11; the individual ids are PROPOSED):
 
-The ids begin `passage-registry-` because `registry-*` ids already belong to the identity registry (4.4).
+The ids begin `passage-registry-` because the tools already use `registry-*` ids for the identity registry of 4.4 (`registry-columns`,
+`registry-person`).
 `--registry` without `--passages` is a usage error, as `--passages` is already required.
 
 | Rule id | Breach |

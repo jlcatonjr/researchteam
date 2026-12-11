@@ -153,18 +153,19 @@ without a new version).
 | C4 | A: optional `counted`, true when absent; `not_counted_reason` required when false. "Counted implies secure" is not adopted. |
 | C5 | A: a new optional `passages.csv` with the survey passage list's seven columns unchanged. |
 | C6 | B: reader, `attribution` and `counted` in explorer 1.2; passage browser and codebook display in explorer 1.3. This changes the timing of the earlier ruling "Accept both, in S4"; the work stays accepted. |
-| C7 | A: a separate JSONL output with its own schema id and version, written by a flag of `survey-frame`; recorded as **survey contract version 2**. The field list and where the version is carried are still open. |
+| C7 | A: a separate JSONL output with its own schema id and version, written by a flag of `survey-frame`; recorded as **survey contract version 2**. The field list and where the version is carried were ruled later the same day (one object per attribution unit; the version in every object; only fields with a source); the text is `docs/survey-toolkit.md` 13.6. |
 | C8 | B: explorer 1.2 is additive over 1.1; the page refuses a file with a newer minor version. |
 
 Rulings of the same round on the survey contract, outside this note's choices: a shared adjudications file is
 accepted in survey contract version 2, guarded (each outcome reads only its own rows; a row whose outcome does
 not name the file stays an error); open point 5 (a declared, checkable engine pin) goes into version 2; open
-point 2 (an author study's frame) gets its own design note first. Step D part 2 (running post-steps) is not
-ruled: the operator asked for an investigation first.
+point 2 (an author study's frame) gets its own design note first. Step D part 2 (running post-steps) was not
+ruled in that round: the operator asked for an investigation first. After it, the operator ruled the same day
+that running post-steps stays deferred, with verify-only noted as the form if a need arises.
 
 ## 3. Not decided here
 
-- S6a: step D part 2, running post-steps (not ruled; under investigation).
+- S6a: step D part 2, running post-steps: ruled later the same day (stays deferred); see "Rulings".
 - S1a and S7a were ruled in the same round; see "Rulings".
 - Gaps 3-7 and 9 of #243 (collective units, code `reporter`, `downgraded_from`, multilingual quotes,
   vantage slot, signed tag) are not covered by the choices above; they need their own rulings or a later round.

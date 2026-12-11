@@ -11,11 +11,14 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   2026-12-11, as deltas against version 1's numbered sections. Sections 1 to 12 are unchanged and still govern
   version 1 studies; pointer lines were added to the header, 4.5 and open points 3 and 5.
   - A passage-registry output (`researchteam.passage-registry` 1.0, JSONL) written by `survey-frame`; a shared
-    adjudications file, guarded; a declared engine pin (`engine_pin`) that S6 must cover, closing open point 5.
+    adjudications file, guarded; a declared engine pin (`engine_pin`) that S6 must cover, closing open point 5 for a version 2 study.
   - States that `survey-frame` refuses a study that declares post-steps and writes no frame; running them stays
     deferred. An author study's frame and explorer 1.2/1.3 are out of scope.
-  - Points marked PROPOSED (the version marker, migration, the registry's fields, order and rule ids, the
-    engine-pin checks) await the operator's ruling. No tool, schema or test implements version 2 yet.
+  - Ruled by the operator on 2026-12-11: the version marker and how a study moves, the engine-pin field and
+    its checks, and the registry's unit, version placement and field list. Points still marked PROPOSED (the
+    one-pass check of a shared adjudications file, the registry's schema id and version values, its flag name,
+    writing rule and individual rule ids, and two optional attribution fields) await the operator's ruling. No
+    tool, schema or test implements version 2 yet.
 
 ### added (briefing records: the literature library's short-lived record class)
 
