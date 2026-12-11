@@ -5,6 +5,20 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### added (survey toolkit step E: the explorer projection)
+
+- **`scripts/survey/survey_explorer.py`** (bridge `survey-explorer <project> <final file> --rollup <rollup file> --out
+  <dir>`): projects a passage or work study's evidence rows, registry and current rollup to the bibliography
+  explorer's input tables at explorer contract 1.1 (survey contract section 9), each with a provenance record (4.6).
+  - `evidence.csv` drops `unit_id` and appends `downgraded_from` to `audit`; `persons.csv` comes from the registry;
+    `codes.csv` from the rollup, `established` false for the missing value.
+  - `explorer.json` stays the project's; the tool reads it and refuses where its tiers or periods disagree with the
+    study.
+  - It refuses rather than guess: author studies, a declared `unit.rollup_by` (explorer 1.2's `split`), evidence rows
+    the explorer refuses, persons with no `author_kind`.
+  - Synced to scholarly derived repos (`SCHOLARLY_MANAGED_FILES`). Plan step S3 of
+    `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`.
+
 ### added (briefing records: the literature library's short-lived record class)
 
 - **`scripts/briefing_library.py`** (`ingest`, `check`, `query`; bridge `briefing-ingest`, `briefing-check`,
