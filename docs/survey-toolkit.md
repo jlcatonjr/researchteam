@@ -945,7 +945,8 @@ Bridge commands, each taking a project:
 | `survey-quotecheck` | re-finds each quotation at its locus or against its fetch receipt |
 
 A later version may add commands. The explorer projection (section 9) and the query-plan runner
-get theirs when those tools are written.
+get theirs when those tools are written. (Status, 2026-12-11: the projection is written, as
+`survey-explorer`, for explorer contract 1.1; the query-plan runner is not.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
 request: an unsigned gate is the normal state while work is being prepared. A malformed manifest or
@@ -1213,7 +1214,7 @@ replace the sentence of 4.2 "The file is the one the outcome's `source.adjudicat
 - **Duplicates stay errors**: two rows for the same `unit_id` and `outcome`, rule id
   `adjudication-duplicate`, as the version 1 tool reports it (4.2 does not name the id).
 - Every other rule of 4.2 on adjudications applies per outcome, to that outcome's rows.
-- **PROPOSED, for the operator's ruling:** the file is checked once, as a whole, against every outcome that
+- **Ruled (operator, 2026-12-11):** the file is checked once, as a whole, against every outcome that
   names it. A file that fails, fails for each of them, so a shared file is never partly accepted.
 
 In a version 1 study 4.2 is unchanged, and so is the tool: the file belongs to the one outcome that names it,
@@ -1242,7 +1243,7 @@ Each of these is an error (the rule id is what the report shows):
 | `engine-pin-no-s6` | the study declares `engine_pin` but no gate S6 |
 | `engine-pin-uncovered` | gate S6's `covers` does not list the file (judged on resolved paths, rule 1.6) |
 
-**PROPOSED:** another gate may cover the file as well; the validator reports that as a note, not an error, because a pin
+**Ruled (operator, 2026-12-11):** another gate may cover the file as well; the validator reports that as a note, not an error, because a pin
 covered by S0 or S5 un-clears that gate at every engine release, which is what the separate file exists to
 avoid (section 3). 6.1's S6 row already names the pin file; version 2 makes that coverage checked.
 
@@ -1263,11 +1264,11 @@ noted that the form to design is a verify-only one. That design is not part of v
 ### 13.6 The passage registry (new output)
 
 A separate output of `survey-frame`, beside the passage list, read by another team's page build. It has its
-own schema id and version (ruled, C7; the values themselves are PROPOSED):
+own schema id and version (ruled, C7; the values ruled on 2026-12-11):
 
-- schema id `researchteam.passage-registry`, version `1.0` (PROPOSED);
+- schema id `researchteam.passage-registry`, version `1.0`;
 - JSON Lines, UTF-8: one object per unit of the attribution file (called a passage below), one per line;
-- written only when the command is given `--registry <path>` (**PROPOSED**: the flag's name) together with
+- written only when the command is given `--registry <path>` (the flag's name ruled, 2026-12-11) together with
   `--passages`; refused in a version 1 study (`passage-registry-version`) and, like the frame, in an author study.
 
 **Which passages.** **Ruled (operator, 2026-12-11):** one object for every unit of the attribution
@@ -1311,11 +1312,12 @@ Notes on the fields:
   row (4.1), and a passage may have several or none; a reader reaches them through `evidence_ids`. No survey
   file records a language or a label. A field with no source needs a new input first, which is a further
   version.
-- **PROPOSED** (the one part of the list not ruled; both columns have a source): the attribution file's own
+- **PROPOSED** (the one point of this section still not ruled, held until the consuming team answers; both
+  columns have a source): the attribution file's own
   `basis` and `note` columns are left out; they could be added as
   optional `attribution_basis` and `attribution_note` if the reader needs them.
 
-**How it is written.** **PROPOSED, for the operator's ruling:** byte-stable under rule 1.5.
+**How it is written.** **Ruled (operator, 2026-12-11):** byte-stable under rule 1.5.
 
 - Objects in ascending code-point order of `passage_id`.
 - Each object as canonical JSON, as a manifest is (6.1): keys sorted, no whitespace, UTF-8, non-ASCII
@@ -1330,7 +1332,7 @@ registry's own schema id and version are in its objects, not in the record.
 
 **Checks before writing.** The registry is built and checked with the frame, before anything is written. On
 any breach no output of the run is written (frame, passage list, dropped list, registry), and the breaches
-are listed. Rule ids (the `passage-registry-` prefix is ruled, 2026-12-11; the individual ids are PROPOSED):
+are listed. Rule ids (ruled, 2026-12-11):
 
 The ids begin `passage-registry-` because the tools already use `registry-*` ids for the identity registry of 4.4 (`registry-columns`,
 `registry-person`).

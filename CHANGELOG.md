@@ -15,10 +15,25 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   - States that `survey-frame` refuses a study that declares post-steps and writes no frame; running them stays
     deferred. An author study's frame and explorer 1.2/1.3 are out of scope.
   - Ruled by the operator on 2026-12-11: the version marker and how a study moves, the engine-pin field and
-    its checks, and the registry's unit, version placement and field list. Points still marked PROPOSED (the
-    one-pass check of a shared adjudications file, the registry's schema id and version values, its flag name,
-    writing rule and individual rule ids, and two optional attribution fields) await the operator's ruling. No
+    its checks, and the registry's unit, version placement and field list. Also ruled that day: the one-pass
+    check of a shared adjudications file and the registry's schema id and version, flag name, writing rule and
+    rule ids. One point is still marked PROPOSED: whether the attribution file's `basis` and `note` columns
+    enter the registry, held until the consuming team answers. No
     tool, schema or test implements version 2 yet.
+
+### added (survey toolkit step E: the explorer projection)
+
+- **`scripts/survey/survey_explorer.py`** (bridge `survey-explorer <project> <final file> --rollup <rollup file> --out
+  <dir>`): projects a passage or work study's evidence rows, registry and current rollup to the bibliography
+  explorer's input tables at explorer contract 1.1 (survey contract section 9), each with a provenance record (4.6).
+  - `evidence.csv` drops `unit_id` and appends `downgraded_from` to `audit`; `persons.csv` comes from the registry;
+    `codes.csv` from the rollup, `established` false for the missing value.
+  - `explorer.json` stays the project's; the tool reads it and refuses where its tiers or periods disagree with the
+    study.
+  - It refuses rather than guess: author studies, a declared `unit.rollup_by` (explorer 1.2's `split`), evidence rows
+    the explorer refuses, persons with no `author_kind`.
+  - Synced to scholarly derived repos (`SCHOLARLY_MANAGED_FILES`). Plan step S3 of
+    `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`.
 
 ### added (briefing records: the literature library's short-lived record class)
 

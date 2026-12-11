@@ -320,6 +320,7 @@ them with `python3 -B -I`.
 | `survey_cells.py` | Step D. The frame of a passage or work study (4.7): cells, columns, outcome cells, the period, attribute evidence, the cell checks, the cells `not-on-question` leaves out, and the passage list |
 | `survey_changelog.py` | Step D. The frame-change log (4.4): its entries' shape, the frame's hash, the check that the frame is the last entry's, and the entry a changed frame needs |
 | `survey_frame.py` | Step D. The `survey-frame` command |
+| `survey_explorer.py` | Step E. The `survey-explorer` command: the projection of a passage or work study's rows to the bibliography explorer's input tables at explorer contract 1.1 (section 9) |
 | `survey_evidence.py` | Step B. The evidence row checks with the rule ids of 4.1, the legacy exceptions, the forbidden vocabulary (5.3), the registry read, the receipt-citation check (5.4) and the re-find seam (`refind_quotation`, step G) |
 | `survey_verify.py` | Step F: sign-off verification through agentteams, reached only as a child process (`sys.executable -I -c` with one fixed snippet, an allowlisted environment and an empty `HOME`); it imports no agentteams code |
 
@@ -417,6 +418,33 @@ exceptions. Its input is a current `survey-finalize` output, checked as the roll
   them is part 2; when it comes, it will not be a sandbox.
 - Frame, passage list and dropped list are CSV with every cell quoted and LF line endings. The frame and the dropped
   list are in code-point order of `unit_id`, the passage list in evidence-file order.
+
+### The explorer projection (step E)
+
+`survey-explorer <project> <final file> --rollup <rollup file> --out <dir>` writes the bibliography explorer's input
+tables `persons.csv`, `evidence.csv` and `codes.csv` (explorer contract 1.1, section 3) into `<dir>`, a folder inside
+the study's folder, each with a provenance record listing gate S5, every file read and the legacy exceptions. Its
+inputs are a current `survey-finalize` output (checked as the rollup checks it) and a current `survey-rollup` output,
+which must also be exactly what the rollup gives from the study's inputs.
+
+- `evidence.csv`: one row per survey row, in file order: the thirteen explorer columns, then `basis`, `reporter` and
+  `note` as they are; `unit_id` dropped; `downgraded_from` appended to `audit` as `downgraded from: <value>`. A merged
+  id is written as the person it was merged into, as the rollup and the frame read it.
+- `persons.csv`: one row per registry row: `display_name` from the registry, `kind` the person's `author_kind` in the
+  attribution file, and `period_id` the explorer period whose label is the survey period's label, the period worked
+  out by the frame's rule over the person's counted passages (or the explorer's one unestablished period).
+- `codes.csv`: one row per rollup row and rolled-up outcome: the outcome's label, the level's label (the code itself
+  for the missing value and `mixed`), `established` false for the missing value only, and the final rows' evidence
+  behind the value. `<outcome>__types` has no explorer column and is not carried.
+- `explorer.json` (vocabularies, labels, periods) is the project's: it is read from `<dir>`, never written, and listed
+  among the inputs. Its tiers must say `establishes` exactly for the study's counted tiers, and each survey period
+  label must name one established explorer period with the survey's years.
+- It refuses, writing nothing: in an author study; where `unit.rollup_by` is declared (explorer 1.1 has one code per
+  person and key); for a plug-in evidence format or identity source; for an evidence row the explorer refuses but
+  the survey allows (an empty `value`, or neither `source_id` nor `citation`); for a registry person with no
+  `author_kind`; and for an established code with no evidence. An existing output with other bytes is refused.
+- It builds only explorer contract 1.1: no `attribution`, `counted`, `split`, `rollup_rule` or `passages.csv`
+  (explorer 1.2, plan step S4c).
 
 ### The batch merge (step B part 2b)
 
