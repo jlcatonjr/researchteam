@@ -189,3 +189,30 @@ the passage list's columns, changes the survey contract, which is fixed at versi
 on 2026-12-11 raises the question of a new survey contract version. That question is added to S4b. The note's
 recommendation puts the passage browser and codebook display in explorer 1.3, not 1.2. The note lists the
 facts it could not establish. It has not been checked by `@technical-validator` yet.
+
+## Progress, 2026-12-11, fourth entry: the contract round (S4b)
+
+- **C1 to C8 ruled**, each as the design note recommended; the table is in the note. Two consequences:
+  the passage browser and codebook display move to explorer 1.3 (rows S4f, S4g), and the passage registry
+  opens **survey contract version 2** (rows S4d, S4e).
+- **S1a ruled: a shared adjudications file is accepted in version 2, guarded.** S1 is therefore built with
+  version 2, not as a change to version 1. Version 1 studies and their signed records are untouched. The
+  requester's 1,266 `adjudication-outcome` errors remain until it moves its study to version 2.
+- **S7a ruled: open point 5 goes into version 2; open point 2 gets its own design note** (rows S7b, S7c).
+- **S6a not ruled.** The operator answered "I don't know. Investigate to formulate the best response." The
+  result of that investigation is put to the operator before the question is asked again.
+- **Replies sent** for C1 to C8 (`20261211T191323Z-ab3ac9bf`, `20261211T191317Z-eb9e36ae`). The S1a and S7a
+  rulings go to the requester with the S6a outcome.
+- **Still open inside the rulings:** where the status map of C1 is declared; the registry's field list and
+  where its version is carried (asked with S4d's text); gaps 3 to 7 and 9 of issue #243.
+
+- **S6a, the investigation's result** (read-only, in this repository): the contract (4.5) says the frame build
+  runs post-steps; the code refuses any study that declares them and writes no frame; the ruling of 2026-11-26
+  rested on full-privilege execution with no sandbox and on "no study needs it now", and named the plug-in
+  questions and the next contract version as the time to reopen it. A design with six `@security` conditions
+  exists and was never built. This repository does not show whether the requester's study declares post-steps
+  or how it builds its frame. No mode exists that verifies a frame a study built itself. **Recommendation for
+  the operator:** keep refusing; ask the requester what it needs; if the need is real, take a verify-only mode
+  (the study runs its steps, the tool checks that only columns were added and records the hash) to version 2.
+  The question went to the requester with the S1a and S7a rulings (`20261211T191842Z-b4c2ed52`). S6a is asked
+  again when it answers.

@@ -143,3 +143,15 @@ limit, and the report upstream as information.
   the hub" alone, because the fixed hub will drop the protections too. The fix waits for upstream's answer to
   the decoupling request. A partial landing of the wanted groups by hand is not planned: generated files are
   not hand-edited. P1.5 and the pin (P3.8a) stay blocked on this.
+
+## Progress, 2026-12-11, fourth entry: upstream accepted the decoupling
+
+agentteams answered the request (bus `20261211T191457Z-40187123`, at its v1.5.1): it will decouple control-plane
+write protection from `write_policy_frameworks`, through an explicit brief setting or a default when a hub is
+pinned, so that both the hub projection and the native render keep the protections of `.agentteams`,
+`.goose/recipes`, `.claude/agents` and the goose `team-builder` recipe without the pilot. It confirmed both
+render defects in 1.5.1 and gave their causes (goose sub-recipes built only from the roster; a blanket path
+replacement in the Codex generator). All three are tracked there for one change; it asks that the guard stay
+until they land. No release or date was named. The fix here (P10.4) stays blocked until that release exists.
+Since the triage was at 1.5.1, the fix may ship only on the 1.5 line: the order question between P10.7 and the
+pin (P3.8a) and ruling R4 then go to the operator together.

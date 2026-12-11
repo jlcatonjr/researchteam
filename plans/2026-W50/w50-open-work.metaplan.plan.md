@@ -119,7 +119,7 @@ flowchart TD
 | R10 (ruled) | The reply already sent accepted all seven survey items. Send a correction that four wait for rulings? And the shared adjudications file: allow it as a contract change, or ask the requester to split its file? | this review | P2 | send the correction; rule the shared file together with contract 1.2 |
 | R3 (ruled) | How is the cascade to the 15 derived repositories done? | P3.3 | P3 | each repository's own session, with a checklist from here |
 | R4 | Open the researchteam 1.5 line on agentteams 1.5.x? (A line move needs its own signed decision.) | P3.7, after the tag check | P3, P2 | yes; 1.5.0 carries the survey steps |
-| R6 | Step D part 2 (running post-steps): still deferred? | P2 S6a | P2 | still deferred until contract 1.2 is ruled |
+| R6 (ruled) | Step D part 2 (running post-steps): still deferred? | P2 S6a | P2 | still deferred until contract 1.2 is ruled |
 | R7 | PR #135: bring up to date and decide then, or close now? | P4.0 | P4 | bring up to date |
 | R8 | H4, `init --adopt`, the security repository plan, referee follow-ups: any wanted now? | P8.1 | P8 | none now |
 | R9 (ruled) | `references/bridges/` and `bridge-orchestrator.yaml`: keep, archive or delete? | P1.8 | P1 | keep untracked until the dry run shows whether a render still writes them |
@@ -127,8 +127,8 @@ flowchart TD
 | R12 | Delete any merged branches or worktrees, and under which clearance? | P9.10 | P9 | decide from the list |
 | R13 (ruled) | Four generated index files embed text of the untracked cascade request. Publish them in the archive, or leave them out? | P1.1a | P1 | leave them out; they are rebuildable |
 | R14 (ruled) | Approve the exact text of the notice to the survey requester | P2 S0a | P2 | after reading it |
-| R15 | Contract 1.2's open design choices | P2 S4b | P2 | from the design note |
-| R16 | Contract points 2 and 5 | P2 S4b | P2 | from the check tables |
+| R15 (ruled) | Contract 1.2's open design choices | P2 S4b | P2 | from the design note |
+| R16 (ruled) | Contract points 2 and 5 | P2 S4b | P2 | from the check tables |
 | R17 (ruled) | Round-2 scope from the requester and agenticStats: legacy-log and manifest-location relaxations; six display and assembly items | P2 S4b | P2 | decline the relaxations; decide the six from the table |
 | R18 | A roster fix that adds or removes agents | P6.3 | P6 | only if the check finds one is needed |
 | R19 | W3 to W7 for the integration branch | P7.1 | P7 | as the 1.3.3 plan recommends |
@@ -244,7 +244,7 @@ has 24 columns since v1.4.1) and a scope table for the operator.
 **Mechanical check after round 2:** see the last line of this section, written by the check itself.
 
 
-Mechanical check, end of 2026-12-11 (rerun in the evening): 136 steps in 11 steps files (2 blocked, 29 done, 105 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
+Mechanical check, end of 2026-12-11 (rerun at night): 142 steps in 11 steps files (2 blocked, 33 done, 107 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
 
 ## Rulings and progress, 2026-12-11, later in the day
 
@@ -295,3 +295,18 @@ plan P1 and three on PR #307), and what to do about the records missing for PRs 
   and plan rows S10a to S10m for the three accepted toolkit commands.
 - **Next with the operator:** the contract round S4b (C1 to C8, the survey contract version question, S1a, S6a,
   S7a).
+
+## Rulings and progress, 2026-12-11, night
+
+- **PR #309 merged** as `0013d75` on the operator's answer naming it and `8a5b249`; Tests green on `main`.
+- **Contract round held (plan P2, S4b):** C1 to C8 ruled as the design note recommended; a shared adjudications
+  file accepted in survey contract version 2, guarded (R6); open point 5 into version 2 and open point 2 by
+  design note (R16); the registry opens survey contract version 2. R15 is thereby ruled. Twelve rows were added
+  to plan P2 across the day (S10a to S10m, S4d to S4g, S7b, S7c).
+- **Not ruled: step D part 2 (S6a).** The operator asked for an investigation; its result and a question to the
+  requester are recorded in plan P2. The deferral of 2026-11-26 stands meanwhile.
+- **agentteams accepted the decoupling request (R21)** and confirmed both render defects; no release yet.
+- **Bus:** sent `20261211T191317Z-eb9e36ae`, `20261211T191323Z-ab3ac9bf`, `20261211T191842Z-b4c2ed52`;
+  acknowledged the two answers from agentteams (`20261211T183316Z-39a09b18`, `20261211T191457Z-40187123`).
+- **Still with the operator:** R4, R7, R8 (plan P8), R12, S6a after the requester's answer, the signing of the
+  day's `@security` rows, and the records missing for PRs #302 to #305.
