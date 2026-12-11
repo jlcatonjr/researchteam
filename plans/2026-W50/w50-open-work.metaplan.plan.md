@@ -1,6 +1,6 @@
 # Metaplan: all open and planned work, 2026-W50
 
-**Date:** 2026-12-11. **Status:** revised after two audits; in execution since 2026-12-11 (see the last two sections for rulings and progress). Steps done and
+**Date:** 2026-12-11. **Status:** revised after two audits; in execution since 2026-12-11 (see the dated sections at the end for rulings and progress; the last one governs). Steps done and
 open are counted in the mechanical-check line.
 
 **Basis.** `origin/main` at `a55767b` (researchteam `v1.4.2`, agentteams pin `v1.4.5`). Read on 2026-12-11:
@@ -120,8 +120,8 @@ flowchart TD
 | R10 (ruled) | The reply already sent accepted all seven survey items. Send a correction that four wait for rulings? And the shared adjudications file: allow it as a contract change, or ask the requester to split its file? | this review | P2 | send the correction; rule the shared file together with contract 1.2 |
 | R3 (ruled) | How is the cascade to the 15 derived repositories done? | P3.3 | P3 | each repository's own session, with a checklist from here |
 | R4 | Open the researchteam 1.5 line on agentteams 1.5.x? (A line move needs its own signed decision.) | P3.7, after the tag check | P3, P2 | yes; 1.5.0 carries the survey steps |
-| R6 | Step D part 2 (running post-steps): still deferred? | P2 S6a | P2 | after the investigation and the requester's answer (asked 2026-12-11; not ruled) |
-| R7 | PR #135: bring up to date and decide then, or close now? | P4.0 | P4 | bring up to date |
+| R6 (ruled) | Step D part 2 (running post-steps): still deferred? | P2 S6a | P2 | stays deferred; verify-only noted |
+| R7 (ruled) | PR #135: bring up to date and decide then, or close now? | P4.0 | P4 | bring up to date |
 | R8 | H4, `init --adopt`, the security repository plan, referee follow-ups: any wanted now? | P8.1 | P8 | none now |
 | R9 (ruled) | `references/bridges/` and `bridge-orchestrator.yaml`: keep, archive or delete? | P1.8 | P1 | keep untracked until the dry run shows whether a render still writes them |
 | R11 (ruled) | Publish the two cross-orchestrator files as they are, scrubbed, or keep them local? | P1.6b | P1, P3 | scrubbed: they list local repository paths |
@@ -245,7 +245,7 @@ has 24 columns since v1.4.1) and a scope table for the operator.
 **Mechanical check after round 2:** see the last line of this section, written by the check itself.
 
 
-Mechanical check, end of 2026-12-11 (rerun at night): 142 steps in 11 steps files (2 blocked, 33 done, 107 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
+Mechanical check, end of 2026-12-11 (rerun last): 142 steps in 11 steps files (2 blocked, 45 done, 95 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
 
 ## Rulings and progress, 2026-12-11, later in the day
 
@@ -283,7 +283,8 @@ other 35 goose recipes.
 
 Still open with the operator: R4 (the 1.5 line), R7 (PR #135), R8 (plan P8's items), R12, the contract round
 (R6, R15, R16: S1a, S4a design note first), the signing of the day's `@security` rows (now seven: the four of
-plan P1 and three on PR #307), and what to do about the records missing for PRs #302 to #305.
+plan P1 and three on PR #307), and what to do about the records missing for PRs #302 to #305. (Superseded: see the
+last entry of the day.)
 
 ## Rulings and progress, 2026-12-11, evening
 
@@ -309,5 +310,21 @@ plan P1 and three on PR #307), and what to do about the records missing for PRs 
 - **agentteams accepted the decoupling request (R21)** and confirmed both render defects; no release yet.
 - **Bus:** sent `20261211T191317Z-eb9e36ae`, `20261211T191323Z-ab3ac9bf`, `20261211T191842Z-b4c2ed52`;
   acknowledged the two answers from agentteams (`20261211T183316Z-39a09b18`, `20261211T191457Z-40187123`).
-- **Still with the operator:** R4, R7, R8 (plan P8), R12, S6a after the requester's answer, the signing of the
+- **Still with the operator (superseded: see the last entry of the day):** R4, R7, R8 (plan P8), R12, S6a after the requester's answer, the signing of the
   day's `@security` rows, and the records missing for PRs #302 to #305.
+
+## Rulings and progress, 2026-12-11, last entry of the day
+
+- **PR #310 merged** as `8338e3a` (contract-round records) on the operator's answer naming it and `0c86c54`.
+- **R7 ruled: "Salvage, then close".** Plan P4 is done: PR #311 (briefing records on current `main`) merged as
+  `7863736` on the operator's answer naming it and `63f5a65`; #135 closed as superseded.
+- **R6 ruled: "Stay deferred; note verify-only"** (step D part 2), after the requester's answer. Plan P2's rows
+  S6a, S6b, S6 and S6m are closed.
+- **Bus:** the inbox is empty. Sent `20261211T193638Z-8cb1d168`; acknowledged
+  the requester's two answers (`20261211T193130Z-72a2005d`, `20261211T193834Z-3263278c`).
+- **Open pull requests:** none of this session's.
+- **Still with the operator:** R4 (the 1.5 line; the hub fix may ship only there), R8 (plan P8), R12, the signing
+  of the day's `@security` rows (now nine: four of plan P1, three on PR #307, two on PR #311), the records
+  missing for PRs #302 to #305.
+- **Next for the session, no ruling needed:** step G (S2a, S2) and step E (S3); the version 2 text (S4d); plans
+  P5, P6, P7 (after the pin) and P9.

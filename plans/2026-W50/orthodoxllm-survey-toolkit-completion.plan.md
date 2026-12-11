@@ -3,7 +3,7 @@
 **Date:** 2026-12-11  
 **Week:** 2026-W50  
 **Trigger:** Cross-repo handoff `2026-W50-survey-pipeline-to-researchteam` (`20261211T140145Z-7f6b1fc4`) from `orthodoxllm`  
-**Status:** Planned
+**Status:** in execution; rulings and progress are in the dated sections at the end, and the latest governs.
 
 ## Design
 
@@ -171,7 +171,8 @@ This section and the steps CSV govern over everything above.
   locked commit and not run: the column is the last optional signed axis, added as `expires_at=<value>` only
   when non-empty, so an empty cell on a legacy row is supported by design. Not checked: whether step F treats
   an expired sign-off row as not clearing a gate. That check belongs to S2.
-- **S4b is smaller now:** it still holds the contract 1.2 design choices, S1a, S6a and S7a.
+- **S4b is smaller now:** it still holds the contract 1.2 design choices, S1a, S6a and S7a. (Superseded: all ruled;
+  fourth and fifth entries.)
 
 ## Steps added 2026-12-11: the three accepted commands (S10a to S10m)
 
@@ -218,4 +219,24 @@ points 2 and 5 together, "its own pull request each"), this entry governs.
   the operator:** keep refusing; ask the requester what it needs; if the need is real, take a verify-only mode
   (the study runs its steps, the tool checks that only columns were added and records the hash) to version 2.
   The question went to the requester with the S1a and S7a rulings (`20261211T191842Z-b4c2ed52`). S6a is asked
-  again when it answers.
+  again when it answers. (Superseded: ruled, fifth entry.)
+
+## Progress, 2026-12-11, fifth entry: step D part 2 ruled; the requester's append test
+
+- **S6a ruled: "Stay deferred; note verify-only".** The requester answered that neither of its studies declares
+  post-steps and that a verify-only form would meet any need it foresees. `survey-frame` keeps refusing a study
+  that declares post-steps. S6b, S6 and S6m are closed as not run. If a study ever needs post-steps, the form
+  to design is verify-only: the study runs its steps; the tool checks that units, order and existing columns
+  are byte-identical with only columns added, records the final hash, and (the requester's wish) the names of
+  the added columns in the provenance output. The contract text (4.5) still says the frame build runs each
+  step; survey contract version 2 (S4d) should say what the tool does today. Reply sent
+  (`20261211T193638Z-8cb1d168`).
+- **The requester's append test** (its message `20261211T193834Z-3263278c`; a scratch copy with a throwaway
+  key, reported by it, not run here): on its gates log migrated to the 24-column header, a new signed row
+  appended with and without `expires_at`; the ten legacy rows still verified; the chain check passed with a
+  legacy prefix of nine rows; `survey_status.py` at v1.4.2 cleared its four gates. Not tested there: an expired
+  or malformed `expires_at`, a HALT row, a second chained append.
+- **Two points it raised for us, not yet acted on:** `survey_verify.py` uses the agentteams installed in the
+  interpreter's site-packages and ignores one on `PYTHONPATH`, so a tester can verify with an older agentteams
+  without noticing (the status output names the version); and agentteams tag v1.4.5 reports itself as 1.4.4.
+  Both go to step S2's list.
