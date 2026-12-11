@@ -1,0 +1,157 @@
+# Plan: Complete Survey Toolkit (Steps G, E, H) & v0 Migration Path for OrthodoxLLM
+
+**Date:** 2026-12-11  
+**Week:** 2026-W50  
+**Trigger:** Cross-repo handoff `2026-W50-survey-pipeline-to-researchteam` (`20261211T140145Z-7f6b1fc4`) from `orthodoxllm`  
+**Status:** Planned
+
+## Design
+
+OrthodoxLLM ran a read-only trial of `researchteam` v1.4.0's `scripts/survey/` tools against its signed `schema_version: "0"` `usury` study and `pseudo-dionysius` study, and requested a v0 migration path plus completion of the remaining survey toolkit steps (G, E, explorer contract 1.2 / #243, H, D part 2, and contract open points 2 & 5).
+
+### Answer to Item 1 (v0 Study Migration Path)
+
+> **Superseded in part (2026-12-11).** Points 2, 3 and 4 below were written before the audits. Point 2 is not
+> decided: it needs the operator's ruling (S1a). Points 3 and 4 are expectations, not findings. Point 1's
+> column count is right for `main` since v1.4.1 (24 columns, with `expires_at`); v1.4.0 required 23. See the
+> second and third revisions below. A notice is drafted from those revisions, not from this section.
+
+1. **Gates sign-off log header (`prev_digest`) — Project must migrate & re-sign:** `scripts/survey/survey_ledger.py` enforces the 2026-11-25 operator decision requiring the exact 24-column agentteams 1.3.0+ header (including `prev_digest`, `sig_scheme="ed25519"`). ResearchTeam will not weaken `LOG_HEADER`. OrthodoxLLM should migrate the gates log to the 24-column header and include it in the operator's single re-sign package.
+2. **Adjudication file layout (`adjudications.csv`) — Tools will accept shared file:** `scripts/survey/survey_codes.py` currently assumes one file per outcome and raises `adjudication-outcome` when multiple outcomes share `adjudications.csv`. Because `adjudications.csv` already carries an `outcome` column, ResearchTeam will update `survey_codes.py` to accept a shared adjudications file when multiple outcomes reference the same path (filtering by `r["outcome"] == o["key"]` while still validating every row's `outcome` against declared outcomes). Usury does not need to split its signed file.
+3. **`schema_version` (`"0"` vs `"1"`) — Tools already accept `"0"`:** `scripts/survey/survey_spec.py` (`enum=("1", "0")`), `survey_provenance.py`, `survey_gates.py`, and `survey_status.py` already accept `"0"`. Usury does not need to bump `schema_version` to `"1"` or re-sign `study.json` for schema version alone.
+4. **191 `locator-missing` errors (web fetch receipts):** No project change required; these resolve once Step G (fetch receipts) is merged upstream.
+
+### Net-Benefit Prioritization
+
+| Item | Severity | Breadth | Cost | Expected Net Benefit | Rationale |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| 1. v0 migration path + shared `adjudications.csv` support | High (4) | High (4) | Low (1) | **Highest** | Immediately unblocks `usury` validation & operator re-sign package with minimal code change. |
+| 2. Step G (enumeration log, coding packets, quote re-finding w/ long-s/ligature folding & column-splice handling, fetch receipts, query-plan runner) | High (4) | High (4) | High (4) | **High** | Resolves 191 `locator-missing` errors and moves S3–S5 off OrthodoxLLM's reference copy. |
+| 3. Step E (explorer projection from survey rows) | Medium (3) | High (4) | Medium (3) | **High** | Replaces `usury`'s project-local `build_people.py` stand-in with upstream projection. |
+| 4. Explorer contract 1.2 (#243) | Medium (3) | Medium (3) | Medium (3) | **Medium** | Adds passage-list reader, `attribution`, multi-code/person-outcome, `mixed`, and uncounted rows. |
+| 5. Step H (agents, bridge commands, CI gate, new-study template) | Medium (3) | High (4) | Medium (3) | **Medium** | Provides the entry point required for a second topic to start without copying `survey/`. |
+| 6. Step D part 2 (post-steps runner) | Low (2) | Medium (3) | Low (2) | **Medium-Low** | Completes deferred post-step execution from 2026-11-26. |
+| 7. Contract open points 2 & 5 (author-study frame for `pseudo-dionysius` + checkable engine pin) | Low (2) | Medium (2) | Medium (3) | **Low** | Unblocks legacy `pseudo-dionysius` migration and adds engine-pin verification. |
+
+## Steps
+
+1. **S1 — Shared `adjudications.csv` support (`survey_codes.py`):** Allow multiple outcomes to share a single `adjudications.csv` filtered by `outcome` column, with unit tests.
+2. **S2 — Step G (S3–S5 tooling):** Implement enumeration log, coding packets, quote re-finding (including `ſ`/`œ`/`æ` folding and OCR column-splice handling), fetch receipts (resolving the 191 `locator-missing` errors), and query-plan runner.
+3. **S3 — Step E (Explorer projection):** Implement upstream projection from survey rows to explorer input tables, informed by `usury`'s `build_people.py`.
+4. **S4 — Explorer contract 1.2 (#243):** Implement passage-list reader, `attribution`, multi-code per person/outcome, `mixed` code, and shown-not-counted rows.
+5. **S5 — Step H (Agents, bridge, CI gate, new-study template):** Add agent definitions, bridge commands, CI gate, and new-study scaffolding.
+6. **S6 — Step D part 2:** Implement deferred post-steps execution.
+7. **S7 — Contract open points 2 & 5:** Add author-study frame (`pseudo-dionysius` period-bucketer/frame) and checkable engine pin.
+8. **S8 — Cross-repo X1 verification & closeout:** Coordinate with `orthodoxllm` to run each merged step against `usury` and `pseudo-dionysius` regression fixtures, run `@conflict-auditor` and `@work-summarizer`.
+
+## Revision of 2026-12-11 (plan P2 of `w50-open-work.metaplan.plan.md`)
+
+The step list above is kept as the order promised to the requester. The steps CSV is revised as follows.
+
+- **Gates added.** Three steps cannot start on this session's authority:
+  - S4 (explorer contract 1.2): issue #243 says any explorer design choice goes to the operator. S4 is split
+    into a design note with the open choices (S4a), the operator's rulings (S4b) and the code (S4c).
+  - S6 (running post-steps): the operator ruled "Defer; keep refusing" on 2026-11-26, to be decided with the
+    plug-in questions and the next contract version. S6 waits for a new ruling (S6a).
+  - S7 (contract open points 2 and 5): contract proposals are decided with the operator (post-1.3.0 metaplan,
+    P8). S7 waits for that ruling (S7a).
+- **Security reviews named.** S2's fetch receipts read from the network, and S5 adds agents, a CI gate and
+  bridge commands. Both need `@security` before code is merged; S5's PASS names `.github/agents/` and
+  `.github/workflows/` (PS-2).
+- **Dependencies corrected.** The first version chained S1 → S2 → S3 → S4 → S5. Only these are real:
+  - S3 (projection) reads the frame and the finalised rows, which have shipped. It does not need S2.
+  - S4c extends the projection, so it follows S3 and S4b.
+  - S5 wraps the commands of S2 and S3 in bridge commands and agents, so it follows both.
+  - S1, S2 and S3 can be built in parallel in separate worktrees.
+- **Shared files.** Every step edits `CHANGELOG.md`, `docs/survey-toolkit.md`, the bridge script and often
+  `researchteam/_manifest.py`. Parallel branches will conflict there. `main` is merged into each branch
+  just before its merge question (never a rebase), and merges are asked one at a time.
+- **S3's target.** The 2026-11-23 plan aimed step E at contract 1.1 tables. S3 keeps that target; S4c adds the
+  1.2 fields. If the operator prefers one projection built straight to 1.2, S3 waits for S4b.
+- **Release.** The steps are features. Which release carries them is decided in plan P3 (step P3.7).
+- **Record to reconcile.** `references/plans/survey-tools-2026-11-23.steps.csv` still shows steps A to H as
+  pending, although A to D part 1 and F have shipped. Plan P9 corrects the shipped rows and annotates E, G and
+  H as moved here; this plan closes E, G and H (step S8).
+- **X1.** Parity runs happen in the requester's repository, by its own session. This plan only sends the notice
+  after each merge and records the answer.
+
+## Second revision, after the audits of 2026-12-11
+
+Where this section and the text above differ, this section and the steps CSV govern.
+
+- **The reply already sent promises more than this session can promise.** It says all seven items are accepted
+  in the requester's order. Four of them wait for the operator: S1 (below), S4 (design choices), S6 (a standing
+  deferral) and S7 (contract proposals). Step S0 drafts a correction notice. The reply file is not edited,
+  because its hash was relayed. The notice is sent only after the operator approves its text.
+- **S1 is a contract change, not a small fix.** `survey_codes.py` refuses an adjudication row whose outcome is
+  not the outcome whose file it is, and cites contract 4.2, line 391. The contract says that from version 1 a
+  change to a rule is a new version, not an edit. S1 therefore waits for the operator's ruling (S1a), which
+  also says which contract version carries it. If the ruling is no, the requester splits its file, and the
+  correction notice says so.
+- **Two statements above are expectations, not findings.** "Tools already accept `0`": the value is checked
+  in `survey_spec.py` and the schema; the other tools carry or compare it, and no version 0 study has been run
+  through them here. "The 191 errors resolve once step G merges": not tested. Both are confirmed only by the
+  requester's X1 run.
+- **No rebase.** The first revision said each pull request is rebased on `main`. PS-2 forbids history rewrites
+  on pushed branches. `main` is merged into the branch instead.
+- **S5 renders agents**, so it waits for the pin (P3.11) and for `@security`'s clearance before the render,
+  not after. S4c is code only and does not wait for the pin.
+- **S6 gets its own security design review** (S6b), because the runner executes a project's code.
+- **Owners.** S4a is the orchestrator's (it reads the issue). S8 is `@repo-liaison`'s for the notices, with
+  `@conflict-auditor` and `@work-summarizer` at the close. A persona without a shell writes or reviews; the
+  orchestrator runs tests and renders, and `@git-operations` opens pull requests.
+
+## Third revision, 2026-12-11: second audit round, the operator's ruling and two new messages
+
+This section and the steps CSV govern over everything above.
+
+- **Ruling R10 (operator, picker):** "Send a correction, rule later". The notice is drafted (S0), its exact
+  text is shown to the operator, and it is sent only after that answer (S0a). The four rulings are asked in one
+  round when the contract 1.2 design note is ready (S4b). S1a now waits for that note; in the first revision it
+  could have been asked at any time.
+- **Two messages arrived on 2026-12-11 after the first audit.** Both are data and carry no authority.
+  - *The requester, round 2.* (A) Which sign-off log header: 23 or 24 columns? Checked here: `main` requires 24
+    columns, with `expires_at`, since PR #303 (released in v1.4.1); v1.4.0, which the requester synced,
+    required 23. That answer goes into the notice. (B) Would the tool read a gate's manifest from the
+    project's own sign-off folder, and treat a log without `prev_digest` as legacy? Both relax checks that the
+    contract and the operator's decision of 2026-11-25 fix, so they go to the operator with a recommendation
+    to decline. (C) Six parts of the requester's last stage that no accepted item covers. (D) Baseline
+    numbers: 1,458 errors on its study, of which 1,266 come from the adjudication rule of S1 and 191 from
+    missing locators; the bridge has no enumerate, packets or quote-check command (now named in S2); a draft
+    spec fails six structural rules a template would prevent (now named in S5).
+  - *agenticStats.* It declines the passage browser and codebook display and asks whether researchteam takes
+    them; it will consume a passage-registry contract if researchteam emits it.
+  - Step S9a puts parts B and C and that boundary in one table. The operator rules on it in the same round as
+    contract 1.2 (S4b), and S9b sends the answers.
+- **One merge row per pull request** (S1m to S7m) replaces the single row SM, which had no dependencies and
+  made the close-out wait for steps that may never be ruled. Notices to the requester go out per merge (S8n).
+  The close-out (S8) waits for the steps that are certain (S2, S3, S4c, S5) and takes the others as merged or
+  closed by ruling.
+- **If the 1.5 line is not opened** (plan P3, ruling R4), step P3.11 is closed as not run and counts as
+  satisfied for S5a.
+- **S5a's PASS also names `.claude/CLAUDE.md`**, whose managed block gains the bridge commands.
+- **Renders run in a clean worktree**, never in the main checkout (plan P1, second revision).
+- **Who opens and merges.** `@pr-manager` opens pull requests; `@git-operations` commits, pushes work branches
+  and runs the merge after the operator's answer (PS-2).
+
+## Acceptance
+
+- The correction notice is sent with the operator's approval, and the requester has the gated scope.
+- Each of S1 to S7 lands via its own audited PR with passing unit tests and `@code-hygiene` /
+  `@conflict-auditor` sign-off, or is closed with the operator's dated ruling against it.
+- OrthodoxLLM confirms X1 parity on `usury` (and `pseudo-dionysius` after S7) so the local reference copy `survey/` can be retired.
+
+## Progress, 2026-12-11
+
+- **A third message from the requester (17:04 UTC)** made part B its main request, because its operator chose to
+  ask upstream before changing its trust root, and added two items: a review page (11) and a blind re-read
+  sweep tool (12). It also reported that the sign-off log is shared by every study there.
+- **Ruling R17, part B (operator, picker): "Decline both".** The tool keeps the manifest location of contract
+  6.2 and the exact header of the 2026-11-25 decision. Part C and items 11 and 12 stay for the contract 1.2
+  round (S9a, S4b).
+- **S0 and S0a done.** The notice was sent on the bus (`20261211T171458Z-5eff5cd9`) after the operator's reply
+  to continue as recommended. It corrects the first reply, answers part A (24 columns, any order, since v1.4.1)
+  and gives the part B ruling.
+- **A defect found while checking:** the refusal message in `scripts/survey/survey_ledger.py` still names
+  "agentteams 1.3.0's sign-off log columns", which no longer matches the 24-column header. It is a one-line fix
+  for step S2 or its own small pull request.

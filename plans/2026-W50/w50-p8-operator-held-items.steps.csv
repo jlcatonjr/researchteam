@@ -1,0 +1,4 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+P8.1,orchestrator,Ask the operator about items 1 8 9 and 10 (H4; init --adopt; the security repository plan; referee follow-ups),this plan's table,rulings,pending,picker; items 2 to 7 only if the operator opens them,M0
+P8.2,orchestrator,If H4 is asked for: run its steps 2 to 6 as that plan says; hand over script 26,references/plans/post-1.3.0-h4-app-authorization.plan.md,operator's copy and command,pending,the operator signs; not while a pull request with log or registry changes is open,P8.1
+P8.3,work-summarizer,Record each answer in the item's own steps file and in the daily summary; note the 2027-02-18 date,P8.1,updated records,pending,rides the P9 records pull request; item 9's note goes on the tracked copy under references/plans/archive/2026-W42/,P8.1

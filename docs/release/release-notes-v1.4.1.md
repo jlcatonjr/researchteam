@@ -1,0 +1,13 @@
+A patch of the researchteam 1.4 line (tag `v1.4.1`, on `release/1.4`). It pins agentteams `v1.4.4` (`9d63de8081652917d26df64dc39b1989387ffeb1`), up from `v1.4.0` (`71b83790`), and ships the `1.4.x` canonical hub standardization merged in PR #303.
+
+These notes were written on 2026-12-11 from the `CHANGELOG.md` entry and the tagged files. Who signed the tag, its verification output, test results and the review record were not recorded with release notes at release time and are not repeated here.
+
+- **agentteams 1.4.4.** `toolchain.lock`, the `update` / `research` extras in `pyproject.toml`, `.github/agentteams-autosync-ref`, and `scripts/term-index-core/PINNED.json` move from agentteams `v1.4.0` (`71b83790`) to the signed tag `v1.4.4` (`9d63de80`).
+- **Canonical multi-framework sync hub (PR #303).** The Claude-pinned canonical hub (`.agentteams/canonical/` with `.agentteams/pin.json`) is projected across the six standard surfaces: `claude`, `copilot-vscode`, `goose`, `codex`, `grok` and `agents-md`. The 16 agents that were previously stubbed are de-bridged, and the `interpretation-advisor` notes are kept.
+- **Survey sign-off log header.** `scripts/survey/survey_ledger.py` and `tests/test_conflict_log.py` are aligned with agentteams `1.4.x`. `LOG_HEADER` now has 24 columns and includes `expires_at`, listed between `text_digest` and `sig_scheme`; in v1.4.0 the header had 23 columns without it. The tool requires a study's sign-off log header to hold exactly the columns of `LOG_HEADER`, each once, in any order. A sign-off log written for v1.4.0 has no `expires_at` column, so the v1.4.1 tool refuses it (a `ledger-log` finding naming the missing column) until the column is present. This affects a derived repository that keeps a survey study. No migration procedure for existing logs has been reviewed.
+
+**Moving a derived repository.** v1.4.1 is a move within the 1.4 line, so `toolchain.lock` keeps its `.tag=` lines. Verify the signed researchteam tag `v1.4.1`, install plain researchteam at the commit it peels to (keeping agentteams' `signing` extra where signed decision rows or `toolchain-group.json` are used), run `researchteam update --ref v1.4.1`, and run `python3 scripts/check_toolchain.py --write-lock --tag researchteam=v1.4.1 --tag agentteams=<the agentteams tag already locked>`. A derived repository locks agentteams separately, so it does not install the `update` extra for a patch move.
+
+**Versions after this tag.** `release/1.4` is merged forward into `main`, which then builds the next version's `.devN` from its nearest tag.
+
+Policy: `docs/release-policy.md`, "Moving a derived repository to a new line" and "The 1.4 line". Full entry: `CHANGELOG.md`.

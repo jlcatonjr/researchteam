@@ -1,0 +1,7 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+P5.1,technical-validator,Re-read scripts/check_citation_integrity.sh on main; confirm each of the five causes still holds,issue 236; the script at main's head,cause table,pending,read-only; the issue's line numbers are from an older commit,P1.10
+P5.2,primary-producer,Fixture project under tests/fixtures/ with invented names: one case per cause; one truly-uncited entry; and cases that trip each blocking check; failing tests,P5.1,fixture; tests,pending,the repository has no project of its own to compare on; the orchestrator runs the tests under C and UTF-8 locales,P5.1
+P5.3,primary-producer,Fix causes 1 2 3 and 5; decide cause 4 (opt-in or leave) without changing the blocking checks' inputs; update the docs text,P5.2,fix branch,pending,advisory-only change,P5.2
+P5.4,orchestrator,Run the script on the fixture before and after; @technical-validator reads both outputs and the docs text,P5.3,comparison,pending,the blocking findings must be byte-identical and non-empty,P5.3
+P5.5,code-hygiene,Audit the change,P5.3,audit,pending,,P5.3
+P5.6,orchestrator,@pr-manager opens the pull request; conflict audit; head-branch check; operator's live answer naming the pull request and head; @git-operations merges; verify main; issue closed,P5.4; P5.5,merged,pending,PS-2,P5.4;P5.5

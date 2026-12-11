@@ -1,0 +1,9 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+P4.0,orchestrator,Ask the operator (R7): bring the pull request up to date and decide then; or close it now,PR 135,ruling,pending,picker,M0
+P4.1,git-operations,Confirm the branch's worktree is clean; merge main into feat/briefing-records; resolve the shared-file conflicts; or decide to re-implement on a new branch,PR 135; origin/main,updated branch,pending,no rebase and no force-push; the worktree was clean with 3 commits ahead on 2026-12-11,P4.0;P1.10
+P4.2,technical-validator,Check the script against the current literature-library layout; the manifest; the docs drift tests,updated branch,validation note,pending,read-only,P4.1
+P4.3,git-operations,Run the full test suite; push; confirm tests (3.10) and tests (3.13) run on the head,P4.2,green head,pending,no checks does not count as green,P4.2
+P4.4,security,Review the new head (external claims ingested; tracked store refused; TTL rules),P4.3,PASS or findings,pending,the earlier review was another repository's,P4.3
+P4.5,code-hygiene,Audit the new head,P4.3,audit,pending,,P4.3
+P4.6,orchestrator,Conflict audit; check that no session still works in the branch's worktree; ask the operator: merge at this head or close,P4.4; P4.5,operator ruling,pending,picker naming the pull request and head; the question says the head branch is deleted at merge and its worktree is left without a branch,P4.4;P4.5
+P4.7,git-operations,Merge at the approved head and verify main; or close and record the reason (the branch and its worktree are then kept),P4.6,merged or closed,pending,PS-2,P4.6
