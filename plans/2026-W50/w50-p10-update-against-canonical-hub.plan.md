@@ -104,3 +104,37 @@ limit, and the report upstream as information.
 - **Owed here:** P10.2 (classify the 81 files); the fix itself, which waits for agentteams' answer on which
   reading is intended; widening reviewer-gate item 1; the parser and coverage follow-ups named in the metaplan.
 - **R3 depends on this plan:** derived repositories were advised to wait for the fix before adopting the hub.
+
+## Progress, 2026-12-11, third entry: upstream's answer, the classification and ruling R21
+
+- **agentteams answered** (bus `20261211T183316Z-39a09b18`, triage at its v1.5.1): the native render's reading is
+  the intended one; the hub projection ignoring `write_policy_frameworks` is a confirmed defect, still present
+  in 1.5.1; it plans a fix in the projection and a parity test, and asks that the guard stay until then. So
+  option 1 of this plan ("upstream fixes the projection") will REMOVE the protections on Claude and goose for
+  this brief, not keep them.
+- **Ruling R21 (operator, picker): "Keep them; ask upstream to decouple".** The request went to agentteams
+  (`20261211T184940Z-4b5fe4c2`): let a project keep control-plane write protection of the hub and agent folders
+  without turning the orchestrator-only pilot on for those surfaces. Until that exists no render that drops
+  them lands, the guard stays, and autosync pull requests stay unmerged.
+- **P10.2, classification of the stopped render** (110 modified files; 28 volatile; 82 others, one more than
+  first counted):
+
+  | Class | Where | What |
+  |---|---|---|
+  | Wanted | `.github/agents` (32 files), its graphs (3) | `handoffs:` restored in the front matter; graphs redrawn |
+  | Wanted | `.codex/agents` (32) | real handoff lists replace "declares no handoffs" |
+  | Wanted | `.claude/CLAUDE.md`, `AGENTS.md`, `runtime-handoffs.json` | two agents added to the roster; their handoffs |
+  | Wanted | three coord-hook examples, `_build-description.json` | `--dir` argument; `team_id` |
+  | Wanted | `.codex`, `.goose` (about 8) | reference paths point to the surface's own folder |
+  | Policy | `.codex/agents` (33; 23 with a new section) | role gate (tools narrowed to read and search) and the Write Policy section: correct under the native reading; `main` lacks them since PR #303 |
+  | Policy | `.goose/sandbox.sb`, `.claude/settings.hooks.example.json`, `.goose/recipes/team-builder.yaml` | the protections of ruling R21: do not land |
+  | Defect | `.goose/recipes/orchestrator.yaml` | the `tool_pandoc` sub-recipe is dropped though its recipe exists |
+  | Defect | `.codex/agents/security.toml` | a list of guarded agent-file globs is rewritten to a `.codex` path that does not exist |
+
+  Not determined: whether every removed hunk in four goose recipes lies inside a generator fence; why the goose
+  navigator text points to a `project-map.md` that does not exist. Both defects were reported upstream in the
+  same message.
+- **What follows for the steps:** P10.4 onward (the fix here) cannot be "make the update command project from
+  the hub" alone, because the fixed hub will drop the protections too. The fix waits for upstream's answer to
+  the decoupling request. A partial landing of the wanted groups by hand is not planned: generated files are
+  not hand-edited. P1.5 and the pin (P3.8a) stay blocked on this.

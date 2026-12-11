@@ -243,7 +243,7 @@ has 24 columns since v1.4.1) and a scope table for the operator.
 **Mechanical check after round 2:** see the last line of this section, written by the check itself.
 
 
-Mechanical check, end of 2026-12-11 (rerun after the later rulings): 130 steps in 11 steps files (1 blocked, 26 done, 103 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
+Mechanical check, end of 2026-12-11 (rerun in the evening): 136 steps in 11 steps files (1 blocked, 29 done, 106 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
 
 ## Rulings and progress, 2026-12-11, later in the day
 
@@ -282,3 +282,15 @@ other 35 goose recipes.
 Still open with the operator: R4 (the 1.5 line), R7 (PR #135), R8 (plan P8's items), R12, the contract round
 (R6, R15, R16: S1a, S4a design note first), the signing of the day's `@security` rows (now seven: the four of
 plan P1 and three on PR #307), and what to do about the records missing for PRs #302 to #305.
+
+## Rulings and progress, 2026-12-11, evening
+
+- **PR #308 merged** as `63a4d9e` on the operator's answer naming it and `c4db10f`; Tests green on `main`.
+- **agentteams confirmed the hub defect and said the native reading is intended** (plan P10, third entry).
+- **Ruling R21 (operator, picker): "Keep them; ask upstream to decouple"**, on the hub's write protections.
+  Sent to agentteams as `20261211T184940Z-4b5fe4c2`. Consequence for the order: P10's fix, the render (P1.5)
+  and the pin (P3.8a) now wait for upstream's answer, and autosync pull requests stay unmerged meanwhile.
+- **Done without a ruling:** P10.2 (classification), P3.1 (settings table and checklist), S4a (design note),
+  and plan rows S10a to S10m for the three accepted toolkit commands.
+- **Next with the operator:** the contract round S4b (C1 to C8, the survey contract version question, S1a, S6a,
+  S7a).
