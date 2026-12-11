@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import os
 import sys
+import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -63,7 +64,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
-from survey_cells import _period as cell_period, is_counted, quoted_csv  # noqa: E402
+from survey_cells import cell_period, frame_outcomes, is_counted, quoted_csv  # noqa: E402
 from survey_core import (  # noqa: E402
     Finding, SurveyUsageError, load_json_strict, parse_args, print_findings, q, read_capped, reason, safe,
     sha256_bytes, symlink_components, usage_exit,
@@ -181,9 +182,10 @@ def check_tiers(spec: dict, config: dict, where: str) -> list:
 
 
 def project_persons(spec: dict, registry: list, attribution: dict, evidence: list, persons: dict, periods: dict,
-                    unplaced: str | None) -> tuple:
-    """``(rows, findings)``: one explorer person per registry row, in registry order."""
-    author_of, kind_of, findings = authors(attribution, persons)
+                    unplaced: str | None, author_of: dict, kind_of: dict) -> tuple:
+    """``(rows, findings)``: one explorer person per registry row, in registry order. *author_of* and *kind_of* are
+    what ``authors`` gives."""
+    findings = []
     counted_tiers = set(spec["evidence"]["counted_tiers"])
     person_of = lambda pid: persons.get(pid, pid)  # noqa: E731
     rows = []
@@ -209,12 +211,10 @@ def project_persons(spec: dict, registry: list, attribution: dict, evidence: lis
     return rows, findings
 
 
-def project_codes(spec: dict, rollup: list, final_rows: list, attribution: dict, persons: dict, known: set) -> tuple:
-    """``(rows, findings)``: one explorer code per rollup row and rolled-up outcome (section 9, lines 976-977)."""
-    from survey_codes import coded_outcomes
-
-    outcomes = {k: o for k, o in coded_outcomes(spec).items() if o["rollup"] != "none"}
-    author_of, _kinds, _f = authors(attribution, persons)
+def project_codes(spec: dict, rollup: list, final_rows: list, attribution: dict, author_of: dict, known: set) -> tuple:
+    """``(rows, findings)``: one explorer code per rollup row and rolled-up outcome (section 9, lines 976-977).
+    *author_of* is what ``authors`` gives."""
+    outcomes = frame_outcomes(spec)
     behind: dict = {}  # (person, outcome) -> [(code, evidence ids)] in final-file order
     for r in final_rows:
         a = attribution.get(r["unit_id"])
@@ -233,11 +233,12 @@ def project_codes(spec: dict, rollup: list, final_rows: list, attribution: dict,
             value = r[key]
             missing = o.get("missing", "NE")
             labels = {lv["code"]: lv["label"] for lv in o["levels"]}
+            skipped = set(o.get("na_codes", [])) | {missing}  # the codes the rollup itself sets aside (roll_up)
             established = value != missing
             ids: list = []
             if established:
                 for code, evs in behind.get((pid, key), []):
-                    if code == value or (value == MIXED and code in labels):
+                    if code == value or (value == MIXED and code not in skipped):
                         ids += [e for e in evs if e not in ids]
                 if not ids:
                     findings.append(Finding("explorer-code-evidence", f"person {q(pid)}, outcome {q(key)}",
@@ -295,7 +296,8 @@ def main(argv=None) -> int:
     out_rels = [f"{folder.repo_rel}/{name}" for name in ("persons.csv", "evidence.csv", "codes.csv")]
     config_rel = f"{folder.repo_rel}/{CONFIG}"
     rollup_rel, rollup_rec = rollup_rp.repo_rel, record_rel(rollup_rp.repo_rel)
-    if rollup_rel in out_rels or rollup_rel == config_rel:
+    fold = lambda p: unicodedata.normalize("NFC", p).casefold()  # noqa: E731  (as load_final compares paths)
+    if fold(rollup_rel) in {fold(p) for p in out_rels + [config_rel]}:
         return refuse(f"the rollup file {q(rollup_rel)} would be an output or explorer.json; nothing was written")
     for rel in (rollup_rec, config_rel):
         links = symlink_components(root, rel)
@@ -309,7 +311,11 @@ def main(argv=None) -> int:
     rollup_data, error = read_input(root, rollup_rel)
     if rollup_data is None:
         return refuse(f"{error}; run survey-rollup first; nothing was written")
-    rec_data = read_input(root, rollup_rec)[0] if os.path.lexists(root.joinpath(*rollup_rec.split("/"))) else None
+    rec_data = None
+    if os.path.lexists(root.joinpath(*rollup_rec.split("/"))):
+        rec_data, error = read_input(root, rollup_rec)
+        if rec_data is None:
+            return refuse(f"{error}; nothing was written")
     persons, merge_findings = merged_persons(study, overrides_bytes(study, loaded))
     if merge_findings:
         print_findings(merge_findings)
@@ -349,12 +355,13 @@ def main(argv=None) -> int:
     if evidence.findings or registry.findings:
         print_findings(evidence.findings + registry.findings)
         return refuse("the evidence file or the registry cannot be read; nothing was written")
+    author_of, kind_of, a_findings = authors(loaded.attribution, persons)
     ev_rows, ev_findings = project_evidence(evidence.rows, persons)
     person_rows, p_findings = project_persons(spec, registry.rows, loaded.attribution, [r for _n, r in evidence.rows],
-                                              persons, periods, unplaced)
-    code_rows, c_findings = project_codes(spec, rolled.rows, loaded.rows, loaded.attribution, persons,
+                                              persons, periods, unplaced, author_of, kind_of)
+    code_rows, c_findings = project_codes(spec, rolled.rows, loaded.rows, loaded.attribution, author_of,
                                           {r["person_id"] for _n, r in registry.rows})
-    findings += ev_findings + p_findings + c_findings
+    findings += ev_findings + a_findings + p_findings + c_findings
     if findings:
         print_findings(findings)
         return refuse("the rows cannot be projected to explorer contract 1.1 without a guess; nothing was written")

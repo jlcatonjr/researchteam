@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from survey_support import ROOT, STUDY_REL, edit_spec, make_repo, run, survey_provenance as prov, tree
+from survey_support import EXAMPLE, ROOT, STUDY_REL, edit_spec, make_repo, run, survey_provenance as prov, tree
 
 _saved = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
@@ -85,7 +85,7 @@ def _explorable(root):
                                                b"Invented harbour register,"))
 
 
-def _repo(tmp_path, mutate=None, *, config=CONFIG, explorable=True, rollup=True):
+def _repo(tmp_path, mutate=None, *, config=CONFIG, explorable=True, rollup=True, rows=None):
     def both(s):
         _no_split(s)
         if mutate is not None:
@@ -95,6 +95,8 @@ def _repo(tmp_path, mutate=None, *, config=CONFIG, explorable=True, rollup=True)
     (root / EXP).mkdir()
     if explorable:
         _explorable(root)
+    if rows is not None:
+        rows(root)
     if config is not None:
         (root / EXP / "explorer.json").write_text(json.dumps(config, indent=1) + "\n", encoding="utf-8")
     (root / EXP / "works.csv").write_text(WORKS, encoding="utf-8")
@@ -200,6 +202,76 @@ def test_project_evidence_reads_a_merged_id_as_its_person():
     assert "unit_id" not in out[0] and "downgraded_from" not in out[0]
 
 
+def _not_established(root):
+    """warden-02's passage coded NA by both coders, without an adjudication: its rollup is the missing value."""
+    rows = root / ROWS
+    codes = (rows / "codes-slack_bell.csv").read_bytes()
+    for before in (b"p-002,warden-02,slack_bell,against,A", b"p-002,warden-02,slack_bell,tolerates,B"):
+        codes = codes.replace(before, before.replace(b"against", b"NA").replace(b"tolerates", b"NA"))
+    (rows / "codes-slack_bell.csv").write_bytes(codes)
+    adj = rows / "adjudications-slack_bell.csv"
+    adj.write_bytes(b"".join(line for line in adj.read_bytes().splitlines(keepends=True)
+                             if not line.startswith(b"p-002,")))
+
+
+def test_an_unestablished_code_is_written_with_established_false(tmp_path):
+    """The rollup's missing value (NE) is a code row with established false and no evidence ids."""
+    root = _repo(tmp_path, rows=_not_established)
+    code, out, _ = _project(root)
+    assert code == 0, out
+    assert (root / EXP / "codes.csv").read_bytes() == (
+        CODES.splitlines(keepends=True)[0] + CODES.splitlines(keepends=True)[1]
+        + b'"warden-02","slack_bell","Ringing the bell at slack water","NE","false","",""\n')
+
+
+def test_a_draft_study_projects_over_a_stale_rollup_record(tmp_path):
+    """4.6, line 568: a draft study reports the stale record and writes the tables all the same."""
+    root = _repo(tmp_path, lambda s: s.__setitem__("status", "draft"))
+    (root / OUT / "rollup.csv.provenance.json").unlink()
+    code, out, _ = _project(root)
+    assert code == 0, out
+    assert "reported:" in out
+    assert (root / EXP / "codes.csv").read_bytes() == CODES
+
+
+def _spec(rollup="max-order"):
+    spec = json.loads((EXAMPLE / "study.json").read_text(encoding="utf-8"))
+    del spec["unit"]["rollup_by"]
+    spec["outcomes"][0]["rollup"] = rollup
+    return spec
+
+
+ATTRIBUTION = {"p-001": {"person_id": "warden-01", "author_kind": "person", "status": "firm", "genre": "logbook"},
+               "p-004": {"person_id": "warden-01", "author_kind": "person", "status": "firm", "genre": "letter"}}
+
+
+def _final(unit, code, ids):
+    return {"unit_id": unit, "outcome": "slack_bell", "code": code, "pass": "final", "evidence_ids": ids}
+
+
+def test_project_codes_mixed_carries_the_evidence_behind_every_counted_code():
+    """A mixed value: the evidence of each code the rollup weighed, not of the NA it set aside."""
+    rows = [_final("p-001", "for", "ev-001;ev-002"), _final("p-004", "against", "ev-009"),
+            _final("p-004", "NA", "ev-010")]
+    out, findings = survey_explorer.project_codes(_spec("mixed-if-conflict"), [{"person_id": "warden-01",
+                                                                               "slack_bell": "mixed"}],
+                                                  rows, ATTRIBUTION, {"p-001": "warden-01", "p-004": "warden-01"},
+                                                  {"warden-01"})
+    assert findings == []
+    assert out == [{"person_id": "warden-01", "key": "slack_bell", "label": "Ringing the bell at slack water",
+                    "value_label": "mixed", "established": "true", "basis": "", "evidence_ids": "ev-001;ev-002;ev-009"}]
+
+
+def test_project_codes_refuses_a_value_with_no_evidence_and_an_unknown_person():
+    author_of = {"p-001": "warden-01", "p-004": "warden-01"}
+    out, findings = survey_explorer.project_codes(_spec(), [{"person_id": "warden-01", "slack_bell": "for"}],
+                                                  [_final("p-001", "for", "")], ATTRIBUTION, author_of, {"warden-01"})
+    assert out == [] and [f.rule for f in findings] == ["explorer-code-evidence"]
+    out, findings = survey_explorer.project_codes(_spec(), [{"person_id": "warden-77", "slack_bell": "for"}],
+                                                  [], ATTRIBUTION, author_of, {"warden-01"})
+    assert out == [] and [f.rule for f in findings] == ["explorer-code-person"]
+
+
 # --------------------------------------------------------------------------- refusals
 def test_an_existing_different_output_is_refused(tmp_path):
     root = _repo(tmp_path)
@@ -242,6 +314,23 @@ def test_a_rollup_with_a_stale_record_is_refused(tmp_path):
     _refused(root, needle="not a current output of survey-rollup")
 
 
+@pytest.mark.parametrize("how", ["unreadable", "too large"])
+def test_a_rollup_record_that_cannot_be_read_is_refused(tmp_path, monkeypatch, how):
+    """A record that exists but cannot be read is not taken as absent."""
+    root = _repo(tmp_path)
+    rec = root / OUT / "rollup.csv.provenance.json"
+    if how == "unreadable":
+        rec.unlink()
+        rec.mkdir()
+        needle = "cannot be read"
+    else:
+        monkeypatch.setattr(survey_explorer, "MAX_INPUT_BYTES", len((root / OUT / "rollup.csv").read_bytes()))
+        assert rec.stat().st_size > survey_explorer.MAX_INPUT_BYTES
+        needle = "is larger than"
+    out = _refused(root, needle=needle)
+    assert "rollup.csv.provenance.json" in out
+
+
 def test_a_final_file_that_is_not_current_is_refused(tmp_path):
     root = _repo(tmp_path)
     (root / OUT / "final.csv.provenance.json").unlink()
@@ -251,6 +340,11 @@ def test_a_final_file_that_is_not_current_is_refused(tmp_path):
 def test_a_missing_explorer_json_is_refused(tmp_path):
     root = _repo(tmp_path, config=None)
     _refused(root, needle="explorer.json")
+
+
+def test_an_explorer_json_that_is_not_an_object_is_refused(tmp_path):
+    root = _repo(tmp_path, config=[CONFIG])
+    _refused(root, needle="is not a JSON object")
 
 
 def _config(**changes):
@@ -306,6 +400,7 @@ def test_a_person_with_no_author_kind_is_refused(tmp_path):
     (("out/final.csv", "out/rollup.csv", "../elsewhere"), ""),
     (("out/final.csv", "repo:rollup.csv", "explorer"), ""),
     (("out/final.csv", "explorer/codes.csv", "explorer"), "would be an output"),
+    (("out/final.csv", "explorer/CODES.csv", "explorer"), "would be an output"),
 ])
 def test_where_the_paths_may_not_go(tmp_path, args, needle):
     root = _repo(tmp_path)
