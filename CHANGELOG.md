@@ -5,6 +5,19 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### fixed (false "uncited" advisories in the citation check, issue #236)
+
+- **`scripts/check_citation_integrity.sh`** no longer reports cited entries as `NEEDS-REVIEW[PE]`. The advisory
+  matchers (`[CU]`, `[RM]`, `[PE]`) now read multi-author and "et al." groups and credit every author named,
+  surnames with non-ASCII letters, bulleted or numbered reference-list entries, and Pandoc `[@key]` and `@key`
+  citations (by exact key). They run under `LC_ALL=C`, so the result does not depend on the locale.
+  - Subdirectory files stay out of scope by default. `CITATION_INTEGRITY_SUBDIR_CITES=1` lets them count as
+    citing an entry for `[PE]` only.
+  - No `DEFECT` changes: `[NOBIB]` and `[REFURL]` keep their own matching, and the blocking lines on the new
+    fixture project (`tests/fixtures/citation_advisories/`) are byte-identical before and after.
+  - Tests: `tests/test_citation_integrity_advisories.py`, under the C and a UTF-8 locale. Documented in
+    `docs/citation-claim-audit-protocol.md`.
+
 ### added (briefing records: the literature library's short-lived record class)
 
 - **`scripts/briefing_library.py`** (`ingest`, `check`, `query`; bridge `briefing-ingest`, `briefing-check`,
