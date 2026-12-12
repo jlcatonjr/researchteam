@@ -240,3 +240,23 @@ points 2 and 5 together, "its own pull request each"), this entry governs.
   interpreter's site-packages and ignores one on `PYTHONPATH`, so a tester can verify with an older agentteams
   without noticing (the status output names the version); and agentteams tag v1.4.5 reports itself as 1.4.4.
   Both go to step S2's list.
+
+## Progress, 2026-12-12
+
+- **Step G scope (operator, picker):** "Offline parts now; fetch as a design note". The query-plan runner is
+  held. S0 covers a query plan in version 2 studies only (contract 13.8). `survey-validate` and `survey-rows` do
+  not call the re-finder. Re-finding uses a separate comparison fold ("Separate comparison fold"); rule 1.10 is
+  unchanged.
+- **S2a (`@security`): CONDITIONAL PASS** to design. Eleven conditions for any network code; three for the
+  offline parts. Fetch receipts (S2f) must restate them.
+- **The 191 `locator-missing` errors:** the expectation that step G clears them (lines 22, 29 and 39 above) now
+  belongs to row S2f, which holds fetching. The merged offline parts do not fetch.
+- **Explorer 1.2 rulings (rows S4c, S4c2):** the person check on passages stays and the projection maps merged
+  ids; a reason on a counted row is an error in both files; split values are `key=value` joined with `;`;
+  `rollup_rule` on every rolled-up row; a split row's evidence is limited to that split's counted passages; the
+  attribution status map is declared in `explorer.json`. Choices not ruled stay labelled "not ruled" in section
+  9.1.
+- **Merged:** PR #321 (version 2 in the tools; `d995e34`), #322 (explorer 1.2; `54cd400`), #323 (plan P11, not
+  this plan's), #324 (the 1.2 projection; `ecaabe1`) and #325 (step G offline parts; `0dc1297`).
+- **Follow-ups sent to "step S2's list" on 2026-12-11** (the `survey_ledger.py` message, the expired sign-off
+  check, `survey_verify.py` and `PYTHONPATH`, tag v1.4.5's version) were not taken by S2. They are row S2k.
