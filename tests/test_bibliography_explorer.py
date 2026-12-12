@@ -218,7 +218,7 @@ def test_quote_is_kept_exactly_and_other_cells_are_trimmed(inputs):
 def test_evidence_basis_reporter_and_note_are_carried(inputs):
     """Contract 1.1: the three optional evidence columns reach the explorer file; empty cells are omitted."""
     doc, run, _ = export(inputs)
-    assert run.errors == [] and doc["schema_version"] == "1.1"
+    assert run.errors == [] and doc["schema_version"] == "1.2"
     ev = {e["id"]: e for e in doc["evidence"]}
     assert (ev["ev-005"]["basis"], ev["ev-005"]["reporter"], ev["ev-005"]["note"]) == \
         ("reported", "the encyclopedia's anonymous editor", "The entry names no source for this.")
@@ -250,6 +250,160 @@ def test_a_reporter_column_without_a_basis_column_is_an_error(inputs):
              {"ev-005": "the", "ev-006": ",", "ev-009": "Ionuţ"}[row_id])
     _, run, _ = export(inputs)
     assert len([e for e in run.errors if "reporter is given without a basis" in e]) == 2
+
+
+# --------------------------------------------------------------------------- contract 1.2
+def add_columns(path: Path, values: dict) -> None:
+    """Append columns to a CSV; *values* maps column -> {first cell: value} (other rows empty)."""
+    rows = list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"), newline="")))
+    first = next(iter(rows[0]))
+    columns = list(rows[0]) + list(values)
+    for row in rows:
+        for column, cells in values.items():
+            row[column] = cells.get(row[first], "")
+    out = io.StringIO(newline="")
+    writer = csv.DictWriter(out, columns, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    path.write_text(out.getvalue(), encoding="utf-8")
+
+
+def test_a_1_1_input_exports_unchanged_apart_from_the_version(inputs):
+    """C8: the example inputs use no 1.2 column; the committed file differs from 1.1 only in schema_version."""
+    doc, run, _ = export(inputs)
+    assert run.errors == [] and doc["schema_version"] == "1.2" and "passages" not in doc
+    assert "passages" not in doc["meta"]["counts"]
+    text = exporter.dumps(doc)
+    assert not re.search(r'"(attribution|counted|not_counted_reason|split|rollup_rule)"', text)
+
+
+def test_attribution_and_counted_are_carried_and_uncounted_rows_do_not_establish(inputs):
+    """C1, C4: closed attribution set; counted true when absent; a row not counted does not establish."""
+    add_columns(inputs / "evidence.csv", {
+        "attribution": {"ev-001": "secure", "ev-003": "disputed"},
+        "counted": {"ev-003": "false", "ev-001": "true"},
+        "not_counted_reason": {"ev-003": "attribution-doubtful"}})
+    doc, run, _ = export(inputs)
+    assert run.errors == []
+    ev = {e["id"]: e for e in doc["evidence"]}
+    assert ev["ev-001"]["attribution"] == "secure" and "counted" not in ev["ev-001"]
+    assert (ev["ev-003"]["attribution"], ev["ev-003"]["counted"], ev["ev-003"]["not_counted_reason"]) == \
+        ("disputed", False, "attribution-doubtful")
+    ada = next(p for p in doc["persons"] if p["id"] == "ada-wickmere")
+    origin = next(a for a in ada["attributes"] if a["kind"] == "origin")
+    assert origin["established"] is False       # its only row, ev-003, is not counted
+    # "Counted implies secure" is not adopted: a counted spurious row and an uncounted secure row are valid.
+    edit(inputs / "evidence.csv", ",secure,true,", ",spurious,true,")
+    assert export(inputs)[1].errors == []
+
+
+def test_an_uncounted_secure_row_is_valid(inputs):
+    """C4: "counted implies secure" is not adopted, so a secure row may be not counted."""
+    add_columns(inputs / "evidence.csv", {
+        "attribution": {"ev-001": "secure"}, "counted": {"ev-001": "false"},
+        "not_counted_reason": {"ev-001": "tier-3"}})
+    doc, run, _ = export(inputs)
+    assert run.errors == []
+    ev = {e["id"]: e for e in doc["evidence"]}
+    assert (ev["ev-001"]["attribution"], ev["ev-001"]["counted"], ev["ev-001"]["not_counted_reason"]) == \
+        ("secure", False, "tier-3")
+
+
+@pytest.mark.parametrize("cells, message", [
+    ({"attribution": {"ev-001": "probable"}}, "is not one of secure, disputed, spurious"),
+    ({"counted": {"ev-001": "no"}}, "counted must be empty, 'true' or 'false'"),
+    ({"counted": {"ev-001": "false"}}, "needs a not_counted_reason"),
+    ({"counted": {"ev-001": "true"}, "not_counted_reason": {"ev-001": "tier-3"}},
+     "a counted row has no not_counted_reason"),
+    ({"not_counted_reason": {"ev-001": "tier-3"}}, "a counted row has no not_counted_reason"),
+])
+def test_bad_attribution_or_counted_fails_closed(inputs, cells, message):
+    add_columns(inputs / "evidence.csv", cells)
+    doc, run, _ = export(inputs)
+    assert doc is None and any(message in e for e in run.errors), run.errors
+
+
+def test_split_codes_and_rollup_rule(inputs):
+    """C2: a code is unique per (person, key, split); C3: mixed is a real code with its rollup_rule."""
+    path = inputs / "codes.csv"
+    path.write_text(path.read_text(encoding="utf-8")
+                    + "ada-wickmere,is-master,Held guild office,mixed,true,,ev-004\n", encoding="utf-8")
+    doc, run, _ = export(inputs)
+    assert doc is None and any("given twice for this person" in e for e in run.errors)
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n").rsplit("\n", 1)[0] + "\n", encoding="utf-8")
+    add_columns(path, {"split": {}, "rollup_rule": {}})
+    text = path.read_text(encoding="utf-8")
+    text = text.replace("ada-wickmere,is-master,Held guild office,Yes,true,reported — guild charter,ev-004,,",
+                        "ada-wickmere,is-master,Held guild office,Yes,true,reported — guild charter,ev-004,practice=loan,")
+    text += "ada-wickmere,is-master,Held guild office,mixed,true,,ev-004,practice=gift,mixed-if-conflict\n"
+    path.write_text(text, encoding="utf-8")
+    doc, run, _ = export(inputs)
+    assert run.errors == []
+    ada = next(p for p in doc["persons"] if p["id"] == "ada-wickmere")
+    master = [c for c in ada["codes"] if c["key"] == "is-master"]
+    assert [(c["split"], c["value_label"], c.get("rollup_rule")) for c in master] == \
+        [("practice=loan", "Yes", None), ("practice=gift", "mixed", "mixed-if-conflict")]
+    assert all("split" not in c for c in ada["codes"] if c["key"] != "is-master")
+    path.write_text(text + "ada-wickmere,is-master,Held guild office,Yes,true,,ev-004,practice=gift,\n",
+                    encoding="utf-8")
+    doc, run, _ = export(inputs)
+    assert doc is None and any("with split 'practice=gift'" in e for e in run.errors)
+
+
+def test_a_code_without_split_beside_split_codes_of_the_same_key_is_valid(inputs):
+    """C2: an absent split is a split value of its own, so the unsplit code and a split code are two rows."""
+    path = inputs / "codes.csv"
+    add_columns(path, {"split": {}})
+    path.write_text(path.read_text(encoding="utf-8")
+                    + "ada-wickmere,is-master,Held guild office,mixed,true,,ev-004,practice=gift\n",
+                    encoding="utf-8")
+    doc, run, _ = export(inputs)
+    assert run.errors == []
+    ada = next(p for p in doc["persons"] if p["id"] == "ada-wickmere")
+    assert [(c.get("split"), c["value_label"]) for c in ada["codes"] if c["key"] == "is-master"] == \
+        [(None, "Yes"), ("practice=gift", "mixed")]
+
+
+PASSAGE_HEADER = "unit_id,passage_id,evidence_id,person_id,attribution,counted,not_counted_reason\n"
+
+
+def test_passages_are_read_and_written(inputs):
+    """C5: passages.csv with the survey passage list's seven columns."""
+    (inputs / "passages.csv").write_text(
+        PASSAGE_HEADER + "ada-wickmere,p-01,ev-001,ada-wickmere,secure,true,\n"
+        "ada-wickmere,p-02,ev-003,ada-wickmere,disputed,false,attribution-disputed\n", encoding="utf-8")
+    doc, run, _ = export(inputs)
+    assert run.errors == []
+    assert doc["meta"]["counts"]["passages"] == 2
+    assert doc["passages"] == [
+        {"unit_id": "ada-wickmere", "passage_id": "p-01", "evidence_id": "ev-001", "person_id": "ada-wickmere",
+         "attribution": "secure", "counted": True},
+        {"unit_id": "ada-wickmere", "passage_id": "p-02", "evidence_id": "ev-003", "person_id": "ada-wickmere",
+         "attribution": "disputed", "counted": False, "not_counted_reason": "attribution-disputed"}]
+    assert any(i["name"] == "passages.csv" for i in doc["meta"]["inputs"])
+
+
+@pytest.mark.parametrize("row, message", [
+    ("ada-wickmere,p-01,ev-999,ada-wickmere,secure,true,", "unknown evidence id"),
+    ("ada-wickmere,p-01,ev-001,tolliver-brask,secure,true,", "is not the evidence row's"),
+    ("ada-wickmere,p-01,ev-001,ada-wickmere,probable,true,", "is not one of secure"),
+    ("ada-wickmere,p-01,ev-001,ada-wickmere,secure,,", "counted must be 'true' or 'false'"),
+    ("ada-wickmere,p-01,ev-001,ada-wickmere,secure,false,", "needs a not_counted_reason"),
+    ("ada-wickmere,p-01,ev-001,ada-wickmere,secure,true,tier-x", "a counted passage has no not_counted_reason"),
+    (",p-01,ev-001,ada-wickmere,secure,true,", "unit_id: must be a non-empty string"),
+    ("ada-wickmere,p-01,ev-001,ada-wickmere,secure,true,\nada-wickmere,p-01,ev-001,ada-wickmere,secure,true,",
+     "is given twice"),
+])
+def test_a_bad_passage_row_fails_closed(inputs, row, message):
+    (inputs / "passages.csv").write_text(PASSAGE_HEADER + row + "\n", encoding="utf-8")
+    doc, run, _ = export(inputs)
+    assert doc is None and any(message in e for e in run.errors), run.errors
+
+
+def test_passages_with_an_extra_column_fail_closed(inputs):
+    (inputs / "passages.csv").write_text(PASSAGE_HEADER.replace("\n", ",locator\n"), encoding="utf-8")
+    doc, run, _ = export(inputs)
+    assert doc is None and any("columns must be exactly" in e for e in run.errors)
 
 
 def test_component_shows_the_evidence_basis_reporter_and_note():
@@ -395,6 +549,32 @@ def test_component_never_parses_markup_or_touches_the_url():
                    "new Function", "location.", "history.", "localStorage", "import("):
         assert banned not in source, banned
     assert re.findall(r"^import .*$", source, flags=re.M) == []
+
+
+def _node_has_structured_clone() -> bool:
+    if shutil.which("node") is None:
+        return False
+    r = subprocess.run(["node", "-e", "process.exit(typeof structuredClone === 'function' ? 0 : 1)"],
+                       capture_output=True, timeout=30)
+    return r.returncode == 0
+
+
+@pytest.mark.skipif(not _node_has_structured_clone(), reason="Node is not installed or has no structuredClone")
+def test_the_component_test_passes_in_node():
+    """Contract 1.2 (C1-C5, C8) in the component: the version check and the new fields, with a DOM shim."""
+    r = subprocess.run(["node", str(TEMPLATE / "tests" / "component.test.mjs")], capture_output=True, text=True,
+                       timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_component_refuses_a_newer_minor_version_and_shows_the_1_2_fields():
+    """A static check that runs without Node: the minor version is checked, and the 1.2 fields are read."""
+    source = (TEMPLATE / "explorer.js").read_text(encoding="utf-8")
+    assert "const SCHEMA_MINOR = 2;" in source and "Number(m[2]) > SCHEMA_MINOR" in source
+    assert 'role: "alert"' in source
+    for shown in ("ev.attribution", "ev.counted === false", "ev.not_counted_reason", "c.split", "c.rollup_rule",
+                  "data.passages"):
+        assert shown in source, shown
 
 
 def test_example_data_is_marked_invented_and_uses_reserved_addresses():
