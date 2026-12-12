@@ -320,6 +320,7 @@ them with `python3 -B -I`.
 | `survey_cells.py` | Step D. The frame of a passage or work study (4.7): cells, columns, outcome cells, the period, attribute evidence, the cell checks, the cells `not-on-question` leaves out, and the passage list |
 | `survey_changelog.py` | Step D. The frame-change log (4.4): its entries' shape, the frame's hash, the check that the frame is the last entry's, and the entry a changed frame needs |
 | `survey_frame.py` | Step D. The `survey-frame` command |
+| `survey_passage_registry.py` | Contract version 2 (13.6). The passage registry's objects, their `passage-registry-*` checks and their bytes; `survey-frame --registry` writes it |
 | `survey_explorer.py` | Step E. The `survey-explorer` command: the projection of a passage or work study's rows to the bibliography explorer's input tables at explorer contract 1.1 (section 9) |
 | `survey_evidence.py` | Step B. The evidence row checks with the rule ids of 4.1, the legacy exceptions, the forbidden vocabulary (5.3), the registry read, the receipt-citation check (5.4) and the re-find seam (`refind_quotation`, step G) |
 | `survey_verify.py` | Step F: sign-off verification through agentteams, reached only as a child process (`sys.executable -I -c` with one fixed snippet, an allowlisted environment and an empty `HOME`); it imports no agentteams code |
@@ -418,6 +419,28 @@ exceptions. Its input is a current `survey-finalize` output, checked as the roll
   them is part 2; when it comes, it will not be a sandbox.
 - Frame, passage list and dropped list are CSV with every cell quoted and LF line endings. The frame and the dropped
   list are in code-point order of `unit_id`, the passage list in evidence-file order.
+
+### Survey contract version 2 (section 13)
+
+A study that declares `"schema_version": "2"` is read with the changes of section 13; `"0"` and `"1"` are read
+exactly as before, and one repository may hold studies of both versions.
+
+- **Shared adjudications file (13.3).** Several coded outcomes may name one adjudications file. It is checked once,
+  as a whole, for every outcome that names it; each outcome reads only its own rows. A row for an outcome that does
+  not name the file is `adjudication-outcome`; two rows for one unit and outcome are `adjudication-duplicate`.
+- **Engine pin (13.4).** The optional top-level path `engine_pin` is checked, never opened: `engine-pin-path`,
+  `engine-pin-missing` (unless `draft`), `engine-pin-no-s6`, `engine-pin-uncovered`. A second gate covering the
+  file is printed by `survey-validate` as a `NOTE [engine-pin-other-gate]`, not an error. In a version 1 study
+  `engine_pin` is an `unknown-key`.
+- **Passage registry (13.6).** `survey-frame ... --passages <path> --registry <path>` also writes the passage
+  registry (`survey_passage_registry.py`): JSON Lines, one canonical JSON object per unit of the attribution file,
+  counted or not, in code-point order of `passage_id`, each carrying `schema` `researchteam.passage-registry` and
+  `schema_version` `1.0`; an optional field with no value is left out. Its record is `<registry>.provenance.json`,
+  with the frame's inputs and gates S5 and S6. It is built and checked with the frame; on any breach no output of
+  the run is written. Rule ids: `passage-registry-version` (a study not at version 2), `passage-registry-path`,
+  `passage-registry-duplicate`, `passage-registry-field`, `passage-registry-reason`, `passage-registry-code`,
+  `passage-registry-evidence`. Refused in an author study, like the frame.
+- Post-steps are still not run (13.5).
 
 ### The explorer projection (step E)
 

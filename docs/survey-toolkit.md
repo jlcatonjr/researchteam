@@ -13,7 +13,7 @@ are not yet (status note of 2026-12-11; no rule is changed by it). The bibliogra
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
-**Version 2: draft text, 2026-12-11, no tool yet.** Section 13 records version 2 (operator rulings,
+**Version 2: text of 2026-12-11; the survey tools implement it (unreleased; status note, no rule changed).** Section 13 records version 2 (operator rulings,
 2026-12-11) as changes against the numbered sections of version 1. Sections 1 to 12 are version 1's text and
 still govern every study whose `schema_version` is `"1"` or `"0"`. Every point of section 13 is ruled
 (2026-12-11); none is marked "PROPOSED" any longer.
@@ -1166,7 +1166,8 @@ S6 signing and must be taken before any study with another missing value uses th
 
 ## 13. Version 2
 
-**Status: draft text, 2026-12-11. No tool implements it yet.** Operator rulings of 2026-12-11 (recorded in
+**Status: text of 2026-12-11. The survey tools implement 13.1 to 13.4 and 13.6, not yet in a release; 13.5's
+refusal is unchanged (status note; no rule changed).** Operator rulings of 2026-12-11 (recorded in
 `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`, fourth and fifth progress entries, and in
 `docs/design/survey-explorer-contract-1.2.design-note.md`, section "Rulings", C7). Each change below is a
 delta against a numbered section of version 1; what this section does not change, version 2 takes from
