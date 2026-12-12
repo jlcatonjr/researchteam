@@ -1,8 +1,8 @@
 # Bibliography explorer: data contract
 
 **Status:** agreed with the first integrating project on 2026-11-18. Schema id
-`researchteam.bibliography-explorer`, version `1.1` (2026-11-20; section 7 lists what changed from
-`1.0`). The exporter is
+`researchteam.bibliography-explorer`, version `1.2` (2026-12-11; section 7 lists what changed from
+`1.0` to `1.1`, section 8 what changed from `1.1` to `1.2`). The exporter is
 `scripts/build_bibliography_explorer.py`; the citation code is `scripts/bibtex_chicago.py`.
 
 The bibliography explorer is a reusable component: period → person → bio and attributes → sources →
@@ -20,8 +20,8 @@ source detail. It knows nothing about any study. A project maps its own files in
    merge near-duplicate citations or fill a missing field. Identity comes only from ids the project gives.
 4. **Text is text.** Every string is displayed as plain text. The component never interprets HTML or
    Markdown. A URL must start with `http://` or `https://`.
-5. **Provenance is displayed.** Evidence tier, access, `via`, `basis`, `reporter`, `deemed_by` and
-   `verification_state` are shown beside the content they qualify. Absent content is stated plainly
+5. **Provenance is displayed.** Evidence tier, access, `via`, `basis`, `reporter`, `attribution`,
+   `counted` (with its reason), `deemed_by` and `verification_state` are shown beside the content they qualify. Absent content is stated plainly
    ("No summary yet", "Not established"), never left blank.
 6. **Labels come from the data.** Period labels, attribute names, tier names and role names are in the
    file's vocabularies. The component has no domain words of its own beyond its navigation labels, which
@@ -37,21 +37,23 @@ not written as an empty string.
 ```
 {
   "schema": "researchteam.bibliography-explorer",
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "meta": {
     "title": string,
     "notice"?: string,                  // caveat shown at the top of every view
     "exporter": string,                 // exporter id and version
     "citation_renderer": string,        // e.g. "researchteam-chicago-v1"
     "inputs": [ { "name": string, "sha256": string } ],
-    "counts": { "persons": int, "sources": int, "evidence": int, "links": int }
+    "counts": { "persons": int, "sources": int, "evidence": int, "links": int,
+                "passages"?: int }      // only when passages.csv was given
   },
   "vocab":   { ... },                   // 2.1
   "periods": [ Period ],                // 2.2
   "persons": [ Person ],                // 2.3
   "evidence": [ Evidence ],             // 2.4
   "sources": [ Source ],                // 2.5
-  "links":   [ Link ]                   // 2.6
+  "links":   [ Link ],                  // 2.6
+  "passages"?: [ Passage ]              // 2.7; only when passages.csv was given
 }
 ```
 
@@ -105,8 +107,8 @@ Established periods are ordered by `order`, must not overlap, and the unestablis
   "established": bool }                     // computed by the exporter, never supplied
 ```
 
-`established` is true exactly when at least one of the value's evidence rows has a tier with
-`establishes: true`. A kind with `multi: false` may still hold several values (competing claims); the
+`established` is true exactly when at least one of the value's counted evidence rows (2.4; every row
+is counted unless it says otherwise) has a tier with `establishes: true`. A kind with `multi: false` may still hold several values (competing claims); the
 component then shows them all with their tiers.
 
 **Bio**
@@ -130,8 +132,19 @@ text; the component marks such a clause as unsourced.
   "value_label": string,                    // display text of the value, including "not established"
   "established": bool,
   "basis"?: string,                         // e.g. "own words" | "reported", plus a source label
+  "split"?: string,                         // 1.2: the value this code is split by, e.g. "practice=loan"
+  "rollup_rule"?: string,                   // 1.2: the rule that produced the value, e.g. for "mixed"
   "evidence_ids": [ <evidence id> ] }       // may be empty only when established is false
 ```
+
+**Split codes (1.2).** A person may hold several codes with the same `key` when they differ in `split`;
+a code is unique per (person, `key`, `split`), an absent `split` being one value of its own. A person
+counts once per split value of a key. `split` is shown as given; the component attaches no meaning to it.
+
+**`mixed` and `rollup_rule` (1.2).** A value such as `mixed` that a rollup rule produced is a real code,
+carried as given, never recomputed by the exporter or the component. It is counted under its own
+`value_label`, not divided among other values. `rollup_rule`, when given, is shown beside the code so a
+reader can see why the value is what it is; it is shown as given on any code.
 
 A boolean flag is a Code whose `value_label` is the flag's yes/no wording. Non-exclusive flags are
 separate Codes.
@@ -165,8 +178,20 @@ separate Codes.
   "audit"?: string,                         // audit trail, shown in a collapsed detail
   "basis"?: string,                         // whose words the evidence is, e.g. "own" | "reported"
   "reporter"?: string,                      // who reports it; only with a basis
-  "note"?: string }                         // a remark on this piece of evidence
+  "note"?: string,                          // a remark on this piece of evidence
+  "attribution"?: "secure" | "disputed" | "spurious",   // 1.2: the attribution of the passage
+  "counted"?: false,                        // 1.2: present only when the row is not counted
+  "not_counted_reason"?: string }           // 1.2: present exactly when counted is false
 ```
+
+**`attribution` and `counted` (1.2).** `attribution` takes exactly one of the three values
+`secure`, `disputed`, `spurious`; any other value is an error. `counted` is true when absent; the file
+writes it only as `false`, and then always with `not_counted_reason`, a label shown as given (for a survey
+projection, the survey's reasons such as `tier-<tier>` or `attribution-<status>`). The two are
+independent: a counted row need not be `secure`, and a row that is not counted may be. A row that is not
+counted is shown like any other, marked as not counted with its reason, and **does not count toward
+`established`** (2.3): an AttributeValue is established only through a counted row whose tier
+establishes.
 
 `basis`, `reporter` and `note` are shown as given, each under its own label beside the evidence. The
 component attaches no meaning to a `basis` value; the project chooses the words. `via` is the channel
@@ -244,6 +269,26 @@ into runs so the component can set titles in italics without interpreting markup
 - **`by` links are supplied by the project** (section 3). A person may have none; a source may link to
   several persons, and to one person in more than one role (one Link per role).
 
+### 2.7 Passage (1.2)
+
+```
+{ "unit_id": string,                        // the cell the passage belongs to, as given
+  "passage_id": string,                     // the passage's own unit id, as given
+  "evidence_id": <evidence id>,
+  "person_id": <person id>,                 // equal to the evidence row's person_id
+  "attribution": "secure" | "disputed" | "spurious",
+  "counted": bool,
+  "not_counted_reason"?: string }           // present exactly when counted is false
+```
+
+One per row of `passages.csv`, in file order. A passage's `person_id` must equal its evidence row's
+(operator ruling, 2026-12-12): the survey projection writes a merged id under the person it was merged
+into, for evidence and for passages alike, so the two always agree when both come from the projection. A
+raw survey passage list from a study with merges must therefore go through the projection; copied by hand,
+it still names the merged id and is refused. The component shows, under each piece of evidence, the
+passages that name it, with their attribution and whether they are counted. A passage browser and a
+codebook display are not part of 1.2.
+
 ## 3. Input tables (what a project supplies)
 
 All inputs sit in one directory. CSV files are UTF-8 with a header row; an empty cell means "absent".
@@ -253,11 +298,12 @@ A list inside a CSV cell is separated by `;`.
 |---|---|---|
 | `explorer.json` | yes | `{ "title", "notice"?, "vocab": {…2.1…}, "periods": [ …2.2… ] }` |
 | `persons.csv` | yes | `id, kind, display_name, sort_name, aliases, period_id, period_year, year_basis` |
-| `evidence.csv` | yes | `id, person_id, attribute_kind, value, tier, source_id, citation, locator, quote, url, access, via, audit`, plus optionally any of `basis, reporter, note` |
+| `evidence.csv` | yes | `id, person_id, attribute_kind, value, tier, source_id, citation, locator, quote, url, access, via, audit`, plus optionally any of `basis, reporter, note` (1.1) and `attribution, counted, not_counted_reason` (1.2) |
 | the `.bib` file | no | passed by path (`--bib`); a source id of `bibliography` origin is its BibTeX key |
 | `works.csv` | no | `source_id, title, date, locator` — `work-title` sources |
 | `links.csv` | no | `person_id, source_id, role, basis` — the `by` links |
-| `codes.csv` | no | `person_id, key, label, value_label, established, basis, evidence_ids` |
+| `codes.csv` | no | `person_id, key, label, value_label, established, basis, evidence_ids`, plus optionally any of `split, rollup_rule` (1.2) |
+| `passages.csv` | no | `unit_id, passage_id, evidence_id, person_id, attribution, counted, not_counted_reason` (1.2): the survey passage list's seven columns, unchanged (`docs/survey-toolkit.md` 4.7) |
 | `bios.json` | no | `{ <person id>: Bio }` |
 | `groups.json` | no | `{ <person id>: [ Group ] }` |
 | `source_attributes.csv` | no | `source_id, label, value` — shown on the source in file order |
@@ -267,7 +313,26 @@ A list inside a CSV cell is separated by `;`.
 evidence tables already have. The exporter groups rows with the same `person_id`, `attribute_kind` and
 exactly equal `value` into one AttributeValue. Cells are trimmed of surrounding white space, except
 `quote`, which is kept exactly. An optional column that is absent reads as empty in every row, so a
-file with only the thirteen required columns is valid. A row whose tier does not establish (for example a "not established"
+file with only the thirteen required columns is valid.
+
+**The 1.2 columns, exactly.**
+
+| File | Column | Cell |
+|---|---|---|
+| `evidence.csv` | `attribution` | empty, or exactly `secure`, `disputed` or `spurious` |
+| `evidence.csv` | `counted` | empty (counted), `true` or `false` |
+| `evidence.csv` | `not_counted_reason` | non-empty when `counted` is `false`, empty otherwise (operator ruling, 2026-12-12) |
+| `codes.csv` | `split` | empty, or any text; part of the code's identity |
+| `codes.csv` | `rollup_rule` | empty, or any text |
+| `passages.csv` | `unit_id`, `passage_id` | non-empty text |
+| `passages.csv` | `evidence_id` | an `evidence.csv` id, at most one row each |
+| `passages.csv` | `person_id` | the `person_id` of that evidence row (operator ruling, 2026-12-12; see 2.7) |
+| `passages.csv` | `attribution` | exactly `secure`, `disputed` or `spurious` |
+| `passages.csv` | `counted` | exactly `true` or `false` |
+| `passages.csv` | `not_counted_reason` | non-empty when `counted` is `false`, empty when `true` |
+
+A study whose attribution statuses are not these three must map them before the explorer reads them. This
+contract does not say where that map is declared. A row whose tier does not establish (for example a "not established"
 tier that records what was searched) is kept and shown like any other.
 
 **How an evidence row finds its source:**
@@ -313,8 +378,13 @@ Errors (no output):
   `basis`; a URL that is not `http(s)`;
 - a bio whose `text` differs from its joined clauses; a bio or summary without `verification_state`;
   a summary without `deemed_by` or `basis`;
-- a code marked established with no evidence, or given twice for one person; an advisory group without
-  a caveat;
+- a code marked established with no evidence, or given twice for one person with the same `split`; an
+  advisory group without a caveat;
+- an `attribution` outside `secure`, `disputed`, `spurious`; a `counted` other than empty, `true` or
+  `false` in `evidence.csv`, or other than `true` or `false` in `passages.csv`; a `counted` of `false`
+  without a `not_counted_reason`; a `not_counted_reason` on a counted row, in either file; in
+  `passages.csv`, an `evidence_id` that does not resolve or is given twice, or a `person_id` that
+  differs from the evidence row's (the sources of each 1.2 error are listed in section 8);
 - a `by` link without a role, or given twice; a `doi` that does not start with `10.` once a leading
   `https://doi.org/` or `doi:` is removed; a `.bib` entry of an unsupported type; a `.bib` entry that cannot be
   parsed or decoded;
@@ -363,3 +433,50 @@ Compatibility: inputs written for 1.0 export unchanged apart from the version st
 checks only the major version, so a 1.0 component opens a 1.1 file, but it does not show the three new
 fields, which breaks rule 5 for a file that has them. Take the exporter and the component from the same
 commit (`FILES.sha256`).
+
+## 8. Changes in 1.2 (2026-12-11)
+
+Additive; nothing in 1.1 is removed or changes meaning for a 1.1 input. Operator rulings of 2026-12-11
+(`docs/design/survey-explorer-contract-1.2.design-note.md`, section "Rulings", C1-C5 and C8).
+
+- `evidence.csv` may carry `attribution` (closed set `secure`, `disputed`, `spurious`; C1), `counted`
+  (true when absent) and `not_counted_reason` (required when `counted` is false; C4). A row that is not
+  counted does not count toward `established`. "Counted implies secure" is not a rule.
+- `codes.csv` may carry `split` (a code is unique per person, key and split; a person counts once per
+  split value; C2; a code with no `split` beside codes with a `split` under the same key is allowed, the
+  absent split being a value of its own, so they are different rows) and `rollup_rule` (shown beside a code such as `mixed`, which is a real code counted
+  under its own label; C3).
+- A new optional input `passages.csv` with the survey passage list's seven columns unchanged (C5),
+  written to the file as `passages` (2.7) and shown under each piece of evidence.
+- New errors (section 4), each with its source:
+  - an `attribution` outside the three values: ruling C1;
+  - in `evidence.csv`, a `counted` other than empty, `true` or `false`, or a `counted` of `false`
+    without a `not_counted_reason`: ruling C4;
+  - in `evidence.csv`, a `not_counted_reason` on a counted row: operator ruling of 2026-12-12 (until
+    then the reason was dropped without notice);
+  - a code given twice for one person with the same `split`: ruling C2;
+  - in `passages.csv`, a missing or unknown column, or an `evidence_id` that does not resolve: ruling C5
+    (the seven columns unchanged, each passage naming a piece of evidence);
+  - in `passages.csv`, an `attribution` outside the three values: ruling C1;
+  - in `passages.csv`, a `counted` other than `true` or `false`, or a `counted` of `false` without a
+    reason: follows the survey passage list, `docs/survey-toolkit.md` 4.7;
+  - in `passages.csv`, a duplicate `evidence_id`, or a reason on a counted row: follows the survey
+    passage list, `docs/survey-toolkit.md` 4.7 (not a ruling);
+  - in `passages.csv`, a `person_id` that differs from the evidence row's: operator ruling of
+    2026-12-12 (see 2.7);
+  - the component's refusal of a newer minor version: ruling C8.
+- The exporter writes `schema_version` `1.2` whether or not any new column or file is present.
+- **The component refuses a file whose minor version is newer than its own** (C8), with a message shown
+  in the page, as it now also does for another major version. A 1.2 component opens 1.0, 1.1 and 1.2
+  files.
+
+Compatibility: a 1.1 input (no new column, no `passages.csv`) exports unchanged apart from the version
+string: every evidence row is counted, so `established` is unchanged, and no new field is written. A 1.1
+component opening a 1.2 file does not refuse it (it checks only the major version) and does not show the
+new fields; take the exporter and the component from the same commit. A 1.1 project directory that
+already holds a file named `passages.csv` is now read: the exporter checks it as section 3 describes and
+refuses the export if it does not match.
+
+Not in 1.2: the passage browser and the codebook display (1.3, ruling C6), and the passage registry
+(a survey output, ruling C7). Open: where a study's attribution statuses are mapped to the three values
+(ruling C1 leaves it open), so a survey passage list whose statuses are not these three is refused.

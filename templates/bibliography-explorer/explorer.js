@@ -15,7 +15,22 @@
 // and never touches the URL; a link is made only for an http(s) address.
 
 const SCHEMA = "researchteam.bibliography-explorer";
-const SCHEMA_MAJOR = "1";
+const SCHEMA_MAJOR = 1;
+const SCHEMA_MINOR = 2;      // contract 1.2: a file with a newer minor version is refused (ruling C8)
+
+// Why this component cannot show *data*, or null when it can. Pure, so it can be tested without a DOM.
+export function versionProblem(data) {
+  if (!data || data.schema !== SCHEMA) return `bibliography explorer: expected a ${SCHEMA} file`;
+  const m = /^(\d+)\.(\d+)$/.exec(String(data.schema_version));
+  if (!m || Number(m[1]) !== SCHEMA_MAJOR) {
+    return `bibliography explorer: expected ${SCHEMA} version ${SCHEMA_MAJOR}.x, got ${data.schema_version}`;
+  }
+  if (Number(m[2]) > SCHEMA_MINOR) {
+    return `bibliography explorer: this file is version ${data.schema_version}, newer than this page (${SCHEMA_MAJOR}.${SCHEMA_MINOR}). `
+      + "It may carry fields this page cannot show, so it is not shown. Update the page.";
+  }
+  return null;
+}
 
 export const DEFAULT_LABELS = {
   breadcrumb: "Explorer path",
@@ -57,6 +72,15 @@ export const DEFAULT_LABELS = {
   evidenceBasis: "Basis",
   reporter: "Reported by",
   evidenceNote: "Note",
+  attribution: "Attribution",
+  counted: "Counted",
+  countedYes: "yes",
+  notCounted: (why) => `Not counted: ${why}`,
+  passages: (n) => `Passages (${n})`,
+  passage: "Passage",
+  cell: "Cell",
+  split: "Split",
+  rollupRule: "Rollup rule",
   audit: "Audit trail",
   supports: "Supports",
   codes: "Coded attributes",
@@ -130,8 +154,10 @@ function nameOf(name) {
 // ---------------------------------------------------------------------------- mount
 export function mount(element, data, options = {}) {
   if (!element || typeof element.append !== "function") throw new Error("bibliography explorer: no element to mount in");
-  if (!data || data.schema !== SCHEMA || String(data.schema_version).split(".")[0] !== SCHEMA_MAJOR) {
-    throw new Error(`bibliography explorer: expected ${SCHEMA} version ${SCHEMA_MAJOR}.x`);
+  const problem = versionProblem(data);
+  if (problem) {
+    element.append(h("p", { class: "bibx-refused", role: "alert" }, problem));
+    throw new Error(problem);
   }
   const L = { ...DEFAULT_LABELS, ...(options.labels || {}) };
   L.fields = { ...DEFAULT_LABELS.fields, ...((options.labels || {}).fields || {}) };
@@ -152,6 +178,11 @@ export function mount(element, data, options = {}) {
   for (const link of data.links) {
     linksOfPerson.get(link.person_id).push(link);
     linksOfSource.get(link.source_id).push(link);
+  }
+  const passagesOf = new Map();
+  for (const ps of data.passages || []) {
+    if (!passagesOf.has(ps.evidence_id)) passagesOf.set(ps.evidence_id, []);
+    passagesOf.get(ps.evidence_id).push(ps);
   }
   const hasEstablished = (p) => p.attributes.some((a) => a.established);
   const citationText = (s) => s.citation.chicago || s.citation.as_recorded || s.id;
@@ -247,9 +278,25 @@ export function mount(element, data, options = {}) {
         ev.basis ? row(L.evidenceBasis, ev.basis) : null,
         ev.reporter ? row(L.reporter, ev.reporter) : null,
         ev.note ? row(L.evidenceNote, ev.note) : null,
+        ev.attribution ? row(L.attribution, ev.attribution) : null,
+        ev.counted === false ? row(L.counted, h("span", { class: "bibx-badge bibx-no" }, L.notCounted(ev.not_counted_reason))) : null,
       ),
+      passageList(passagesOf.get(ev.id)),
       ev.audit ? h("details", { class: "bibx-audit" }, h("summary", null, L.audit), h("p", null, ev.audit)) : null,
     );
+  }
+
+  function passageList(list) {
+    if (!list || !list.length) return null;
+    return h("details", { class: "bibx-details bibx-passages" },
+      h("summary", null, L.passages(list.length)),
+      h("ul", { class: "bibx-evidence-list" }, list.map((ps) => h("li", null,
+        h("dl", { class: "bibx-dl" },
+          row(L.passage, ps.passage_id),
+          row(L.cell, ps.unit_id),
+          row(L.attribution, ps.attribution),
+          row(L.counted, ps.counted ? L.countedYes
+            : h("span", { class: "bibx-badge bibx-no" }, L.notCounted(ps.not_counted_reason))))))));
   }
 
   function evidenceDetails(ids, opts) {
@@ -389,7 +436,9 @@ export function mount(element, data, options = {}) {
       }) : h("p", { class: "bibx-muted" }, L.noAttributes)),
       p.codes && p.codes.length ? section(L.codes, h("ul", { class: "bibx-values" }, p.codes.map((c) => h("li", null,
         h("span", { class: "bibx-code-label" }, `${c.label}: `), h("span", { class: "bibx-value" }, c.value_label), " ",
+        c.split ? h("span", { class: "bibx-muted" }, `(${L.split}: ${c.split}) `) : null,
         badge(c.established), c.basis ? h("span", { class: "bibx-muted" }, ` ${L.basis}: ${c.basis}`) : null,
+        c.rollup_rule ? h("span", { class: "bibx-muted" }, ` ${L.rollupRule}: ${c.rollup_rule}`) : null,
         evidenceDetails(c.evidence_ids, { withValue: true, person: p.id }))))) : null,
       (p.groups || []).map((g) => h("section", { class: `bibx-section bibx-group${g.advisory ? " bibx-advisory" : ""}` },
         H(1, null, g.title, g.advisory ? h("span", { class: "bibx-badge bibx-no" }, L.advisory) : null),

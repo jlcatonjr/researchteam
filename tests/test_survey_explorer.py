@@ -135,7 +135,7 @@ def test_end_to_end_the_explorer_exporter_accepts_the_tables(tmp_path):
     assert _project(root)[0] == 0
     doc, x, _made = exporter.build(root / EXP)
     assert x.errors == [] and doc is not None
-    assert doc["schema_version"] == "1.1"
+    assert doc["schema_version"] == "1.2"
     persons = {p["id"]: p for p in doc["persons"]}
     assert persons["warden-01"]["period"] == {"id": "p-early"}
     assert [c["value_label"] for c in persons["warden-02"]["codes"]] == ["Tolerates"]
