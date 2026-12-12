@@ -46,11 +46,11 @@ sys.dont_write_bytecode = True
 from survey_cells import DROPPED_COLUMNS, PASSAGE_COLUMNS, build, drops_not_on_question, quoted_csv  # noqa: E402
 from survey_changelog import check_frame, frame_sha256, needed_entry, read_log  # noqa: E402
 from survey_core import (  # noqa: E402
-    Finding, SurveyUsageError, parse_args, print_findings, q, read_capped, reason, safe, sha256_bytes, unsafe_chars,
-    usage_exit,
+    Finding, SurveyUsageError, fold_path, parse_args, print_findings, q, read_capped, reason, safe, sha256_bytes,
+    unsafe_chars, usage_exit,
 )
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS  # noqa: E402
-from survey_final import authors, locate_in_study, merged_persons  # noqa: E402
+from survey_final import locate_in_study, merged_persons  # noqa: E402
 from survey_finalize import load_final, overrides_bytes, write_outputs  # noqa: E402
 from survey_gates import REFUSES, require_gate  # noqa: E402
 from survey_identity import identity_refusals  # noqa: E402
@@ -236,9 +236,8 @@ def main(argv=None) -> int:
         return refuse("a cell breaks the frame's checks (4.7, lines 651-652); nothing was written")
     registry = None
     if registry_rel is not None:  # built and checked with the frame, before anything is written (13.6)
-        author_of, _kinds, _f = authors(loaded.attribution, persons)
         objects = build_registry(spec, loaded.attribution, evidence, loaded.rows,
-                                 {d["unit_id"] for d in built.dropped}, author_of)
+                                 {d["unit_id"] for d in built.dropped}, built.author_of)
         reg_findings = check_registry(spec, objects, evidence, registry_rel)
         if reg_findings:
             print_findings(reg_findings)
@@ -288,7 +287,7 @@ def main(argv=None) -> int:
     if registry is not None:
         # its record is <registry>.provenance.json: the frame's inputs and gates S5 and S6 (13.6, 4.6)
         outputs.append((registry_rel, registry))
-    items =[(rel, data, record_bytes(make_record(study, rel, TOOL, inputs, gates, plugins=[],
+    items = [(rel, data, record_bytes(make_record(study, rel, TOOL, inputs, gates, plugins=[],
                                                   legacy_exceptions=loaded.exceptions))) for rel, data in outputs]
     # The log's last entry names this frame (checked above, after this run's append if any), so the command may
     # replace its own earlier outputs at these paths (ruling B3); a foreign file or an output with no record of this
@@ -308,15 +307,12 @@ def registry_path(study, declared: str, others: list) -> tuple:
     ``passage-registry-path``. It follows rule 1.6 and lies inside the study's folder like every output of the command,
     and is not the same file as another output of the run (*others*: the frame, the passage list, the dropped list
     and the frame-change log) or any of their records, compared as the write compares names."""
-    import unicodedata
-
     where = f"{REGISTRY_FLAG} {q(declared)}"
     rp, errors = locate_in_study(study, declared, "output")
     if errors:
         return None, [Finding("passage-registry-path", where, f"{f.message} [{f.rule}]") for f in errors]
-    fold = lambda p: unicodedata.normalize("NFC", p).casefold()  # noqa: E731
-    taken = {fold(p) for o in others for p in (o, record_rel(o))}
-    if {fold(rp.repo_rel), fold(record_rel(rp.repo_rel))} & taken:
+    taken = {fold_path(p) for o in others for p in (o, record_rel(o))}
+    if {fold_path(rp.repo_rel), fold_path(record_rel(rp.repo_rel))} & taken:
         return None, [Finding("passage-registry-path", where, f"{q(rp.repo_rel)} or its record is the same file as "
                               "another output of the run (13.6)")]
     return rp.repo_rel, []

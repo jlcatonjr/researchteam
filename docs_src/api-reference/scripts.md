@@ -428,9 +428,10 @@ exactly as before, and one repository may hold studies of both versions.
 - **Shared adjudications file (13.3).** Several coded outcomes may name one adjudications file. It is checked once,
   as a whole, for every outcome that names it; each outcome reads only its own rows. A row for an outcome that does
   not name the file is `adjudication-outcome`; two rows for one unit and outcome are `adjudication-duplicate`.
-- **Engine pin (13.4).** The optional top-level path `engine_pin` is checked, never opened: `engine-pin-path`,
+- **Engine pin (13.4).** The optional top-level path `engine_pin` is checked, never opened: `engine-pin-path` (every refusal of its path by the toolkit's path rules, rule 1.6, is
+  also reported as `engine-pin-path`),
   `engine-pin-missing` (unless `draft`), `engine-pin-no-s6`, `engine-pin-uncovered`. A second gate covering the
-  file is printed by `survey-validate` as a `NOTE [engine-pin-other-gate]`, not an error. In a version 1 study
+  file is printed by `survey-validate` as a `note: [engine-pin-other-gate] ...` line, not an error. In a version 1 study
   `engine_pin` is an `unknown-key`.
 - **Passage registry (13.6).** `survey-frame ... --passages <path> --registry <path>` also writes the passage
   registry (`survey_passage_registry.py`): JSON Lines, one canonical JSON object per unit of the attribution file,

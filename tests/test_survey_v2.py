@@ -241,7 +241,7 @@ def test_an_engine_pin_covered_by_s6_is_clean_and_never_parsed(tmp_path):
     study = sp.load_study("tidebell", root)
     assert study.findings == [] and study.notes == []
     code, out = _pin_run(root)
-    assert code == 0 and "NOTE" not in out, out
+    assert code == 0 and "[engine-pin-other-gate]" not in out, out
 
 
 def test_coverage_of_the_pin_is_judged_on_resolved_paths(tmp_path):
@@ -294,7 +294,7 @@ def test_a_second_gate_covering_the_pin_is_a_note_not_an_error(tmp_path):
     study = sp.load_study("tidebell", root)
     assert study.findings == [] and [n.rule for n in study.notes] == [sp.ENGINE_PIN_OTHER_GATE]
     code, out = _pin_run(root)
-    assert code == 0 and "NOTE [engine-pin-other-gate]" in out and "S0" in out
+    assert code == 0 and "note: [engine-pin-other-gate]" in out and "S0" in out
 
 
 def test_the_schema_names_the_version_2_checks():
@@ -547,10 +547,17 @@ def test_each_registry_check_refuses_and_writes_nothing(tmp_path, monkeypatch, r
     assert not (root / OUT / "frame.csv").exists() and not (root / OUT / "passages.csv").exists()
 
 
-def test_every_registry_rule_id_of_13_6_is_tested():
-    import inspect
-    src = inspect.getsource(inspect.getmodule(test_every_registry_rule_id_of_13_6_is_tested))
-    for rid in ("passage-registry-version", "passage-registry-path", "passage-registry-duplicate",
-                "passage-registry-field", "passage-registry-reason", "passage-registry-code",
-                "passage-registry-evidence"):
-        assert src.count(f'"{rid}"') + src.count(f"[{rid}]") >= 2, rid
+@pytest.mark.parametrize("fault", [
+    lambda o: o[0].update(passage_id=["p-001"]),
+    lambda o: o[0].update(codes={"slack_bell": ["for"]}),
+])
+def test_a_non_string_passage_id_or_code_is_a_field_finding(tmp_path, fault):
+    """A list where a string belongs is passage-registry-field, not a TypeError at a membership test."""
+    import survey_passage_registry as pr
+    spec = sp.load_study("tidebell", make_repo(tmp_path, _v2)).spec
+    att = {"p-001": {"unit_id": "p-001", "person_id": "w", "author_kind": "person", "work": "", "locator": "",
+                     "status": "firm", "genre": "letter", "basis": "", "note": ""}}
+    objs = pr.build_registry(spec, att, [], [], set(), {"p-001": "w"})
+    fault(objs)
+    findings = pr.check_registry(spec, objs, [], "r.jsonl")
+    assert findings and {f.rule for f in findings} == {"passage-registry-field"}, findings

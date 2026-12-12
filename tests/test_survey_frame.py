@@ -290,6 +290,34 @@ def test_a_merged_id_counts_as_its_person_in_the_frame(tmp_path):
     assert f"{ROWS}/overrides.csv" in [e["path"] for e in doc["inputs"] if e["sha256"]]
 
 
+def test_the_registry_end_to_end_with_a_merge_and_a_dropped_cell(tmp_path):
+    """13.6 through the command: a version 2 study with not-on-question, p-003 made "firm" (its cell guild-01|letter
+    dropped, every outcome empty) and warden-03 merged into warden-02 (ruling D). The registry reads p-004 in
+    warden-02's cell, its person_id as written; p-003 is not counted, not-on-question."""
+    def v2(s):
+        s["schema_version"] = "2"
+        _rule(s)
+    root = _repo(tmp_path, v2, log=False)
+    att = root / ROWS / "attribution.csv"
+    att.write_bytes(att.read_bytes().replace(b",doubtful,", b",firm,"))
+    _merge(root)
+    args = ("out/final2.csv", "out/frame.csv", "out/passages.csv", "--registry", "out/passages.jsonl")
+    code, out, _ = _frame(root, *args)  # no log yet: the entry needed is printed; write it, as an author would
+    assert code == 1 and "the entry the log needs" in out, out
+    entry = json.loads(out.split("the entry the log needs (id, date, reason and results_seen are yours to give): ")[1]
+                       .splitlines()[0])
+    entry.update({"id": "fc-1", "date": "2026-12-11", "reason": "the first frame", "results_seen": False})
+    (root / LOG).write_text(json.dumps(entry) + "\n", encoding="utf-8")
+    code, out, _ = _frame(root, *args)
+    assert code == 0, out
+    assert b'"guild-01|letter","not-on-question"' in (root / OUT / "frame.dropped.csv").read_bytes()
+    by = {o["passage_id"]: o for o in map(json.loads, (root / OUT / "passages.jsonl").read_bytes().split(b"\n")[:-1])}
+    assert by["p-004"]["unit_id"] == "warden-02|letter" and by["p-004"]["person_id"] == "warden-03"
+    assert by["p-004"]["counted"] is True and "not_counted_reason" not in by["p-004"]
+    assert by["p-003"]["counted"] is False and by["p-003"]["not_counted_reason"] == "not-on-question"
+    assert by["p-003"]["unit_id"] == "guild-01|letter"
+
+
 def test_the_rollup_reads_merged_ids_the_same_way(tmp_path):
     """Ruling D, shared with the rollup: warden-03's passage counts for warden-02."""
     import survey_rollup

@@ -13,7 +13,7 @@ are not yet (status note of 2026-12-11; no rule is changed by it). The bibliogra
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
-**Version 2: text of 2026-12-11; the survey tools implement it (unreleased; status note, no rule changed).** Section 13 records version 2 (operator rulings,
+**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4 and 13.6, not yet in a release; 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
 2026-12-11) as changes against the numbered sections of version 1. Sections 1 to 12 are version 1's text and
 still govern every study whose `schema_version` is `"1"` or `"0"`. Every point of section 13 is ruled
 (2026-12-11); none is marked "PROPOSED" any longer.
@@ -1359,6 +1359,7 @@ Notes on the fields:
 - Objects in ascending code-point order of `passage_id`.
 - Each object as canonical JSON, as a manifest is (6.1): keys sorted, no whitespace, UTF-8, non-ASCII
   characters written as themselves (what the manifest writer does; 6.1 does not state it); one LF after each object, the last included; no blank line.
+  (Note for readers, no rule changed: a value may hold U+2028 or U+2029 as itself. A reader splits on the LF byte, not on Unicode line separators.)
 - An optional field with no value is left out, never written as `null` or `""`.
 - No timestamp and no hash of the registry itself.
 

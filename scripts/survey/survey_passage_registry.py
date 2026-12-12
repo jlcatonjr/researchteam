@@ -18,7 +18,7 @@ bytes. This module writes nothing; ``survey-frame --registry <path>`` writes it,
 """
 from __future__ import annotations
 
-from survey_cells import NOT_ON_QUESTION, cell_id, excluded_by
+from survey_cells import cell_id, passage_reason
 from survey_codes import allowed_codes, coded_outcomes
 from survey_core import Finding, canonical_json, q
 
@@ -54,15 +54,7 @@ def build_registry(spec: dict, attribution: dict, evidence: list, final_rows: li
     out = []
     for uid, att in attribution.items():
         cid = cell_id(spec, att, author_of.get(uid))
-        excl = excluded_by(spec, att)
-        if excl is not None:
-            why = f"excluded-{excl[0]}-{excl[1]}"
-        elif att["status"] not in spec["unit"]["attribution"]["counted_statuses"]:
-            why = f"attribution-{att['status'] or 'blank'}"
-        elif cid in dropped:
-            why = NOT_ON_QUESTION
-        else:
-            why = ""
+        why = passage_reason(spec, att, cid, dropped)
         obj = {
             "schema": SCHEMA_ID, "schema_version": SCHEMA_VERSION, "passage_id": uid, "unit_id": cid,
             "person_id": att["person_id"], "author_kind": att["author_kind"], "attribution": att["status"],
@@ -91,6 +83,9 @@ def check_registry(spec: dict, objects: list, evidence: list, where: str) -> lis
         if not isinstance(obj, dict):
             add("passage-registry-field", pid, "an object is not a JSON object")
             continue
+        if not isinstance(pid, str):  # checked before any membership test: a list is not hashable
+            add("passage-registry-field", repr(pid), "'passage_id' is not a str (13.6)")
+            continue
         if pid in seen:
             add("passage-registry-duplicate", pid, "two objects with the same passage_id (13.6)")
         seen.add(pid)
@@ -118,6 +113,8 @@ def check_registry(spec: dict, objects: list, evidence: list, where: str) -> lis
         if obj.get("counted") is True and "not_counted_reason" in obj:
             add("passage-registry-reason", pid, "counted is true and not_counted_reason is present (13.6)")
         for key, code in (obj.get("codes") or {}).items() if isinstance(obj.get("codes"), dict) else ():
+            if not isinstance(code, str):
+                continue  # reported above as a value in codes that is not a string (passage-registry-field)
             if key not in outcomes or code not in allowed_codes(outcomes[key]):
                 add("passage-registry-code", pid, f"code {q(code)} for {q(key)} is not a level code, an NA code or "
                     "the missing value of a coded outcome (13.6)")
@@ -129,4 +126,6 @@ def check_registry(spec: dict, objects: list, evidence: list, where: str) -> lis
 
 def registry_bytes(objects: list) -> bytes:
     """The registry as written: each object as canonical JSON, one LF after each, the last included (13.6)."""
+    # canonical_json writes non-ASCII as itself, so a value may hold U+2028 or U+2029 unescaped: a reader must split
+    # the registry on the byte \n (LF), never on Unicode line separators (str.splitlines splits on both).
     return b"".join(canonical_json(obj) for obj in sorted(objects, key=lambda o: o["passage_id"]))
