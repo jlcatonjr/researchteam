@@ -637,7 +637,7 @@ _FROZEN: frozenset[str] = frozenset()   # the validated frozen set of the curren
 _SNAP: "_snap.Snapshot | None" = None  # the durable AGENTS.md snapshot of the current run (W50-P11)
 
 
-def _frozen_begin(root: Path) -> tuple[frozenset[str], dict[str, str], bytes | None]:
+def _frozen_begin(root: Path, dry_run: bool = False) -> tuple[frozenset[str], dict[str, str], bytes | None]:
     """Validate ``frozen_surfaces``, refuse an unverified unfreeze, and snapshot every frozen path."""
     global _FROZEN, _SNAP
     from ._frozen import (AGENTS_MD, FrozenSurfacesError, at_head, load, owned_paths, recorded, snapshot,
@@ -670,13 +670,14 @@ def _frozen_begin(root: Path) -> tuple[frozenset[str], dict[str, str], bytes | N
     if gitdir is not None:
         snap = _snap.Snapshot(gitdir)
         try:
-            note = snap.recover(root)  # a snapshot an interrupted run left: restore, clean up, or refuse
+            note = snap.recover(root, dry_run=dry_run)  # an interrupted run's snapshot: restore, clean up, or refuse
         except _snap.SnapshotRefusal as exc:
             sys.exit(f"[researchteam] Refusing to run: {exc}")
         if note:
             print(note, file=sys.stderr)
     agents_md = (root / AGENTS_MD).read_bytes() if (AGENTS_MD in owned_paths(frozen) and (root / AGENTS_MD).is_file()) else None
-    if gitdir is not None and agents_md is not None:
+    # A dry run writes no snapshot (nothing under the git directory); the in-memory copy still guards it.
+    if gitdir is not None and agents_md is not None and not dry_run:
         try:
             snap.begin(agents_md)  # durable copy before the render, so a killed run can be recovered
         except _snap.SnapshotRefusal as exc:
@@ -709,7 +710,7 @@ def _frozen_end(root: Path, state: tuple[frozenset[str], dict[str, str], bytes |
         if snap is not None:
             target = root / AGENTS_MD
             snap.note_rendered(target.read_bytes() if target.is_file() else None)
-        (root / AGENTS_MD).write_bytes(agents_md)
+        _snap.write_atomic(root / AGENTS_MD, agents_md)
         print(f"[researchteam] {AGENTS_MD} is frozen; an unfrozen render wrote it, so its earlier content was restored.")
         changed = changed_since(root, frozen, before)
     if snap is not None:
@@ -731,16 +732,18 @@ def _is_frozen(rel: str) -> bool:
 
 def _guarded(root: Path, dry_run: bool, body) -> None:
     """Run ``body(frozen)`` inside the frozen-surfaces guard; :func:`_frozen_end` runs whatever happens."""
-    # SIGTERM -> SystemExit for the duration of the guard, so the finally (the restore) runs. Main thread only:
-    # signal.signal raises elsewhere. SIGINT already raises KeyboardInterrupt; SIGKILL cannot be caught.
-    installed, previous = False, None
+    # SIGTERM and SIGHUP (where the platform has it) -> SystemExit for the duration of the guard, so the finally
+    # (the restore) runs. Main thread only: signal.signal raises elsewhere. SIGINT already raises KeyboardInterrupt;
+    # SIGKILL cannot be caught.
+    previous: dict = {}
     if threading.current_thread() is threading.main_thread():
         def _on_term(signum, frame):
-            raise SystemExit(128 + signal.SIGTERM)
-        previous = signal.signal(signal.SIGTERM, _on_term)
-        installed = True
+            raise SystemExit(128 + signum)
+        for sig in (signal.SIGTERM, getattr(signal, "SIGHUP", None)):
+            if sig is not None:
+                previous[sig] = signal.signal(sig, _on_term)
     try:
-        state = _frozen_begin(root)
+        state = _frozen_begin(root, dry_run=dry_run)
         ok = False
         try:
             body(state[0])
@@ -748,8 +751,8 @@ def _guarded(root: Path, dry_run: bool, body) -> None:
         finally:
             _frozen_end(root, state, dry_run=dry_run, succeeded=ok)
     finally:
-        if installed:
-            signal.signal(signal.SIGTERM, previous)
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
 
 
 def _codex_allowed(frozen: frozenset[str], codex: bool) -> bool:

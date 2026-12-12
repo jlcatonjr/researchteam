@@ -8,8 +8,10 @@ directory (``<git-dir>/researchteam/frozen-agents-md.json``, never the working t
 * file differs and matches what the killed render left (:func:`_left_by_render`): the original is restored;
 * anything else (a hand edit after the kill, a missing file, a corrupt or unsafe snapshot): REFUSE, fail closed.
 
-While the render runs a daemon thread touches the snapshot every ``HEARTBEAT_S`` seconds, so the snapshot's mtime
-bounds when the killed run was last alive. The rendered bytes' hash is knowable only after the render, so it is
+While the render runs a daemon thread touches the snapshot every ``HEARTBEAT_S`` seconds (``os.utime``, which also
+moves its inode change time), so the snapshot's ctime bounds when the killed run was last alive. Rule B compares
+inode change times (``st_ctime_ns``), never modification times: any write or ``utime`` moves ctime and user tools
+cannot set it back. The rendered bytes' hash is knowable only after the render, so it is
 recorded in ``_frozen_end`` before the restore; it settles a kill that lands in between.
 """
 from __future__ import annotations
@@ -31,6 +33,7 @@ FILENAME = "frozen-agents-md.json"
 HEARTBEAT_S = 1.0
 SLACK_NS = int(2 * HEARTBEAT_S * 1e9)  # a write at most this long after the last heartbeat counts as the render's
 FORMAT = 1
+MAX_SNAPSHOT_BYTES = 64 * 1024 * 1024  # a snapshot larger than this is refused unread
 
 
 class SnapshotRefusal(RuntimeError):
@@ -39,6 +42,49 @@ class SnapshotRefusal(RuntimeError):
 
 def _sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
+
+
+def _euid() -> int | None:
+    geteuid = getattr(os, "geteuid", None)
+    return geteuid() if geteuid is not None else None
+
+
+def _check_owner_mode(st: os.stat_result, what: str) -> None:
+    """Refuse an object the current user does not own, or that the group or others may write."""
+    uid = _euid()
+    if uid is not None and st.st_uid != uid:
+        raise SnapshotRefusal(f"{what} is not owned by the current user; not trusting it")
+    if st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        raise SnapshotRefusal(f"{what} is group- or other-writable; not trusting it")
+
+
+def write_atomic(target: Path, data: bytes) -> None:
+    """Write ``data`` to ``target`` through a temp file in the same folder and ``os.replace``, keeping its mode.
+
+    A symlink at ``target`` is written through (as ``write_bytes`` would), not replaced.
+    """
+    try:
+        st = os.lstat(target)
+    except FileNotFoundError:
+        st = None
+    if st is not None and not stat.S_ISREG(st.st_mode):
+        target.write_bytes(data)
+        return
+    mode = stat.S_IMODE(st.st_mode) if st is not None else 0o644
+    fd, tmp = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
+    try:
+        os.fchmod(fd, mode)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, target)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def git_dir(root: Path) -> Path | None:
@@ -79,6 +125,7 @@ class Snapshot:
             st = os.lstat(self.dir)
         if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode) or self.dir.resolve().parent != self.gitdir:
             raise SnapshotRefusal(f"{self.shown}: its folder is not a plain directory inside the git directory")
+        _check_owner_mode(st, f"{self.shown}: its folder")
         return True
 
     def _lstat(self) -> os.stat_result | None:
@@ -88,6 +135,7 @@ class Snapshot:
             return None
         if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
             raise SnapshotRefusal(f"{self.shown} is not a regular file (a symlink or other object); not following it")
+        _check_owner_mode(st, self.shown)
         return st
 
     # -- io -------------------------------------------------------------------------------------------------------
@@ -115,17 +163,23 @@ class Snapshot:
         st = self._lstat()
         if st is None:
             return None
+        if st.st_size > MAX_SNAPSHOT_BYTES:
+            raise SnapshotRefusal(f"{self.shown} is larger than {MAX_SNAPSHOT_BYTES} bytes; not reading it")
         try:
             fd = os.open(self.path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
             with os.fdopen(fd, "rb") as fh:
-                data = json.loads(fh.read().decode("utf-8"))
+                raw = fh.read(MAX_SNAPSHOT_BYTES + 1)
+            if len(raw) > MAX_SNAPSHOT_BYTES:
+                raise SnapshotRefusal(f"{self.shown} is larger than {MAX_SNAPSHOT_BYTES} bytes; not reading it")
+            data = json.loads(raw.decode("utf-8"))
             original = base64.b64decode(data["original_b64"], validate=True)
             if (data.get("format") != FORMAT or data.get("path") != "AGENTS.md"
                     or _sha(original) != data["original_sha256"] or not isinstance(data["started_ns"], int)
                     or not isinstance(data.get("rendered_sha256") or "", str)):
                 raise ValueError("fields do not check out")
         except (OSError, ValueError, KeyError, TypeError, UnicodeDecodeError) as exc:
-            raise SnapshotRefusal(f"{self.shown} is corrupt or unreadable ({type(exc).__name__}: {exc})") from None
+            # The class name only: an OSError's text carries an absolute path.
+            raise SnapshotRefusal(f"{self.shown} is corrupt or unreadable ({type(exc).__name__})") from None
         data["_original"] = original
         return data, st
 
@@ -136,8 +190,11 @@ class Snapshot:
             pass
 
     # -- protocol -------------------------------------------------------------------------------------------------
-    def recover(self, root: Path) -> str | None:
-        """Resolve a snapshot left by an earlier run. Returns a stderr note, or None. Raises SnapshotRefusal."""
+    def recover(self, root: Path, dry_run: bool = False) -> str | None:
+        """Resolve a snapshot left by an earlier run. Returns a stderr note, or None. Raises SnapshotRefusal.
+
+        Under ``dry_run`` nothing is written: the note says what a real run would do, and a refusal still raises.
+        """
         got = self._read()
         if got is None:
             return None
@@ -150,14 +207,21 @@ class Snapshot:
         except FileNotFoundError:
             tst, current = None, None
         if current == original:
+            if dry_run:
+                return (f"[researchteam] dry run: would remove the leftover snapshot {self.shown} "
+                        f"(AGENTS.md already holds its content); nothing written.")
             self._remove()
             return None
-        if current is not None and _left_by_render(_sha(current), tst.st_mtime_ns, data, st.st_mtime_ns):
-            target.write_bytes(original)
+        if current is not None and _left_by_render(_sha(current), tst.st_ctime_ns, data, st.st_ctime_ns):
+            if dry_run:
+                return (f"[researchteam] dry run: would restore the frozen AGENTS.md that an interrupted run left "
+                        f"rendered (snapshot {self.shown}); nothing written.")
+            write_atomic(target, original)
             self._remove()
             return (f"[researchteam] restored the frozen AGENTS.md that an interrupted run left rendered "
                     f"(snapshot {self.shown}).")
         raise SnapshotRefusal(
+            ("dry run: a real run would refuse. " if dry_run else "") +
             f"AGENTS.md differs from the frozen snapshot an interrupted run left at {self.shown}, and it may have "
             f"been edited since, so researchteam will not overwrite it.\n"
             f"  To keep AGENTS.md as it is: delete {self.shown}.\n"
@@ -196,15 +260,19 @@ class Snapshot:
         self._remove()
 
 
-def _left_by_render(current_sha: str, file_mtime_ns: int, data: dict, heartbeat_ns: int) -> bool:
+def _left_by_render(current_sha: str, file_ctime_ns: int, data: dict, heartbeat_ctime_ns: int) -> bool:
     """Whether the file on disk is what the killed run's render left (restore) rather than a later edit (refuse).
 
     Exactly one of two rules, both conservative:
-    1. the run recorded the rendered hash (it died inside ``_frozen_end``) and the file's hash equals it; or
-    2. no rendered hash was recorded and the file was last written while the run was alive: its mtime is not before
-       the snapshot's start (less 1 s for coarse filesystems) and not after the last heartbeat plus ``SLACK_NS``.
+    A. the run recorded the rendered hash (it died inside ``_frozen_end``): restore iff the file's hash equals it;
+    B. no rendered hash was recorded: restore iff the file's inode change time (``st_ctime_ns``) is not before the
+       snapshot's start (less 1 s for coarse filesystems) and not after the snapshot's own ctime (its last
+       heartbeat) plus ``SLACK_NS``. Rule B is refused outright where ctime is a creation time (Windows) and when
+       the clock now reads earlier than the heartbeat (it went back, so the times cannot be compared).
     """
     rendered = data.get("rendered_sha256")
     if rendered:
         return current_sha == rendered
-    return data["started_ns"] - 1_000_000_000 <= file_mtime_ns <= heartbeat_ns + SLACK_NS
+    if os.name == "nt" or time.time_ns() < heartbeat_ctime_ns:
+        return False
+    return data["started_ns"] - 1_000_000_000 <= file_ctime_ns <= heartbeat_ctime_ns + SLACK_NS

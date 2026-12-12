@@ -279,12 +279,21 @@ This is a contract shared with agentteams 1.0.x, so both tools read the key the 
   the frozen set and any pending unfreeze.
 - **A killed run is recovered or refused.** Before the render, a frozen `AGENTS.md` is also saved to
   `<git-dir>/researchteam/frozen-agents-md.json` (the worktree's own git directory; never the working tree; outside
-  git only the in-memory copy exists). SIGTERM restores as a failed run does; on success the snapshot is removed. If
-  a run is killed outright, the next run restores `AGENTS.md` when it is what that render left (its recorded hash,
-  or written while the killed run was still alive by the snapshot's heartbeat), and says so in one line. If the
-  file was edited after the kill, or the snapshot is corrupt or a symlink, the run refuses before rendering and
-  changes nothing. Resolve it by deleting the snapshot (keeps `AGENTS.md` as it is) or by writing its
-  `original_b64` field back into `AGENTS.md` and then deleting it.
+  git only the in-memory copy exists). SIGTERM and SIGHUP restore as a failed run does; on success the snapshot is
+  removed. If a run is killed outright, the next run, before rendering:
+  - removes the snapshot when `AGENTS.md` already holds the frozen bytes;
+  - restores the frozen bytes (atomically, keeping the file mode) and says so in one line when either (A) the
+    killed run had recorded the hash of what its render left and `AGENTS.md` has exactly that hash, or (B) no hash
+    was recorded and `AGENTS.md`'s inode change time (ctime, which every write or `utime` moves and user tools
+    cannot set) lies between the run's start (less 1 s) and the snapshot's last heartbeat plus 2 s;
+  - otherwise refuses and changes nothing: an `AGENTS.md` changed after that window or missing; a snapshot that is
+    corrupt, over 64 MiB, a symlink, not owned by the current user, or group- or other-writable (or such a
+    folder); rule B on Windows (ctime there is a creation time) or when the clock reads earlier than the heartbeat.
+  `--dry-run` says in one line what it would do (remove, restore or refuse), writes nothing, still exits non-zero
+  when a real run would refuse, and writes no snapshot of its own. Remaining risk: an edit saved within about 2 s
+  of a hard kill (SIGKILL, power loss) falls inside the window and can be overwritten by the restore. To resolve a
+  refusal, delete the snapshot (keeps `AGENTS.md` as it is), or write its `original_b64` field back into
+  `AGENTS.md` and then delete it.
 - **Unfreezing is constraint-relaxing.** researchteam records the set it honoured in `.researchteam`. A surface that
   was frozen counts as being unfrozen when it is missing from `brief.json`. "Was frozen" means recorded in
   `.researchteam`, or listed at git HEAD in `brief.json` or `.researchteam`. researchteam renders into it again only

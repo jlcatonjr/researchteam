@@ -128,13 +128,19 @@ def test_normal_run_leaves_no_snapshot(tmp_path):
     assert not any(_snap_path(root).parent.iterdir())
 
 
-def test_killed_then_hand_edit_refuses_and_touches_nothing(tmp_path):
+def _edit_after_window(root: Path, monkeypatch, content: bytes) -> None:
+    """A hand edit whose ctime lies after the dead run's window (the window is narrowed rather than waited out)."""
+    import time
+    monkeypatch.setattr(_snapmod, "SLACK_NS", 0)
+    time.sleep(0.05)
+    (root / "AGENTS.md").write_bytes(content)
+
+
+def test_killed_then_hand_edit_refuses_and_touches_nothing(tmp_path, monkeypatch):
     root = _project(tmp_path)
     _killed(root)
     edited = b"# AGENTS.md\n\nThe operator edited this after the kill.\n"
-    (root / "AGENTS.md").write_bytes(edited)
-    later = _snap_path(root).stat().st_mtime + 60  # well after the dead run's last heartbeat
-    os.utime(root / "AGENTS.md", (later, later))
+    _edit_after_window(root, monkeypatch, edited)
     snap_before = _snap_path(root).read_bytes()
     ran = []
     with pytest.raises(SystemExit) as exc:
@@ -238,3 +244,174 @@ def test_symlink_at_snapshot_path_refuses(tmp_path):
     assert "symlink" in str(exc.value.code)
     assert (root / "AGENTS.md").read_bytes() == ORIGINAL
     assert p.is_symlink() and decoy.read_text(encoding="utf-8") == "{}"
+
+
+# --- @security conditions on PR #323 ----------------------------------------------------------------------------
+
+def test_forged_mtime_inside_window_still_refuses(tmp_path, monkeypatch):
+    """Rule B reads ctime: a hand edit back-dated with os.utime into the window is still refused."""
+    import time
+    root = _project(tmp_path)
+    _killed(root, script=_KILLED_BEFORE_WRITE)  # snapshot left, no rendered hash, AGENTS.md untouched
+    monkeypatch.setattr(_snapmod, "SLACK_NS", 0)  # window ends at the heartbeat itself: no sleeping it out
+    time.sleep(0.05)
+    edited = b"# AGENTS.md\n\nEdited after the kill, mtime forged.\n"
+    (root / "AGENTS.md").write_bytes(edited)
+    snap_st = _snap_path(root).stat()
+    os.utime(root / "AGENTS.md", ns=(snap_st.st_mtime_ns, snap_st.st_mtime_ns))  # inside the old mtime window
+    assert os.stat(root / "AGENTS.md").st_ctime_ns > snap_st.st_ctime_ns
+    with pytest.raises(SystemExit):
+        _update_cmd._guarded(root, False, lambda frozen: pytest.fail("rendered"))
+    assert (root / "AGENTS.md").read_bytes() == edited
+    assert _snap_path(root).is_file()
+
+
+def test_clock_went_back_refuses_rule_b(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    _killed(root)
+    monkeypatch.setattr(_snapmod.time, "time_ns", lambda: 0)
+    with pytest.raises(SystemExit):
+        _update_cmd._guarded(root, False, lambda frozen: None)
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+
+
+def test_windows_never_uses_rule_b(monkeypatch):
+    data = {"rendered_sha256": None, "started_ns": 0}
+    assert _snapmod._left_by_render("x", 5, data, 10)
+    monkeypatch.setattr(_snapmod.os, "name", "nt")
+    assert not _snapmod._left_by_render("x", 5, data, 10)
+
+
+def test_snapshot_not_owned_refuses(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    _killed(root)
+    monkeypatch.setattr(_snapmod, "_euid", lambda: os.geteuid() + 1)
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: None)
+    assert "not owned" in str(exc.value.code)
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+
+
+@pytest.mark.parametrize("which", ["file", "folder"])
+def test_group_writable_snapshot_refuses(tmp_path, which):
+    root = _project(tmp_path)
+    _killed(root)
+    p = _snap_path(root) if which == "file" else _snap_path(root).parent
+    os.chmod(p, (0o620 if which == "file" else 0o770))
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: None)
+    assert "writable" in str(exc.value.code)
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+    assert _snap_path(root).is_file()
+
+
+def test_dry_run_would_restore_writes_nothing(tmp_path, capsys):
+    root = _project(tmp_path)
+    _killed(root)
+    before = _snap_path(root).read_bytes()
+    _update_cmd._guarded(root, True, lambda frozen: None)
+    assert "dry run: would restore" in capsys.readouterr().err
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+    assert _snap_path(root).read_bytes() == before
+
+
+def test_dry_run_would_remove_writes_nothing(tmp_path, capsys):
+    root = _project(tmp_path)
+    _killed(root, script=_KILLED_BEFORE_WRITE)
+    _update_cmd._guarded(root, True, lambda frozen: None)
+    assert "dry run: would remove" in capsys.readouterr().err
+    assert _snap_path(root).is_file()
+
+
+def test_dry_run_refuse_exits_nonzero_and_writes_nothing(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    _killed(root)
+    edited = b"edited\n"
+    _edit_after_window(root, monkeypatch, edited)
+    before = _snap_path(root).read_bytes()
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, True, lambda frozen: None)
+    assert exc.value.code and "dry run" in str(exc.value.code)
+    assert (root / "AGENTS.md").read_bytes() == edited
+    assert _snap_path(root).read_bytes() == before
+
+
+def test_dry_run_writes_no_new_snapshot(tmp_path):
+    root = _project(tmp_path)
+    seen = []
+    _update_cmd._guarded(root, True, lambda frozen: seen.append(_snap_path(root).exists()))
+    assert seen == [False]
+    assert not _snap_path(root).parent.exists()
+
+
+def test_corrupt_message_has_no_absolute_path(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    _killed(root)
+    real_open = os.open
+    monkeypatch.setattr(_snapmod.os, "open", lambda p, *a, **k: (_ for _ in ()).throw(
+        PermissionError(13, "Permission denied", str(p))) if str(p).endswith(_snapmod.FILENAME) else real_open(p, *a, **k))
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: None)
+    msg = str(exc.value.code)
+    assert "PermissionError" in msg and "<git-dir>/researchteam/" in msg
+    assert str(tmp_path) not in msg
+
+
+def test_oversized_snapshot_refuses(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    _killed(root)
+    monkeypatch.setattr(_snapmod, "MAX_SNAPSHOT_BYTES", 16)
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: None)
+    assert "larger than 16 bytes" in str(exc.value.code)
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+
+
+_KILLED_AFTER_HASH = textwrap.dedent("""
+    import os, sys
+    from pathlib import Path
+    from researchteam import _update_cmd, _frozen_snapshot as s
+    root = Path(sys.argv[1])
+    real = s.Snapshot.note_rendered
+    def note_then_die(self, rendered):
+        real(self, rendered)
+        os._exit(137)  # after the rendered hash is recorded, before the restore
+    s.Snapshot.note_rendered = note_then_die
+    def body(frozen):
+        (root / "AGENTS.md").write_bytes(sys.argv[2].encode())
+    _update_cmd._guarded(root, False, body)
+""")
+
+
+def test_rule_a_kill_after_hash_before_restore(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    _killed(root, script=_KILLED_AFTER_HASH)
+    data = json.loads(_snap_path(root).read_text(encoding="utf-8"))
+    assert data["rendered_sha256"] == _snapmod._sha(RENDERED)
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+    monkeypatch.setattr(_snapmod, "SLACK_NS", -10**15)  # rule B could never pass: this is rule A alone
+    _update_cmd._guarded(root, False, lambda frozen: None)
+    assert (root / "AGENTS.md").read_bytes() == ORIGINAL
+    assert not _snap_path(root).exists()
+
+
+def test_restore_keeps_file_mode(tmp_path):
+    root = _project(tmp_path)
+    os.chmod(root / "AGENTS.md", 0o640)
+    _update_cmd._guarded(root, False, _render(root))
+    assert (root / "AGENTS.md").stat().st_mode & 0o777 == 0o640
+    _killed(root)
+    _update_cmd._guarded(root, False, lambda frozen: None)
+    assert (root / "AGENTS.md").read_bytes() == ORIGINAL
+    assert (root / "AGENTS.md").stat().st_mode & 0o777 == 0o640
+
+
+_SIGHUP_RUN = _SIGTERM_RUN.replace("signal.SIGTERM", "signal.SIGHUP")
+
+
+@pytest.mark.skipif(not hasattr(__import__("signal"), "SIGHUP"), reason="no SIGHUP")
+def test_sighup_during_render_restores(tmp_path):
+    root = _project(tmp_path)
+    _killed(root, script=_SIGHUP_RUN, code=128 + 1)
+    assert (root / "AGENTS.md").read_bytes() == ORIGINAL
+    assert not _snap_path(root).exists()
