@@ -302,3 +302,255 @@ def test_the_schema_names_the_version_2_checks():
         assert rid in schema.generate()["description"]
     assert {r for r, _s, _d in sp.V2_RULES} == {"engine-pin-path", "engine-pin-missing", "engine-pin-no-s6",
                                                   "engine-pin-uncovered"}
+
+
+# --------------------------------------------------------------------------- 13.6 the passage registry
+OUT = f"{STUDY_REL}/out"
+LOG = f"{ROWS}/frame-changes.jsonl"
+#: The invented study's registry, by hand (13.6). Every attribution unit, sorted by passage_id. p-003 is "doubtful",
+#: so not counted; its final code is the missing-pass adjudication's NA. The attribution file's note column is empty
+#: throughout, so attribution_note is absent; basis is "own" everywhere. Person-level rows (ev-002, ev-004) name no
+#: passage.
+REGISTRY = (
+    b'{"attribution":"firm","attribution_basis":"own","author_kind":"person","codes":{"slack_bell":"for"},'
+    b'"counted":true,"evidence_ids":["ev-001"],"locator":"logbook-01#p3","passage_attributes":{"genre":"logbook"},'
+    b'"passage_id":"p-001","person_id":"warden-01","schema":"researchteam.passage-registry","schema_version":"1.0",'
+    b'"unit_id":"warden-01|logbook","work":"logbook-01"}\n'
+    b'{"attribution":"firm","attribution_basis":"own","author_kind":"person","codes":{"slack_bell":"tolerates"},'
+    b'"counted":true,"evidence_ids":["ev-003"],"locator":"register-02#p4","passage_attributes":{"genre":"letter"},'
+    b'"passage_id":"p-002","person_id":"warden-02","schema":"researchteam.passage-registry","schema_version":"1.0",'
+    b'"unit_id":"warden-02|letter","work":"register-02"}\n'
+    b'{"attribution":"doubtful","attribution_basis":"own","author_kind":"guild","codes":{"slack_bell":"NA"},'
+    b'"counted":false,"evidence_ids":["ev-005"],"locator":"minutes-01#p2","not_counted_reason":"attribution-doubtful",'
+    b'"passage_attributes":{"genre":"letter"},"passage_id":"p-003","person_id":"guild-01",'
+    b'"schema":"researchteam.passage-registry","schema_version":"1.0","unit_id":"guild-01|letter",'
+    b'"work":"minutes-01"}\n'
+)
+
+
+def _frame_repo(tmp_path, mutate=None, version="2", units=()):
+    """The invented study at *version*, without not-on-question (as the frame tests have it), finalised, its log
+    ending with the frame's entry. *units* are extra attribution rows (bytes), each coded NE (the missing value) in
+    passes A and B, so that every unit is coded before finalising."""
+    import survey_changelog as cl
+
+    def both(s):
+        s["schema_version"] = version
+        s["frame_rules"]["exclude"] = []
+        if mutate is not None:
+            mutate(s)
+    root = make_repo(tmp_path, both)
+    for line in units:
+        uid, pid = line.decode("utf-8").split(",")[:2]
+        with open(root / ROWS / "attribution.csv", "ab") as fh:
+            fh.write(line)
+        with open(root / ROWS / "codes-slack_bell.csv", "ab") as fh:
+            for p in ("A", "B"):
+                fh.write(f"{uid},{pid},slack_bell,NE,{p},coder-{p.lower()} (invented),,,,,\n".encode("utf-8"))
+    (root / OUT).mkdir()
+    assert run(survey_finalize, "--root", str(root), "tidebell", "--out", "out/final.csv")[0] == 0
+    code, out, _ = _frame(root)  # without a log: the entry needed is printed; write it, as an author would
+    assert code == 1, out
+    entry = out.split("the entry the log needs (id, date, reason and results_seen are yours to give): ")[1]
+    entry = json.loads(entry.splitlines()[0])
+    entry.update({"id": "fc-1", "date": "2026-12-11", "reason": "the first frame", "results_seen": False})
+    (root / LOG).write_text(json.dumps(entry) + "\n", encoding="utf-8")
+    assert cl  # imported for the log's shape only
+    return root
+
+
+def _frame(root, *more, out="out/frame.csv", passages="out/passages.csv"):
+    import survey_frame
+    return run(survey_frame, "--root", str(root), "tidebell", "out/final.csv", "--out", out, "--passages", passages,
+               *more)
+
+
+def _refused_frame(root, *more, needle="", **kw):
+    before = tree(root)
+    code, out, _ = _frame(root, *more, **kw)
+    assert code == 1 and "REFUSED" in out and needle in out, out
+    assert tree(root) == before
+    return out
+
+
+def test_the_invented_studys_registry(tmp_path):
+    root = _frame_repo(tmp_path)
+    code, out, _ = _frame(root, "--registry", "out/passages.jsonl")
+    assert code == 0, out
+    assert (root / OUT / "passages.jsonl").read_bytes() == REGISTRY
+    assert "passage registry: 3 passage(s)" in out
+
+
+def test_the_registry_changes_no_other_output(tmp_path):
+    a, b = _frame_repo(tmp_path / "a"), _frame_repo(tmp_path / "b")
+    assert _frame(a)[0] == 0 and _frame(b, "--registry", "out/passages.jsonl")[0] == 0
+    for name in ("frame.csv", "passages.csv"):
+        assert (a / OUT / name).read_bytes() == (b / OUT / name).read_bytes()
+    assert not (a / OUT / "passages.jsonl").exists()
+
+
+def test_the_registrys_record(tmp_path):
+    from survey_support import survey_provenance as prov
+    root = _frame_repo(tmp_path)
+    assert _frame(root, "--registry", "out/passages.jsonl")[0] == 0
+    doc = json.loads((root / OUT / "passages.jsonl.provenance.json").read_bytes())
+    frame_doc = json.loads((root / OUT / "frame.csv.provenance.json").read_bytes())
+    assert prov.check_record_shape(doc, "r") == []
+    assert doc["tool"] == "survey-frame" and doc["schema_version"] == "2" and doc["output"] == f"{OUT}/passages.jsonl"
+    assert doc["inputs"] == frame_doc["inputs"] and list(doc["gates"]) == ["S5", "S6"]
+    assert "researchteam.passage-registry" not in json.dumps(doc)
+    assert prov.check_current(root, f"{OUT}/passages.jsonl.provenance.json").built
+
+
+def test_the_registry_is_byte_stable(tmp_path):
+    a, b = _frame_repo(tmp_path / "a"), _frame_repo(tmp_path / "b")
+    assert _frame(a, "--registry", "out/r.jsonl")[0] == 0 and _frame(b, "--registry", "out/r.jsonl")[0] == 0
+    assert (a / OUT / "r.jsonl").read_bytes() == (b / OUT / "r.jsonl").read_bytes()
+    before = tree(a)
+    code, out, _ = _frame(a, "--registry", "out/r.jsonl")
+    assert code == 0 and tree(a) == before and "unchanged:" in out
+
+
+def test_one_object_per_unit_counted_or_not_and_with_or_without_evidence(tmp_path):
+    """13.6: every unit of the attribution file, ordered by passage_id in code-point order, whether or not any
+    evidence row names it."""
+    root2 = _frame_repo(tmp_path, units=(b"P-000,warden-01,person,,,firm,draft,,a draft with no evidence\n",
+                                         b"p-010,warden-02,person,,,doubtful,letter,,\n"))
+    code, out, _ = _frame(root2, "--registry", "out/r.jsonl")
+    assert code == 0, out
+    objs = [json.loads(line) for line in (root2 / OUT / "r.jsonl").read_bytes().splitlines()]
+    assert [o["passage_id"] for o in objs] == ["P-000", "p-001", "p-002", "p-003", "p-010"]
+    by = {o["passage_id"]: o for o in objs}
+    assert by["P-000"]["evidence_ids"] == [] and by["P-000"]["codes"] == {"slack_bell": "NE"}
+    assert by["P-000"]["counted"] is False and by["P-000"]["not_counted_reason"] == "excluded-genre-draft"
+    assert by["p-010"]["not_counted_reason"] == "attribution-doubtful"
+    assert by["p-001"]["counted"] is True and "not_counted_reason" not in by["p-001"]
+
+
+def test_absent_versus_empty_optional_fields(tmp_path):
+    root2 = _frame_repo(tmp_path, units=(b"P-000,warden-01,person,,,firm,draft,,a note\n",))
+    assert _frame(root2, "--registry", "out/r.jsonl")[0] == 0
+    data = (root2 / OUT / "r.jsonl").read_bytes()
+    assert b"null" not in data and b'""' not in data
+    obj = json.loads(data.splitlines()[0])
+    assert obj["passage_id"] == "P-000"
+    for absent in ("work", "locator", "attribution_basis"):
+        assert absent not in obj
+    assert obj["attribution_note"] == "a note"
+
+
+def test_non_ascii_is_written_as_itself(tmp_path):
+    root2 = _frame_repo(tmp_path, units=("P-000,warden-01,person,Logbók,,firm,draft,,\n".encode("utf-8"),))
+    assert _frame(root2, "--registry", "out/r.jsonl")[0] == 0
+    assert '"work":"Logbók"'.encode("utf-8") in (root2 / OUT / "r.jsonl").read_bytes()
+
+
+def test_a_dropped_cell_is_not_on_question(tmp_path):
+    """With not-on-question declared and a cell with every outcome empty, its passages are not counted."""
+    import survey_passage_registry as pr
+    spec = sp.load_study("tidebell", make_repo(tmp_path, _v2)).spec
+    att = {"p-1": {"unit_id": "p-1", "person_id": "w", "author_kind": "person", "work": "", "locator": "",
+                   "status": "firm", "genre": "letter", "basis": "", "note": ""}}
+    objs = pr.build_registry(spec, att, [], [], {"w|letter"}, {"p-1": "w"})
+    assert objs[0]["counted"] is False and objs[0]["not_counted_reason"] == "not-on-question"
+
+
+def test_a_passage_with_no_final_row_has_empty_codes(tmp_path):
+    import survey_passage_registry as pr
+    spec = sp.load_study("tidebell", make_repo(tmp_path, _v2)).spec
+    att = {"p-1": {"unit_id": "p-1", "person_id": "w", "author_kind": "person", "work": "", "locator": "",
+                   "status": "firm", "genre": "letter", "basis": "", "note": ""}}
+    obj = pr.build_registry(spec, att, [], [], set(), {"p-1": "w"})[0]
+    assert obj["codes"] == {} and obj["evidence_ids"] == [] and obj["passage_attributes"] == {"genre": "letter"}
+
+
+def test_a_merged_id_is_read_through_the_overrides(tmp_path):
+    import survey_passage_registry as pr
+    spec = sp.load_study("tidebell", make_repo(tmp_path, _v2)).spec
+    att = {"p-1": {"unit_id": "p-1", "person_id": "old", "author_kind": "person", "work": "", "locator": "",
+                   "status": "firm", "genre": "letter", "basis": "", "note": ""}}
+    obj = pr.build_registry(spec, att, [], [], set(), {"p-1": "new"})[0]
+    assert obj["unit_id"] == "new|letter" and obj["person_id"] == "old"
+
+
+# the rule ids of 13.6, each fired, with nothing written
+def test_passage_registry_version(tmp_path):
+    root = _frame_repo(tmp_path, version="1")
+    out = _refused_frame(root, "--registry", "out/r.jsonl")
+    assert "[passage-registry-version]" in out
+
+
+def test_the_registry_is_refused_in_an_author_study(tmp_path):
+    def author(s):
+        s["schema_version"] = "2"
+        s["unit"] = {"kind": "author"}
+        s["frame_rules"]["exclude"] = []
+    root = make_repo(tmp_path, author)
+    (root / OUT).mkdir()
+    _refused_frame(root, "--registry", "out/r.jsonl", needle="author study")
+
+
+def test_registry_without_passages_is_a_usage_error(tmp_path):
+    import survey_frame
+    root = _frame_repo(tmp_path)
+    before = tree(root)
+    code, _out, err = run(survey_frame, "--root", str(root), "tidebell", "out/final.csv", "--out", "out/frame.csv",
+                          "--registry", "out/r.jsonl")
+    assert code == 2 and "--registry" in err and tree(root) == before
+
+
+@pytest.mark.parametrize("path", ["../r.jsonl", "/abs/r.jsonl", "out/frame.csv", "out/passages.csv",
+                                  "out/frame.csv.provenance.json", "out/FRAME.csv", "rows/frame-changes.jsonl",
+                                  "repo:elsewhere/r.jsonl"])
+def test_passage_registry_path(tmp_path, path):
+    root = _frame_repo(tmp_path)
+    out = _refused_frame(root, "--registry", path)
+    assert "[passage-registry-path]" in out
+
+
+def test_passage_registry_path_the_dropped_list(tmp_path):
+    root = _frame_repo(tmp_path, lambda s: s["frame_rules"]["exclude"].append(
+        {"rule": "not-on-question", "reason": "a cell with no code says nothing on the question"}))
+    out = _refused_frame(root, "--registry", "out/frame.dropped.csv")
+    assert "[passage-registry-path]" in out
+
+
+def _faulty(monkeypatch, fault):
+    import survey_frame
+    real = survey_frame.build_registry
+
+    def build(*a, **k):
+        objs = real(*a, **k)
+        fault(objs)
+        return objs
+    monkeypatch.setattr(survey_frame, "build_registry", build)
+
+
+@pytest.mark.parametrize("rule,fault", [
+    ("passage-registry-duplicate", lambda o: o.append(dict(o[0]))),
+    ("passage-registry-field", lambda o: o[0].pop("person_id")),
+    ("passage-registry-field", lambda o: o[0].__setitem__("extra", "x")),
+    ("passage-registry-field", lambda o: o[0].__setitem__("counted", "true")),
+    ("passage-registry-field", lambda o: o[0].__setitem__("work", "")),
+    ("passage-registry-field", lambda o: o[0].__setitem__("locator", None)),
+    ("passage-registry-reason", lambda o: o[0].__setitem__("not_counted_reason", "attribution-firm")),
+    ("passage-registry-reason", lambda o: o[2].pop("not_counted_reason")),
+    ("passage-registry-code", lambda o: o[0]["codes"].__setitem__("slack_bell", "mixed")),
+    ("passage-registry-code", lambda o: o[0]["codes"].__setitem__("bell_metal", "iron")),
+    ("passage-registry-evidence", lambda o: o[0]["evidence_ids"].append("ev-999")),
+])
+def test_each_registry_check_refuses_and_writes_nothing(tmp_path, monkeypatch, rule, fault):
+    root = _frame_repo(tmp_path)
+    _faulty(monkeypatch, fault)
+    out = _refused_frame(root, "--registry", "out/r.jsonl")
+    assert f"[{rule}]" in out
+    assert not (root / OUT / "frame.csv").exists() and not (root / OUT / "passages.csv").exists()
+
+
+def test_every_registry_rule_id_of_13_6_is_tested():
+    import inspect
+    src = inspect.getsource(inspect.getmodule(test_every_registry_rule_id_of_13_6_is_tested))
+    for rid in ("passage-registry-version", "passage-registry-path", "passage-registry-duplicate",
+                "passage-registry-field", "passage-registry-reason", "passage-registry-code",
+                "passage-registry-evidence"):
+        assert src.count(f'"{rid}"') + src.count(f"[{rid}]") >= 2, rid
