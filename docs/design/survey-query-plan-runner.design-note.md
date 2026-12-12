@@ -2,7 +2,28 @@
 
 **Status:** draft for the operator's rulings (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`,
 row S2q). It decides nothing. Revised after @security's design review of 4fdebdd (CONDITIONAL PASS; its conditions
-are in section 3). No code is written until the questions in section 11 are answered. The runner stays
+are in section 3). **Ruled on 2026-12-12, see "Rulings" below.** Where the text of a choice and that section
+differ, the section holds.
+
+## Rulings (operator, 2026-12-12, in the session's picker)
+
+Every question in section 11 was ruled as recommended.
+
+| Question | Ruling |
+|---|---|
+| 1. Pattern language | B: checked subset, no `*` or `+`, branch-product cap 4096 |
+| 2. Time limit | B: wall-clock limit in a child process; a killed run writes nothing |
+| 3. Caps | A: as proposed in P2, with the branch-product cap |
+| 4. Match rule within a query | A: any pattern matches |
+| 5. Works without a language | A: skip and count |
+| 6. Readings | B: standard fold plus the wider fold, counted apart |
+| 7. Per-query filters | A: none in format version 1 |
+| 8. Checking a round | C: re-hash plus `--verify`; CI runs `--verify` before any freeze |
+| 9. Study version and S0 | B: S0 covers and clears the plan in every version; plan read once, hash-checked, then parsed |
+| 10. Invented study | A: keep the markdown plan as a refusal case; add a second invented study with a corpus |
+
+Also ruled: OrthodoxLLM is told of the two-pattern rewrite (`\w*` to `\w{0,64}`, section 3.1) and of the S0
+re-signing it needs only once the runner merges. No code is written until the questions in section 11 are answered. The runner stays
 held (operator ruling, 2026-12-12: "Hold the runner; design note first").
 
 Sources: `docs/survey-toolkit.md` (rules 1.1 to 1.10; 4.4, the enumeration log and stopping rules; 5.4, the corpus
@@ -381,20 +402,20 @@ All on invented data in `tests/` (rule 1.8); nothing from OrthodoxLLM is copied 
 The recommended option is listed first in each question. Letters match the sections above.
 
 1. **Pattern language (P1).** B: checked subset (no `*`/`+`, branch product at most 4096). A: literals only.
-   C: full Python `re` with a time limit.
+   C: full Python `re` with a time limit. **Ruled: B.**
 2. **Time limit (P3).** B: wall-clock limit in a child process; a killed run writes nothing (@security recommends).
-   A: none (@security: acceptable only with the revised subset).
+   A: none (@security: acceptable only with the revised subset). **Ruled: B.**
 3. **Caps (P2).** A: 256 characters, 32 patterns per query, 128 queries, bound 64, branch product 4096, 1 MB locus,
-   a total corpus cap. B: tighter values set at implementation.
-4. **Match rule within a query (F2).** A: any pattern matches. B: all patterns match.
-5. **Works without a language (L1).** A: skip and count. B: run every query on them. C: refuse the run.
+   a total corpus cap. B: tighter values set at implementation. **Ruled: A.**
+4. **Match rule within a query (F2).** A: any pattern matches. B: all patterns match. **Ruled: A.**
+5. **Works without a language (L1).** A: skip and count. B: run every query on them. C: refuse the run. **Ruled: A.**
 6. **Readings (G1).** B: plain fold plus the re-finder's wider fold, counted apart. A: plain fold only. C: B plus a
-   declared long-s-as-`f` reading.
-7. **Per-query filters (F4).** A: none in format version 1. B: adopt `works`, `authors`, `years`.
+   declared long-s-as-`f` reading. **Ruled: B.**
+7. **Per-query filters (F4).** A: none in format version 1. B: adopt `works`, `authors`, `years`. **Ruled: A.**
 8. **Checking a query-plan round (R2).** C: re-hash, plus a `--verify` re-run that CI runs before any freeze
-   (@security requires). B: re-run on every report. A: re-hash only (@security: not acceptable).
+   (@security requires). B: re-run on every report. A: re-hash only (@security: not acceptable). **Ruled: C.**
 9. **Study version and S0 (section 6).** B: S0 must cover the plan and be CLEARED in every version; plan bytes read
    once, hash-checked against S0, then parsed (@security: meets its requirement on that condition). A: refuse a
-   `query_plan` below version 2.
+   `query_plan` below version 2. **Ruled: B.**
 10. **The invented study.** A: keep its markdown plan as a refusal case; add a second invented study with a corpus.
-    B: convert the existing fixture.
+    B: convert the existing fixture. **Ruled: A.**
