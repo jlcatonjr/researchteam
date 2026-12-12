@@ -6,6 +6,7 @@ invented, non-functional public key. No helper reads this repository's own team 
 """
 from __future__ import annotations
 
+import ast
 import contextlib
 import io
 import json
@@ -123,3 +124,63 @@ def uncode(root: Path) -> None:
     adj = rows / "adjudications-slack_bell.csv"
     if adj.exists():
         adj.unlink()
+
+
+# --------------------------------------------------------------------------- a cleared gate, for the gated stages
+def request_gate(root: Path, gate: str) -> str:
+    """Run survey-manifest for *gate*; return the action it prints (what the operator would sign)."""
+    code, out, _ = run(survey_manifest, "--root", str(root), PROJECT, gate)
+    assert code == 0, out
+    return next(line.split(": ", 1)[1] for line in out.splitlines() if line.startswith("action: "))
+
+
+def append_pass(root: Path, action: str) -> None:
+    """Append an unsigned, invented PASS row for *action* to the ledger log. Only a fake verifier accepts it."""
+    import csv
+    row = {c: "" for c in survey_ledger.LOG_HEADER}
+    row.update({"timestamp": "2026-11-25", "date": "2026-11-25", "verdict": "PASS", "author": "operator",
+                "key_id": "op-test", "sig_scheme": "ed25519", "signature": "00", "action_reviewed": action})
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="\n").writerow([row[c] for c in survey_ledger.LOG_HEADER])
+    with open(root / MANIFEST_DIR / "security-decisions.log.csv", "a", encoding="utf-8", newline="") as fh:
+        fh.write(buf.getvalue())
+
+
+def fake_verifier(outcome: str = "cleared"):
+    """A verifier that answers as told without agentteams: it proves the wiring of a gated stage, never a signature."""
+    import survey_verify
+
+    class Fake(survey_verify.Verifier):
+        def probe(self):
+            return ""
+
+        def check(self, repo_root, team_dir, scope, manifest, action):
+            info = {"version": "1.3.0", "file": "/x/site-packages/agentteams/__init__.py", "purelib": "/x/site-packages",
+                    "prefix": sys.prefix, "cleared": outcome == "cleared", "action": action}
+            return survey_verify.ChildResult(outcome, "" if outcome == "cleared" else "fake: not cleared", info)
+
+    return Fake()
+
+
+def clear(root: Path, *gates: str):
+    """Write each gate's request and an invented PASS for it; return a fake verifier that clears them. Any later edit
+    to a covered file (or to study.json) un-clears the gate, as 6.1 says."""
+    for gate in gates:
+        append_pass(root, request_gate(root, gate))
+    return fake_verifier()
+
+
+#: Modules that open a network connection, and modules that read the clock (rule 1.5).
+NETWORK_MODULES = {"urllib", "http", "socket", "ssl", "ftplib", "smtplib", "asyncio", "requests", "httpx"}
+CLOCK_MODULES = {"time", "datetime"}
+
+
+def imported_modules(path: Path) -> set:
+    """The top-level names of every module a source file imports, read statically (no import is run)."""
+    names = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            names |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module.split(".")[0])
+    return names

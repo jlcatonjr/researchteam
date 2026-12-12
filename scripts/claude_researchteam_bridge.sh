@@ -106,6 +106,24 @@ Commands:
                 bibliography explorer's input tables at contract 1.1 (persons.csv, evidence.csv,
                 codes.csv in <dir>, each with a provenance record), reading the project's explorer.json
                 there; refuses, writing nothing, where the projection would have to guess.
+  survey-enumerate <project> <enumeration id> [--date <date> (--candidates <file>
+               (--method <text> [--queries <text>] | --closed-list)) [--note <text>]]
+                Without --date, report the enumeration's stopping rule from its log; writes nothing.
+                With --date, record one round in the log (needs gate S0): the candidates come from
+                <file> (one id per line). exhaustive-corpus is reported not met: the query-plan runner
+                is not available. Refuses, writing nothing, a round with no candidates.
+  survey-packets <project> --pass A|B --out <dir>
+                Build a blind coding packet for one pass (needs gate S5) into <dir>, an existing folder
+                inside the study's folder, as packet-<hash>.jsonl with a provenance record: the units
+                that pass has not coded and their evidence, never another pass, note, adjudication,
+                rollup or agreement figure, and never a person-level row.
+  survey-quotecheck <project>
+                Re-find each quotation of the evidence file at its locus in the local text store, or in
+                the context of its fetch receipt already in the repository; say per quotation whether
+                the match needed the wider fold, and report suspected splices. Fetches nothing: a row
+                with no receipt is marked as needing one, and fails the run in a counted tier
+                of a draft or active study. Writes nothing; exit 1 when a counted
+                quotation is not re-found (reported only in a legacy study).
   briefing-ingest <store> <briefing.json> [--as-of DATE]
                 Add one topic's briefing (dated external claims) to a gitignored briefing library;
                 replaces that topic's earlier records and prunes expired ones. Refuses a tracked store.
@@ -431,6 +449,18 @@ case "$cmd" in
   survey-explorer)
     shift
     command_survey survey_explorer.py "$@"
+    ;;
+  survey-enumerate)
+    shift
+    command_survey survey_enumerate.py "$@"
+    ;;
+  survey-packets)
+    shift
+    command_survey survey_packets.py "$@"
+    ;;
+  survey-quotecheck)
+    shift
+    command_survey survey_quotecheck.py "$@"
     ;;
   briefing-ingest)
     shift
