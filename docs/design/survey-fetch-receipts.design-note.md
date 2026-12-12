@@ -1,7 +1,9 @@
 # Design note: fetch receipts for the survey toolkit
 
 **Status:** draft for the operator's rulings (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`,
-row S2f). It decides nothing. No network code exists in the toolkit, and none is written until this note is ruled.
+row S2f). It decides nothing. @security reviewed commit 05bb875 on 2026-12-12: CONDITIONAL PASS, the note may go to
+the operator; no network code yet. Its conditions are section 9. No network code exists in the toolkit, and none is
+written until this note is ruled.
 
 Sources: `docs/survey-toolkit.md` (rules 1.2-1.10; 4.1; 4.4 "Fetch receipt"; 5.4; 6.1; 7; 13.8; 13.9),
 `scripts/survey/survey_evidence.py` (`receipt_id`, `cites_receipt`, `refind_quotation`, `receipt_problem`,
@@ -43,163 +45,196 @@ The fields are fixed by 4.4. This note adds no field; it states how the writer f
 | `quote` | the row's `quote`, byte for byte | |
 | `fetched_at` | UTC time of the response, `YYYY-MM-DDTHH:MM:SSZ` | rule 1.5's named exception |
 | `quote_fold_sha256` | SHA-256 of the quote folded (rule 1.10) | rule 1.10 unchanged |
-| `status` | HTTP status, integer; absent field not allowed | a transport failure is `0` with `reason` (proposed) |
-| `final_url` | the URL after same-host redirects | see 3 |
-| `content_type` | media type from the response header, parameters dropped | |
-| `sha256` | SHA-256 of the response body as received (after transfer decoding, before any text decoding) | absent on failure |
+| `status` | HTTP status, integer | a transport failure is `0` with `reason` (proposed) |
+| `final_url` | the URL after same-host redirects, stripped of userinfo, query and fragment, length-capped | SN-5, SN-12 |
+| `content_type` | only a value from the closed list `text/html`, `text/plain`; never the header as sent | SN-9; anything else is `not-text` and the field is absent |
+| `sha256` | SHA-256 of the body bytes as received with `Accept-Encoding: identity` (no content decoding is done, since any other `Content-Encoding` is refused) | absent on failure; SN-7 |
 | `found` | whether the quotation occurs in the decoded text under rule 1.10's fold or the wider comparison of 5.4 | the reader re-checks; `found` alone never re-finds |
-| `context` | at most about 100 characters each side of the match, whitespace collapsed | absent on failure or non-text |
-| `reason` | a fixed vocabulary: `ok`, `not-found`, `http-error`, `too-large`, `not-text`, `host-refused`, `redirect-refused`, `timeout`, `tls-error`, `robots-refused` (proposed) | free text never carries a machine detail (section 6) |
-| `wayback` | an archive URL, only when asked for | see Question 6 |
+| `context` | the whole matched span with at most about 100 characters each side, whitespace collapsed | absent on failure or non-text; scanned before commit (below) |
+| `reason` | a closed list: `ok`, `not-found`, `http-error`, `too-large`, `not-text`, `encoding-refused`, `host-refused`, `address-refused`, `redirect-refused`, `timeout`, `tls-error`, `robots-refused` (proposed) | never exception text (SN-12) |
+| `wayback` | absent in version 1 | Question 6 |
 | `receipt_id` | first 24 hex of SHA-256(URL + LF + quote folded without spaces) | as `receipt_id()` computes it now |
 
-**A limit of the shape.** `context` holds about 100 characters each side of the match, and the reader re-finds the
-quotation inside `context`. The context must therefore contain the whole quotation plus its margins. The writer
-writes the whole matched span with up to 100 characters each side, never a truncated span (proposed reading of
-"at most about 100 characters each side of the quote").
+A refused redirect's target, wherever it is recorded or printed, is stripped of userinfo, query and fragment and
+length-capped, as `final_url` is (SN-12).
 
-**The cached bytes.** 4.4 says the page is cached only in an ignored folder and never committed.
+**A limit of the shape.** The reader re-finds the quotation inside `context`, so `context` must hold the whole
+quotation plus its margins. The writer never truncates the matched span (proposed reading of "at most about 100
+characters each side of the quote").
 
-| Choice | Where | Note |
-|---|---|---|
-| A | `tmp/survey-fetch-cache/<sha256>` under the repository root | `tmp/` is already ignored by the managed `.gitignore`; rule 1.6 holds; file name is the body hash, so no URL or machine detail is in the path |
-| B | no cache at all | simplest; a receipt can then never be re-derived from bytes, only re-fetched |
+**`context` is fetched text, and it is committed.** It is the only fetched text that persists (SN-10). Before a
+commit, new receipts are scanned for the S-1, S-8 and S-5 patterns, and each new receipt is listed in the pull
+request for a person to review. `context` is never shown to an agent as instructions.
 
-Recommendation: **A**, with a size cap. The cache is a convenience and is never read by any check (13.9 keeps
-that). PS-1 notes: the cache can be rebuilt from public sources, so it may stay untracked.
+**Open integrity point for @technical-validator: hidden HTML text.** Text extracted with `html.parser` includes text
+a reader of the page does not see (elements hidden by CSS or attributes, `<noscript>`, comments if not dropped,
+off-screen text). A quotation could be "found" in text no reader sees. Version 1 records this as a known limit; how
+the extractor treats hidden elements is for @technical-validator to rule before code.
 
-**Size caps (proposed):** response body 5 MiB, read in a stream and abandoned past the cap (`too-large`); receipt
-file under the existing `MAX_JSON_BYTES` that `receipt_problem` already enforces; at most one fetch per row and a
-per-run row limit given on the command line.
+**The cached bytes.** 4.4 says the page is cached only in an ignored folder and never committed. Whether any cache
+exists, and for how long, is Question 8; that is the operator's ruling under PS-1, not this note's. Any cache is
+never read by a check (13.9, SN-11).
+
+**Size and run limits:** response body 5 MiB, streamed and abandoned past the cap whatever `Content-Length` says
+(`too-large`); receipt file under the existing `MAX_JSON_BYTES` that `receipt_problem` enforces; one fetch per row;
+per-run row limit `--limit`, default 50, hard maximum 500 (proposed numbers; SN-7). robots.txt requests count
+toward the limits.
 
 ## 3. The network boundary
 
 | Point | Proposal |
 |---|---|
-| Which command | A new bridge command, `survey-fetch`. No other command opens a socket; `survey-quotecheck`, `survey-validate` and `survey-rows` stay offline. |
-| Opt-in | `survey-fetch` refuses without `--network`. Without it, it prints what it would fetch and exits 0 (a dry run). |
-| What it fetches | Only rows of the evidence file that cite a receipt and have none. Never a URL given on the command line. |
-| Writes | Only new receipt files in `evidence.receipts` and the cache. Never overwrites a receipt (Question 4). Never edits the evidence file. |
-| Schemes | `https` only. `http`, `file`, `ftp`, `data` and every other scheme refused. |
-| Hosts | Either an allow-list file covered by gate S0, or any public host (Question 2). In both cases: a host that resolves to a loopback, private, link-local or multicast address is refused. |
-| Redirects | Followed only to the same host and scheme, at most 5. A redirect to another host is not followed: the receipt records `redirect-refused` and the target (Question 3). |
-| TLS | Standard library `ssl.create_default_context()`; certificate and host name checked; no option turns that off. |
-| Timeouts | Connect 10 s, total read 30 s per URL. |
-| Credentials | None. No cookies, no `Authorization`, no proxy credentials, no `.netrc`; environment proxies ignored. A fixed generic `User-Agent` naming the toolkit, with no user, host or address. |
-| Rate | One request at a time, at least 1 s between requests to one host. |
-| robots and terms | `robots.txt` is read with `urllib.robotparser` and a disallowed URL is not fetched (`robots-refused`). Terms of use are not machine-checkable; the operator's allow-list (if chosen) is where that judgement is recorded. |
-| Library | Standard library only (rule 1.7): `urllib.request` with a custom redirect handler, `ssl`, `ipaddress`, `socket`. |
+| Which command | `survey-fetch` only. No other survey module imports `urllib.request`, `http.client` or `socket` (SN-1). |
+| Opt-in | Without `--network`, a dry run: it prints what it would fetch and exits 0. |
+| What it fetches | Only rows of the evidence file that cite a receipt and have none. Never a URL from the command line or from fetched content, except a same-host `Location` header (SN-8). |
+| Writes | Only new receipt files (SN-11). Never edits the evidence file. |
+| Paths | `evidence.receipts` and any cache root are canonicalised and must resolve inside the repository (rule 1.6); no symbolic link on the path; the receipt file name must be the validated 24-hex id; files opened `O_EXCL|O_NOFOLLOW` and written atomically (SN-11). |
+| Schemes and ports | `https`, port 443 only; a URL with userinfo is refused (SN-2). |
+| Hosts | An operator allow-list file, exact match after lower-casing and IDNA normalisation; gate S0 covers it (SN-4). |
+| Addresses | The host is resolved once; every address must be global unicast; IP-literal hosts are refused; the connection goes to the checked address, with the host name kept for SNI and `Host`, and is never resolved again (SN-3). |
+| Redirects | Same scheme, host and port only, at most 5, each hop checked under SN-3. A cross-host redirect is not followed; the receipt records `redirect-refused` and the stripped target (SN-5). |
+| TLS | `ssl.create_default_context()`, host name checked, TLS 1.2 or later; no option turns it off (SN-2). |
+| Time | Connect 10 s; a 30 s wall-clock deadline per URL across all redirects and reads, so a slow drip cannot extend it (SN-7). |
+| Encoding | `Accept-Encoding: identity`; any other `Content-Encoding` is refused (`encoding-refused`) (SN-7). |
+| Credentials | None: `ProxyHandler({})`, no cookie jar, no `Authorization`, no `.netrc`, no client certificate, no `Referer`; a fixed generic `User-Agent` (SN-6). |
+| Rate | One request at a time, at least 1 s apart per host (SN-7). |
+| robots.txt | Fetched under the same guards (SN-2 to SN-7: address pinning, redirects, deadline, cap). 4xx means allowed; 5xx or timeout means refused (SN-14). |
+| Terms of use | Each allow-list entry records the operator's judgement on the site's terms (SN-14). |
+| Content | `text/html` and `text/plain` only; HTML text via stdlib `html.parser`; decoded with `errors="replace"`; no PDF or XML parsing (SN-9). |
+| Library | Standard library only (rule 1.7). |
 
 ## 4. Receipts and gates
 
-- Gates today (6.1) are S0, S5, S6 and S8. None covers `evidence.receipts`. Receipts are evidence-stage files like
-  the evidence file itself, which no gate covers either.
-- Fetching writes only new files in the receipts folder and the ignored cache. It changes no covered file, so it
-  **does not un-clear a signed gate**, provided the receipts folder is not listed in any gate's `covers`.
-- If an allow-list file is chosen (Question 2), it is a declared file and gate S0 must cover it, as 13.8 does for a
-  query plan. `survey-fetch` then needs S0 `CLEARED` (blocking), like `survey-enumerate`.
-- A project that lists its receipts folder under a gate's `covers` un-clears that gate on every fetch. The validator
-  should warn of that (proposed).
+- Gates today (6.1) are S0, S5, S6 and S8. None covers `evidence.receipts`, as none covers the evidence file.
+- The allow-list file is declared in the specification and covered by gate S0. `survey-fetch` refuses unless S0
+  is `CLEARED` (SN-4).
+- Fetching writes only new receipt files. It changes no covered file, so it **does not un-clear a signed gate**,
+  provided no gate's `covers` lists the receipts folder.
+- The validator warns when a gate's `covers` lists the receipts folder, since every fetch would then un-clear it
+  (proposed).
 
 See Question 5.
 
 ## 5. Offline reproducibility
 
 - `survey-quotecheck` needs only the receipt file: it re-finds the quotation in `context`. That stays.
-- A receipt can be checked without the network for: its id against `url` and `quote`; `quote_fold_sha256` against
+- Without the network, a receipt is checked for: its id against `url` and `quote`; `quote_fold_sha256` against
   `quote`; its fields and types (`receipt_problem` already does this).
-- Where the cached bytes are present, a further offline check is possible: the cache file's SHA-256 equals
-  `sha256`, and the context is a substring of the decoded bytes. This is optional and reported, never required,
-  because the cache is not committed and may be gone.
-- A receipt is a record of one fetch. Re-fetching later may give different bytes; that is a new fact, not a failed
-  check (Question 4).
+- `sha256` records which bytes were fetched. Without a kept copy it can be compared only with a later re-fetch.
+- A receipt is a record of one fetch. A later re-fetch may give different bytes; that is a new fact, not a failed
+  check.
 
 ## 6. Privacy (S-8)
 
-- A receipt holds only the thirteen fields. No local path, user name, host name, IP address, proxy, or
-  environment value enters any field.
-- `reason` is one word from a closed list; exception text is never copied into it, since such text can carry paths
-  and addresses.
-- `final_url` is the server's URL, with any query part dropped when it differs from the row's (proposed: query
-  strings can carry session tokens).
-- The `User-Agent` is fixed and generic.
+- A receipt holds only the thirteen fields. No local path, user name, host name, IP address, proxy or environment
+  value enters any field.
+- `reason` is one word from a closed list; exception text is never copied anywhere.
+- `final_url` and any refused redirect target are always stripped of userinfo, query and fragment, and
+  length-capped.
+- Logs and standard output show host and path only, never query strings, headers or exception text. No log file
+  is committed.
 - Tests assert, on every receipt written, that no field contains the test machine's home path or host name.
 
 ## 7. What stays refused
 
 - Fetching from any command but `survey-fetch`, or without `--network`.
-- Following a redirect to another host; any scheme but `https`; private or loopback addresses.
-- Sending credentials or cookies; turning off TLS checks.
+- Any scheme but `https`, any port but 443, userinfo in a URL, IP-literal hosts, non-global addresses.
+- Following a redirect to another host, scheme or port.
+- Sending credentials, cookies, a client certificate or a `Referer`; turning off TLS checks.
+- Content types outside the list; PDF and XML parsing; compressed encodings.
 - Overwriting or deleting a receipt.
-- Writing a `locator`, a `quote` or any evidence cell from fetched text (rule 1.3).
-- Reading the cache in any check (13.9).
-- Committing the cache.
-- Treating `found: true` as a re-find without the reader's own check (13.9).
+- Writing a `locator`, `quote`, `url` or any evidence cell from fetched text (rule 1.3, SN-10).
+- Reading any cache in any check (13.9).
+- Any write to a third party, such as an archive save request, without its own review (SN-14).
 - The query-plan runner (row S2q); this note does not touch it.
 
 ## 8. Test strategy without network in CI
 
-- The fetch layer is one function taking an opener. Tests pass a fake opener that returns canned responses
-  (status, headers, body, redirect chain, timeout, TLS error). No socket is opened in CI.
-- A test sets `socket.socket` to raise for the whole survey test module, so any accidental real connection fails.
-- Cases: found; not found; non-text; too large (streamed past the cap); same-host redirect; cross-host redirect
-  refused; scheme refused; private address refused (resolver faked); robots disallow; timeout; existing receipt not
-  overwritten; no `--network` is a dry run; receipt id and fold hash match `receipt_id()`; the reader accepts what the
-  writer wrote; S-8 field scan.
-- An optional live smoke test against one public page runs only by hand, behind an environment variable, and never
-  in CI.
+- The fetch layer takes an opener and a resolver. Tests pass fakes. `socket.socket` is patched to raise for the
+  survey tests, so any real connection fails (SN-13).
+- A test asserts no survey module but `survey-fetch`'s imports `urllib.request`, `http.client` or `socket` (SN-1).
+- Required by SN-13: DNS rebinding (public, then private); redirect to a private address; gzip bomb; slow drip
+  past the deadline; body over the cap with no `Content-Length`; a symlinked receipts or cache path; traversal in
+  `evidence.receipts`.
+- Also: found; not found; non-text; same-host redirect; cross-host redirect refused and its target stripped;
+  userinfo refused; robots.txt disallow, 4xx and 5xx; existing receipt not overwritten; dry run without
+  `--network`; row limit default and maximum; receipt id and fold hash match `receipt_id()`; the reader accepts
+  what the writer wrote; S-8 field scan.
+- An optional live smoke test runs only by hand, behind an environment variable, never in CI.
 
-## 9. @security's conditions (row S2a, 2026-12-12)
+## 9. @security's conditions
 
-The plan records a **CONDITIONAL PASS to design**: eleven conditions for any network code and three for the offline
-parts. Row S2a says the conditions' text "is in this session's record only and is not reproduced in the plans".
+**Offline conditions** (step G design review, as briefed in row S2a; met by PR 325): the re-finding fold is
+separate from rule 1.10; a splice is reported and never accepted; packets are blind.
 
-**Three offline conditions** (as briefed in row S2a; the full wording is not in the repository):
+**@security's conditions, 2026-12-12 (design review of commit 05bb875); they replace the unrecorded conditions of
+the step G design review.**
 
-| # | Brief in S2a | Where it stands |
-|---|---|---|
-| O1 | "re-finding fold separate from rule 1.10" | met in 5.4 ("Separate comparison fold"); PR 325 |
-| O2 | "a splice is reported and never accepted" | met in 5.4 and 13.9; PR 325 |
-| O3 | "packets blind" | met by `survey-packets`; PR 325 |
+- **SN-1** Only `survey-fetch` opens sockets, and only with `--network`; without it, a dry run. A test asserts no
+  other survey module imports `urllib.request`, `http.client` or `socket`.
+- **SN-2** https only, port 443 only; refuse URLs with userinfo; `ssl.create_default_context()` with hostname
+  checking and TLS 1.2+; no option turns this off.
+- **SN-3** Resolve the host once; refuse unless every address is global unicast (deny loopback, RFC 1918,
+  100.64/10, 169.254/16 incl. metadata, 0/8, `::`, fc00::/7, fe80::/10, IPv4-mapped/6to4/NAT64 forms); refuse
+  IP-literal hosts; connect to the checked address (hostname kept for SNI and Host), never resolve again; repeat
+  on every redirect hop and on the robots.txt fetch.
+- **SN-4** Hosts from an operator allow-list file: lowercased, IDNA-normalised, exact match (no suffix/wildcard);
+  gate S0 covers the file; `survey-fetch` blocks unless S0 is CLEARED.
+- **SN-5** Redirects only to the same scheme, host and port, at most 5, each hop checked under SN-3; a cross-host
+  redirect is recorded `redirect-refused` and not followed.
+- **SN-6** No ambient authority: `ProxyHandler({})`, no cookie jar, no Authorization, no .netrc, no client
+  certificate, no Referer; fixed generic User-Agent.
+- **SN-7** Limits: connect 10 s; 30 s wall-clock deadline per URL across all redirects; streamed 5 MiB cap
+  ignoring Content-Length; `Accept-Encoding: identity` and refuse any other Content-Encoding (or stream-decompress
+  under the same cap); per-run row limit with a default and a hard maximum; one request at a time, at least 1 s
+  apart per host; robots.txt requests count toward the limits.
+- **SN-8** URLs only from evidence rows; never from the command line or fetched content, except a same-host
+  Location header; the tool never builds or edits a URL.
+- **SN-9** Content types: closed list (`text/html`, `text/plain`); anything else recorded `not-text` and never
+  parsed; no PDF or XML parsing in v1; HTML text via stdlib `html.parser`, no script execution, no external
+  entities; decode with `errors="replace"`; `content_type` written only as a value from the list; nothing fetched
+  reaches eval, exec, a shell or a template.
+- **SN-10** Fetched text stays data (C-4): never a locator, quote, URL, evidence cell or command; `context` is the
+  only fetched text that persists, bounded, never printed to an agent as instructions; new receipts scanned (S-1,
+  S-8, S-5 patterns) before commit and listed in the PR for review.
+- **SN-11** Writes create new files only; receipt file name must be the validated 24-hex id; receipts folder and
+  cache root canonicalised and must resolve inside the repository; `O_EXCL|O_NOFOLLOW`, atomic; nothing
+  overwritten or deleted; the cache never committed and never read by a check.
+- **SN-12** Privacy and logging: no machine detail in receipts; `reason` from a closed list; `final_url` and any
+  refused redirect target always stripped of userinfo, query and fragment, and length-capped; logs and stdout show
+  host and path only, never query strings, headers or exception text; no committed log files.
+- **SN-13** CI never touches the network: `socket.socket` patched to raise, fake opener and resolver. Required
+  tests: rebinding (public then private), redirect to a private address, gzip bomb, slow drip past the deadline,
+  body over the cap with no Content-Length, a symlinked receipts or cache path, traversal in `evidence.receipts`.
+- **SN-14** Obey robots.txt fetched under SN-2 to SN-7; 4xx means allowed, 5xx or timeout means refused; each
+  allow-list entry records the operator's judgement on the site's terms of use; any write to a third party (e.g.
+  an archive save request) needs its own review.
 
-**Eleven network conditions.** None is quoted anywhere in the repository. Each row below is **proposed; not yet
-confirmed by @security**. They are this note's reading of what such conditions would require, and are to be
-replaced by @security's own text.
-
-| # | Proposed requirement | Section |
-|---|---|---|
-| N1 | One command fetches, and only with an explicit opt-in flag | 3 |
-| N2 | `https` only; TLS verification always on | 3 |
-| N3 | No private, loopback or link-local destinations, checked after resolution | 3 |
-| N4 | No cross-host redirect; bounded redirect count | 3 |
-| N5 | No credentials, cookies or environment proxies; generic User-Agent | 3 |
-| N6 | Timeouts and a streamed body size cap | 2, 3 |
-| N7 | Only URLs from the evidence file, never from the command line or fetched content | 3 |
-| N8 | The fetched page is never committed and never read by a check | 2, 7 |
-| N9 | Receipts carry no machine detail (S-8); `reason` from a closed list | 6 |
-| N10 | No fetched text ever becomes an evidence cell (rule 1.3); receipts are never overwritten | 7 |
-| N11 | CI never touches the network; tests use a fake opener | 8 |
-
-Before code, @security confirms or replaces N1-N11 with its own text (Question 7).
+This note takes SN-7's first branch (refuse any other `Content-Encoding`), not stream decompression.
 
 ## 10. Questions for the operator
 
-1. **The 191 `locator-missing` errors.** Fetching cannot clear them without a locator. (a) *Recommended:* the
-   requester writes a locator for each counted row, then `survey-fetch` supplies receipts; the plan's expectation is
-   corrected to say so. (b) Add a contract rule that a row with a `url` and no locator cites a receipt (a new
-   contract version; 1.3 still forbids the tool writing the locator). (c) Leave the errors as they are.
-2. **Hosts.** (a) *Recommended:* an allow-list file declared in the specification and covered by gate S0;
-   `survey-fetch` needs S0 cleared. (b) Any public host, with the address checks of section 3.
-3. **A cross-host redirect.** (a) *Recommended:* not followed; the receipt records `redirect-refused` with the
-   target, and a person edits the row's `url` if the target is right. (b) Followed when the target host is also
-   on the allow-list (only with 2a).
-4. **An existing receipt.** (a) *Recommended:* never overwritten; a re-fetch is refused while the file exists, and a
-   person deletes it first (S-4 applies). (b) `--refetch` overwrites, with the old receipt's hash printed.
-5. **Receipts and gates.** (a) *Recommended:* no gate covers receipts; the validator warns if a gate's `covers` lists
-   the receipts folder. (b) A new gate over receipts (a contract change; every fetch un-clears it).
-6. **Archive copies (`wayback`).** (a) *Recommended:* not in the first version; the field stays absent. (b) Ask
-   the Internet Archive for a copy on request, as a second allow-listed host.
-7. **@security's eleven conditions.** (a) *Recommended:* @security restates its eleven conditions in the
-   repository (this note or `docs/`), replacing N1-N11, before any code. (b) Accept N1-N11 as written, with
-   @security's confirmation recorded in the plan.
-8. **The cache.** (a) *Recommended:* `tmp/survey-fetch-cache/`, keyed by body hash, 5 MiB per body. (b) No cache.
+The recommended option is first in each.
+
+1. **The 191 `locator-missing` errors.** Fetching cannot clear them without a locator. (a) The requester writes a
+   locator for each counted row, then `survey-fetch` supplies receipts; the plan's expectation is corrected to say
+   so. (b) A contract rule that a row with a `url` and no locator cites a receipt (a new contract version; 1.3
+   still forbids the tool writing the locator). (c) Leave the errors as they are.
+2. **Hosts.** (a) An allow-list file covered by gate S0; `survey-fetch` needs S0 cleared. (b) Any public host,
+   with the address checks only. *@security: requires 2a; rejects 2b.*
+3. **A cross-host redirect.** (a) Not followed; the receipt records `redirect-refused` and the stripped target; a
+   person edits the row's `url` if the target is right. (b) Followed when the target host is also on the
+   allow-list. *@security: accepts 3a.*
+4. **An existing receipt.** (a) Never overwritten; a re-fetch is refused while the file exists, and a person deletes
+   it first (S-4). (b) `--refetch` overwrites, printing the old receipt's hash. *@security: requires 4a; rejects
+   4b.*
+5. **Receipts and gates.** (a) No gate covers receipts; the validator warns if a gate's `covers` lists the
+   receipts folder. (b) A new gate over receipts (a contract change; every fetch un-clears it). *@security:
+   accepts 5a.*
+6. **Archive copies (`wayback`).** (a) Not in version 1; the field stays absent. (b) Ask an archive for a copy on
+   request. *@security: requires 6a for version 1.*
+7. **@security's conditions.** (a) SN-1 to SN-14 as recorded in section 9 are binding on the code. (b) Code
+   against this note's earlier proposed conditions. *@security: requires 7a with SN-1 to SN-14.*
+8. **The cache.** (a) No persistent cache; the receipt's `sha256` is the record (@security's recommendation).
+   (b) A per-run cache deleted at the end of each run, with the operator ruling that this is consistent with PS-1.
+   (c) A persistent untracked cache (needs a PS-1 ruling; @security does not recommend).
