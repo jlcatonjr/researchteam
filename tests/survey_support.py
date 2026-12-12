@@ -127,14 +127,14 @@ def uncode(root: Path) -> None:
 
 
 # --------------------------------------------------------------------------- a cleared gate, for the gated stages
-def request_gate(root: Path, gate: str) -> str:
+def request_gate(root: Path, gate: str, project: str = PROJECT) -> str:
     """Run survey-manifest for *gate*; return the action it prints (what the operator would sign)."""
-    code, out, _ = run(survey_manifest, "--root", str(root), PROJECT, gate)
+    code, out, _ = run(survey_manifest, "--root", str(root), project, gate)
     assert code == 0, out
     return next(line.split(": ", 1)[1] for line in out.splitlines() if line.startswith("action: "))
 
 
-def append_pass(root: Path, action: str) -> None:
+def append_pass(root: Path, action: str, manifest_dir: str = MANIFEST_DIR) -> None:
     """Append an unsigned, invented PASS row for *action* to the ledger log. Only a fake verifier accepts it."""
     import csv
     row = {c: "" for c in survey_ledger.LOG_HEADER}
@@ -142,7 +142,7 @@ def append_pass(root: Path, action: str) -> None:
                 "key_id": "op-test", "sig_scheme": "ed25519", "signature": "00", "action_reviewed": action})
     buf = io.StringIO()
     csv.writer(buf, lineterminator="\n").writerow([row[c] for c in survey_ledger.LOG_HEADER])
-    with open(root / MANIFEST_DIR / "security-decisions.log.csv", "a", encoding="utf-8", newline="") as fh:
+    with open(root / manifest_dir / "security-decisions.log.csv", "a", encoding="utf-8", newline="") as fh:
         fh.write(buf.getvalue())
 
 
@@ -167,6 +167,36 @@ def clear(root: Path, *gates: str):
     to a covered file (or to study.json) un-clears the gate, as 6.1 says."""
     for gate in gates:
         append_pass(root, request_gate(root, gate))
+    return fake_verifier()
+
+
+# --------------------------------------------------------------------------- the second invented study (a corpus)
+#: The second invented study (design note on the query-plan runner, ruling Q10 A): the first with a text store, a
+#: JSON query plan that S0 covers and an exhaustive-corpus enumeration.
+PLAN_EXAMPLE = FIXTURES / "plan_example"
+PLAN_PROJECT = "lampwick"
+PLAN_STUDY_REL = f"Projects/{PLAN_PROJECT}"
+PLAN_MANIFEST_DIR = f"{PLAN_STUDY_REL}/ledger/references"
+
+
+def make_plan_repo(tmp_path: Path, mutate=None) -> Path:
+    """A git repository holding the second invented study at Projects/lampwick, its ledger inside it."""
+    root = tmp_path / "repo"
+    git_init(root)
+    shutil.copytree(PLAN_EXAMPLE, root / PLAN_STUDY_REL)
+    build_ledger(root / PLAN_STUDY_REL / "ledger")
+    if mutate is not None:
+        path = root / PLAN_STUDY_REL / "study.json"
+        spec = json.loads(path.read_text(encoding="utf-8"))
+        mutate(spec)
+        path.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return root
+
+
+def clear_plan_study(root: Path, *gates: str):
+    """As :func:`clear`, for the second invented study."""
+    for gate in gates:
+        append_pass(root, request_gate(root, gate, PLAN_PROJECT), PLAN_MANIFEST_DIR)
     return fake_verifier()
 
 

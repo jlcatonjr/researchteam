@@ -11,9 +11,10 @@ From here a change to a shape, rule or command is a new version of this contract
 tools of steps A to D (part 1) and F are implemented, first released in researchteam 1.4.0; steps E, G and H
 are not yet (status note of 2026-12-11; no rule is changed by it). Step G's offline parts `survey-enumerate` (rounds
 recorded by hand and `--closed-list`), `survey-packets` and `survey-quotecheck` are implemented, not yet in a release;
-the query-plan runner is held, and the fetcher and the writing of fetch receipts are not written (status note of
-2026-12-12; operator rulings: "Offline parts now; fetch as a design note", and the runner held; no rule is changed by
-it). The bibliography explorer's contract 1.1
+the query-plan runner, held by operator ruling on 2026-12-12, was released from that hold the same day by the ruling
+"build both in parallel" after its design note merged, and is implemented as `survey-queryplan`, not yet in a release;
+the fetcher and the writing of fetch receipts are not written (status note of 2026-12-12; operator rulings: "Offline
+parts now; fetch as a design note", the runner held, then "build both in parallel"; no rule is changed by it). The bibliography explorer's contract 1.1
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
@@ -471,8 +472,20 @@ candidates is refused and not logged: it found nothing, so it cannot count towar
 (Status note, 2026-12-12; no rule changed.) The enumeration log is not signed. `survey-enumerate` checks its form
 and its arithmetic, refuses a `closed-list` row unless the enumeration declares `seeds`, its `candidates` is the
 number of distinct seeds and every id in its `new_ids` is a seed, and refuses any row whose `method` begins
-`query-plan`. A hand edit that keeps that form is not detected: the log is not tamper-evident, and what it records
+`query-plan` unless it is a round the query-plan runner recorded. A hand edit that keeps that form is not detected: the log is not tamper-evident, and what it records
 is only as trustworthy as the repository's history of the file.
+
+(Status note, 2026-12-12, the query-plan runner; design note `docs/design/survey-query-plan-runner.design-note.md`,
+ruled that day.) `survey-queryplan` records a round that ran the whole query plan over the corpus. It writes a run
+record beside the log, `<log stem>.<enumeration>.r<round>.query-plan.json`, and one row whose `method` is exactly
+`query-plan plan-sha256:<hex> corpus-sha256:<hex> record-sha256:<hex>`. A row with that prefix is accepted only
+when its `method` matches that pattern in full (64 lower-case hex characters per hash), its record exists at the
+path built from the enumeration's slug and the round number, has the named hash, names the enumeration's
+`query_plan` as its plan, and agrees with the row's hashes, `candidates` and `new_ids`. `exhaustive-corpus` is met
+by such a round whose plan and corpus hashes equal the current plan's and corpus listing's; this is checked for
+consistency, not re-run, and is reported so. A record and row forged together by direct file edit pass that check;
+`survey-queryplan --verify` re-runs the plan and finds them; it is to be run in CI before any freeze (wiring owed: not yet in any workflow). A run with no
+candidates is refused as above: no record, no row, its counts printed only (operator ruling, 2026-12-12).
 
 **Frame-change log** (`frame_rules.change_log`; JSON Lines), one entry per change to the frame:
 
@@ -804,7 +817,9 @@ computed with it. To decide only whether a quotation occurs at its locus, the re
 fold first and, where that does not match, with a wider fold: rule 1.10's fold, then the long s (U+017F) made `s`
 (operator ruling, 2026-12-12: the long s is a separate comparison fold), and, not ruled (the tool's choice), `æ` made `ae`, `œ` made `oe`, and the Latin presentation-form ligatures U+FB00 to U+FB06 made `ff`, `fi`, `fl`, `ffi`,
 `ffl`, `st` and `st`. It reports, for each quotation, whether the match needed the wider fold. The wider fold is used
-for nothing else. A suspected splice across interleaved columns may be reported beside a quotation that was found;
+for nothing else, with one exception (amended by operator ruling, 2026-12-12): the query-plan runner searches each
+locus in the wider fold as a second reading and counts the hits found only there separately, per query and per
+pattern, in its run record. A fetch receipt's `found` stays on rule 1.10's fold. A suspected splice across interleaved columns may be reported beside a quotation that was found;
 a quotation that is not a substring of its locus under one of the two folds is never accepted.
 
 ## 6. Gates and sign-offs
@@ -956,6 +971,7 @@ Bridge commands, each taking a project:
 | `survey-registry` | builds the identity registry; lists candidates; applies recorded overrides |
 | `survey-rows` | checks a batch of evidence rows and merges it into the evidence file, renewing the registry's record or refusing where it could not (4.1, 4.4) |
 | `survey-enumerate` | records an enumeration round; reports the stopping rule (needs S0) |
+| `survey-queryplan` | runs an enumeration's query plan over the corpus and records the round (needs S0 to cover and clear the plan); `--verify` re-runs and compares |
 | `survey-packets` | builds blind coding packets for passes A and B (needs S5) |
 | `survey-agreement` | reports agreement between passes A and B |
 | `survey-finalize` | writes final codes, fail-closed (4.2) |
@@ -965,10 +981,14 @@ Bridge commands, each taking a project:
 
 A later version may add commands. The explorer projection (section 9) and the query-plan runner
 get theirs when those tools are written. (Status, 2026-12-11: the projection is written, as
-`survey-explorer`, for explorer contract 1.1. Status, 2026-12-12: the query-plan runner is not written; it is held by operator
-ruling, and until it is, `survey-enumerate` reports an `exhaustive-corpus` stopping rule as not met. A future
-query-plan runner must refuse a `query_plan` in a study below version 2, or gate S0 must be required to cover the
-query plan in every version, since 13.8 checks that cover in version 2 only. No rule is changed by these notes.)
+`survey-explorer`, for explorer contract 1.1. Status, 2026-12-12: the query-plan runner is written, as
+`survey-queryplan`, to the design note `docs/design/survey-query-plan-runner.design-note.md` and its rulings of that
+day. It requires gate S0 to be declared, to cover the query plan and to be `CLEARED` in every study version
+(stricter than other gated stages: a `build-only` S0 and a legacy study's undeclared S0 are refused too), and it
+reads the plan's bytes once, checks them against S0's cleared manifest and parses those bytes. Its matching runs in
+a child process under a wall-clock limit held by a separate launcher module, the one exemption the clock test names
+(rule 1.5 is otherwise unchanged); a killed run writes nothing. No rule is changed by these notes beyond 4.4's
+status note and 5.4's amendment.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
 request: an unsigned gate is the normal state while work is being prepared. A malformed manifest or
@@ -1474,9 +1494,8 @@ unchanged: their query plan is not part of this check.
 `survey-enumerate`, `survey-packets` and `survey-quotecheck` make these choices where the contract is silent.
 None is an operator ruling; each is listed so that it can be ruled.
 
-- `survey-enumerate`: a `method` beginning `query-plan` is reserved for the held runner and refused, by hand and in
-  the log.
-- `survey-enumerate`: an `exhaustive-corpus` stopping rule is always reported not met while the runner is held.
+- `survey-enumerate`: a `method` beginning `query-plan` is reserved for the runner: refused by hand, and in the log
+  accepted only for a round the runner recorded (4.4's status note; the acceptance rule itself is ruled).
 - `survey-enumerate`: `new_share` is rounded half up to four decimals.
 - `survey-enumerate`: `--date` is free text; it is checked only to be non-empty and one line.
 - `survey-enumerate`: the candidates file must lie inside the study's folder (the rule decision D2 sets for
@@ -1501,3 +1520,57 @@ None is an operator ruling; each is listed so that it can be ruled.
 - The text store: a blank line and a `locus_id` given twice in one file are errors; a line ending in CR LF is read as
   LF.
 - The wider comparison's ligatures: `æ`, `œ` and U+FB00 to U+FB06 (the long s alone is ruled, 2026-12-12).
+
+`survey-queryplan` makes these choices where the design note of 2026-12-12 and its rulings are silent. Each is not
+ruled; the tool's choice.
+
+- It is its own command, `survey-queryplan`, not a flag of `survey-enumerate`.
+- Two caps the note names without a value: a locus over 1 MiB of UTF-8 is refused, and a run that reads more than
+  1 GiB of text and works files in all is refused. A plan file and a works file are read under 16 MiB each.
+- The wall-clock limit is 3600 seconds by default, `--time-limit <seconds>` (1 to 604800) to change it. The child is
+  started as `python -I -B` with an empty environment.
+- A pattern's subset is read strictly where the note's table is open: a top-level `|` is refused (write a group);
+  `{m}`, `{,n}` and `{m,}` are refused (write `{m,m}`, `{0,n}`); a group's alternative may be empty; inside a class
+  only a character, a backslash and a punctuation character, `\w`, `\d` and `\s` are allowed; `\b` is allowed
+  inside a group, but a lookaround inside a group is refused (it is a group, and groups are not nested); any
+  quantifier on `\b` is refused; an unescaped `]` or `}` outside a class is refused. A literal equals its own fold
+  when folding it between two letters leaves it unchanged.
+- A query's `language` is checked as three lower-case letters; a query with no `language` key runs on every work.
+- `corpus.works` is read when any query has a language or the candidate is an author, and then for every work that
+  has a text file, not only those that matched, so that the corpus listing does not depend on the hits; a works file
+  with no text file is not read. A missing works file is refused, not read as a work with no language. A work's
+  language is its `stored_language`, else its `language`; an empty or `null` value is read as absent.
+- In the text folder only `<slug>.jsonl` files are read; a `.jsonl` file whose stem is not a slug is refused, and any
+  other file is not read.
+- A locus candidate is checked as `<work slug>#p<N>`; a work or author candidate as a slug. A matched work whose
+  author is missing or not a slug refuses the run.
+- The wider reading is searched only where it differs from the standard one. The two readings are labelled
+  `standard` and `wider` in the record.
+- The run record carries, beside the note's fields, `kind` (`survey-query-plan-run`), `version` (`"1"`),
+  `enumeration`, `round` and `candidate`, and its `fold` names the readings and the Unicode database version. Counts
+  are per query and per pattern: loci matched, works matched, and loci matched only in the wider reading. The plan
+  hash is the SHA-256 of the plan's bytes as read (no line-ending change); a file's hash in the listing is the same.
+  A record is read back under the toolkit's input cap (64 MiB), as the log is.
+- A file already at a round's record path is refused unless its bytes are exactly this run's record (the trace of an
+  interrupted run with the same inputs, which the next run completes).
+- The new row is checked against the record in memory before anything is written; the record is written before the
+  row, in one guarded write whose guards are the specification, the plan, the log, the record path, S0's manifest
+  file and every text and works file read.
+- A component of S0's manifest path is checked for a symbolic link only where the ledger folder resolves.
+- The child reloads the specification and refuses (`query-plan-child`) when its bytes or the plan's differ from what
+  the parent checked. Its error output is discarded (it may hold paths); its working folder is the scripts folder.
+  The time limit is whole seconds only.
+- An enumeration whose stopping rule is `legacy-unrecorded` is refused, as `survey-enumerate` refuses a round for it.
+- Gate S0's cover of the plan is reported by the runner as `query-plan-not-covered` in a version 0 or 1 study; in a
+  version 2 study the validator's own `not-covered-s0` (13.8) refuses the study first.
+- `--verify` writes nothing and does not require S0 to run. Where S0 is `CLEARED`, a record's `s0` must equal S0's
+  current cleared manifest hash and that manifest must list the plan's current bytes, else the round fails; where S0's
+  state is anything else (agentteams absent, for example), the output says "S0 not checked" and a matching round is
+  reported with that caveat, never as a plain match. It exits 0 when the log has no query-plan round. It re-runs only
+  when some round names the current plan; a round naming an earlier plan or corpus is reported as not re-run and
+  does not fail it. The Unicode version recorded is kept in the comparison and reported when it differs. It is to be
+  run in CI before any freeze; that wiring is owed and not yet in any workflow.
+- `exhaustive-corpus`, when the current plan or corpus cannot be read or does not load, is reported not met with the
+  reason.
+- The counting harness in the tests bounds the steps from one start by the branch product times one more than the
+  pattern's width (atoms and zero-width elements along the longest path).

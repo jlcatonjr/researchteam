@@ -325,6 +325,9 @@ them with `python3 -B -I`.
 | `survey_evidence.py` | Step B. The evidence row checks with the rule ids of 4.1, the legacy exceptions, the forbidden vocabulary (5.3), the registry read, the receipt-citation check (5.4) and the re-find seam (`refind_quotation`, step G) |
 | `survey_corpus.py` | Step G. The local text store (5.4) as `survey-quotecheck` reads it: the `corpus.text` folder, each work's loci, and what was read with its hash; no network |
 | `survey_enumerate.py` | Step G. The `survey-enumerate` command: the enumeration log (4.4), its rounds and the stopping rules |
+| `survey_plan.py` | Step G. The query plan (format version 1): the loader, the checked pattern subset and its branch product, the matching over the text store (run as the child process), the run record and the check of a logged query-plan round |
+| `survey_plan_launch.py` | Step G. The query-plan runner's launcher: starts the matching child and kills it at the wall-clock limit; the one module the clock test exempts |
+| `survey_queryplan.py` | Step G. The `survey-queryplan` command: records a query-plan round (run record and log row), and `--verify` |
 | `survey_packets.py` | Step G. The `survey-packets` command: blind coding packets for passes A and B (section 8) |
 | `survey_quotecheck.py` | Step G. The `survey-quotecheck` command: quote re-finding at the locus or against the fetch receipt (5.4), with rule 1.10's fold and the wider comparison of 5.4's paragraph of 2026-12-12; offline only |
 | `survey_verify.py` | Step F: sign-off verification through agentteams, reached only as a child process (`sys.executable -I -c` with one fixed snippet, an allowlisted environment and an empty `HOME`); it imports no agentteams code |
@@ -453,7 +456,7 @@ exactly as before, and one repository may hold studies of both versions.
 nothing. With `--date <date>` it records one round (gate S0 must let the stage run, 6.1): with
 `--candidates <file> --method <text> [--queries <text>]` the candidates are the ids in `<file>` (one per line, inside
 the study's folder); with `--candidates <file> --closed-list` they must be exactly the enumeration's `seeds`. `--note <text>` is optional.
-The query-plan runner is held (operator ruling, 2026-12-12) and is not in this version.
+A query-plan round is recorded by `survey-queryplan` (below), never by hand.
 
 - The log (`enumerations[].log`, 4.4) is CSV with every cell quoted and LF endings, columns `enumeration, round,
   date, method, queries, candidates, new, new_share, new_ids, note`. The tool supplies `round`, `candidates`, `new`,
@@ -461,16 +464,61 @@ The query-plan runner is held (operator ruling, 2026-12-12) and is not in this v
   and `note`. The round is appended in the shared guarded write; the log has no provenance record, like the
   frame-change log. A round with no candidates is refused.
 - Stopping rules, from the log's rows only: `saturation` (the last `rounds_without_new` rows each have `new_share`
-  no greater than `min_new_share`), `exhaustive-corpus` (reported not met, with
-  the message that the query-plan runner is not available: only the runner could record a round that ran the whole
-  query plan over the corpus), `closed-list` (a row recorded with `--closed-list`), `legacy-unrecorded` (always; no
-  round is recorded for it). `closed-list` and a method beginning `query-plan` cannot be given with `--method`.
+  no greater than `min_new_share`), `exhaustive-corpus` (met by a round `survey-queryplan` recorded whose plan and
+  corpus hashes equal the current plan's and corpus listing's; reported as checked for consistency, not re-run),
+  `closed-list` (a row recorded with `--closed-list`), `legacy-unrecorded` (always; no round is recorded for it).
+  `closed-list` and a method beginning `query-plan` cannot be given with `--method`. A logged row whose method begins
+  `query-plan` is accepted only when it is a runner's round (below).
 - In a version 2 study the validator requires gate S0 to cover an enumeration's `query_plan` (`not-covered-s0`;
   operator ruling, 2026-12-12); versions 0 and 1 are checked as before.
 - Rule ids: `enumeration-unknown`, `enumeration-log-columns`, `enumeration-log-form`, `enumeration-log-row`,
   `enumeration-gate`, `enumeration-fact`, `enumeration-method-reserved`, `enumeration-candidates`,
   `enumeration-candidate-id`, `enumeration-candidate-duplicate`, `enumeration-closed-list`,
   `enumeration-empty-round`, `enumeration-legacy-unrecorded`.
+
+### The query-plan runner (step G)
+
+`survey-queryplan <project> <enumeration id> --date <date> [--note <text>] [--time-limit <seconds>]` runs the
+enumeration's query plan over the local text store and records one round; `--verify` re-runs it and compares. The
+design and its rulings are in `docs/design/survey-query-plan-runner.design-note.md`; the contract's text is 4.4, 5.4,
+section 7 and 13.9.
+
+- **The plan** (`survey_plan.py`): JSON, `{"kind": "survey-query-plan", "version": "1", "candidate":
+  "locus"|"work"|"author", "queries": [{"id", "language"?, "patterns", "note"?}], "note"?}`. A locus is a hit of a
+  query when any of its patterns matches. A query with a `language` runs only on works stored in it (`mul` is an
+  ordinary code); a work with no language is skipped by such a query and counted.
+- **Patterns**: a checked regular-expression subset, parsed by the module's own parser; only a pattern that passes
+  reaches `re.compile`. No `*` or `+`; `?` and `{m,n}` (n at most 64) on one atom only; character classes with
+  ranges; `\w`, `\d`, `\s`, `\b`, `.`; non-capturing groups of alternatives, not nested and not quantified;
+  one-atom lookarounds. Caps: 256 characters a pattern, 32 patterns a query, 128 queries, a branch product of at
+  most 4096 a pattern, a locus of at most 1 MiB, and a total of 1 GiB read in one run. Every literal equals its own
+  fold (rule 1.10).
+- **Readings**: rule 1.10's fold, then the re-finder's wider fold as a second reading; hits found only in the wider
+  reading are counted apart, per query and per pattern (5.4 as amended, operator ruling 2026-12-12).
+- **Gate S0** must be declared, cover the plan and be `CLEARED`, in every study version, whatever its `enforce`
+  and whatever the study's status. The plan's bytes are read once, checked against S0's cleared manifest
+  (`gate-bytes`), and those bytes are parsed.
+- **The run** happens in a child process (`survey_plan.py --child`) that `survey_plan_launch.py` starts and kills
+  at the wall-clock limit (default 3600 s); a killed run writes nothing. The launcher is the one survey module the
+  clock test exempts.
+- **What it writes**: the run record `<log stem>.<enumeration>.r<round>.query-plan.json` beside the log (canonical
+  JSON: the plan's path and hash, the corpus listing and its hash, the fold, counts, skipped works, the candidates
+  and the S0 manifest hash; never locus text or a note), then one log row with `method` `query-plan
+  plan-sha256:<hex> corpus-sha256:<hex> record-sha256:<hex>` and `queries` the number of queries. A run with no
+  candidates is refused and writes nothing; its counts are printed.
+- **Reading the log** (`survey-enumerate` and this command): a `query-plan` row is accepted only when its method
+  matches the strict pattern in full, its record exists at the path built from the enumeration slug and the round
+  number (no symbolic link, a regular file) with the named hash, the record's plan path is the enumeration's
+  `query_plan`, and its hashes and candidates agree with the row.
+- **`--verify`** re-runs the plan when the log's rounds name the current plan and corpus, and compares the fresh
+  record with each stored one; it writes nothing and does not require S0, but where S0 is `CLEARED` each record's
+  `s0` must be S0's current manifest hash, and otherwise it says "S0 not checked". Exit 1 when a record does not
+  match. It is to be run in CI before any freeze; that wiring is owed.
+- Rule ids: `query-plan-undeclared`, `query-plan-format`, `query-plan-read`, `query-plan-shape`,
+  `query-plan-id-duplicate`, `query-plan-pattern`, `query-plan-cap`, `query-plan-gate`, `query-plan-not-covered`,
+  `query-plan-works-missing`, `query-plan-works`, `query-plan-corpus`, `query-plan-candidate`,
+  `query-plan-empty-round`, `query-plan-time-limit`, `query-plan-child`, `query-plan-record`, `query-plan-verify`;
+  and the shared `gate-bytes`, `corpus-*`, `enumeration-*`.
 
 ### Coding packets (step G)
 
