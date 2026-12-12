@@ -12,8 +12,8 @@ Read-only check by a subagent for plan P9 (`w50-p9-ledger-reconciliation-and-cle
 | `survey-tools-2026-11-23.steps.csv` | A | pending | PR #263 (507cc94) | **DONE** |
 | same | B | pending | PRs #264 (7db59bb), #267 (f22ac9d), #269 (251b1f0) | **DONE** |
 | same | C | pending | PRs #270 (aa578bc), #272 (599dc90) | **DONE** |
-| same | D | pending | Part 1 is PR #273 (40c9902). Part 2, running post-steps, was deferred by the operator on 2026-11-26 (H5 step D1 notes). | **Part 1 DONE.** Part 2 is **STILL OPEN** and moved to P2 S6. |
-| same | E, G, H | pending | No PR. Owned by the P2 plan (`orthodoxllm-survey-toolkit-completion`), steps S3, S2 and S5. | **STILL OPEN**, moved to P2 |
+| same | D | pending | Part 1 is PR #273 (40c9902). Part 2, running post-steps, was deferred by the operator on 2026-11-26 (H5 step D1 notes). | **Part 1 DONE.** Part 2 was open when this was read; since closed as not run by the operator's ruling of 2026-12-11 ("Stay deferred; note verify-only"; P2 rows S6a to S6m). At the time: **STILL OPEN** and moved to P2 S6. |
+| same | E, G, H | pending | No PR. Owned by the P2 plan (`orthodoxllm-survey-toolkit-completion`), steps S3, S2 and S5. | **STILL OPEN** when read, moved to P2. Since: E is done (PR #316, merged 2026-12-11); G and H are still open. |
 | same | F | pending | PR #266 (df97881), plus #265, #268 and #271 | **DONE** |
 | `post-1.3.0-h5-survey-tools-a-d.steps.csv` | X1 | pending | No record of the requester's parity run. Rows D2 and F9 record only partial checks. | **STILL OPEN**, moved to P2 S8 |
 | `post-1.3.0-high-items.metaplan.steps.csv` | M11, M13 | pending | See section 3 | **STILL OPEN** (both) |
@@ -128,3 +128,20 @@ There are 16 linked worktrees, not the 11 the plan counted. The difference is th
 - Whether `researchteam-wt-w50-dryrun` (110 dirty files, touched today) and `vulnscan-mirror` are used by another session: there is no lock file, so I record both as unknown.
 - I did not re-check M1 to M4's review outcomes; only their cited commits are recorded.
 - The branch counts moved during the check (216 local branches against the plan's 206). The agent worktrees are creating branches and commits while this runs.
+## Audit of this file (P9.1, P9.3), 2026-12-12
+
+`@conflict-auditor`, read-only. Section 1: every verdict is supported or partly supported; the two rows that had
+gone stale (survey D part 2, and E) are corrected above. Three rows rest on commit or pull-request claims that no
+tracked file corroborates (execution row 25 and PR #240; PRs #256 and #285; commits 789bc4e and 0e58084).
+
+**Close-out note for the post-1.3.0 metaplan (row M13).** M1 to M10 and M12 are done: H1, H2 and H6 closed in
+full; H5 steps A to D part 1 merged (PRs #263 to #273); H3 retired the old key (PRs #275, #277) and its step 16
+was done in PR #283. Carried: M11 (H4) to plan P8 item 1 ("still waiting", 2026-12-11); H3 step 17 to P8 item 4;
+H5 row X1 to the survey plan's S8. H5 step D part 2 was closed by ruling. M13 does not wait for H4, as the
+handoff file and plan P9 allow.
+
+**Six items of the handoff file `references/plans/post-1.3.0-high-items.handoff.md` were carried in no week 50
+plan.** They are now rows P9.12 to P9.17 of plan P9, listed for the operator, not closed: the plug-in questions
+(vantage module, evidence reader); moving the family-HALT scan in `scripts/survey/survey_ledger.py` to the
+upstream open-HALT listing; Python 3.14 in CI; removing the GitHub App installation from this repository; the old
+key's name still in the memory indexes; an upstream observation not yet passed on.
