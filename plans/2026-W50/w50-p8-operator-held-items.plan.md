@@ -19,6 +19,19 @@ ask once whether each still stands, and record the answer where the item lives.
 | 9 | **A new security research repository** (14 steps) | `tmp/by-week/2026-W42/security-repo-bootstrap.steps.csv` | All pending in an ignored working copy; a repository of that name now exists in the fleet | Ask whether the plan was carried out elsewhere. If so, mark it superseded in P9. |
 | 10 | **Referee simulation follow-ups** (multi-model referees; fields beyond economics) | work summary of 2026-11-30, "Not done" | Listed, never planned | Plan only if the operator wants them. |
 
+## Rulings of 2026-12-11
+
+- **Item 1 (H4):** still waiting.
+- **Item 8 (`init --adopt`):** closed as already done. It was built in this repository (`researchteam/_adopt.py`,
+  commit `bf4f493`, issue 59 closed); the table's "the work would be in another repository" was out of date.
+- **Item 9 (security repository plan):** closed as already done in that repository; the tracked copy under
+  `references/plans/archive/2026-W42/` was already marked superseded. Nothing is left for researchteam. The
+  evaluation did not confirm that its citation audit came back clean.
+- **Item 10 (referee follow-ups):** not planned; opened on demand. No issue or request asks for either part. A new
+  field needs sourced journal standards and no code; multi-model referees need outside model services,
+  credentials and a `@security` review.
+- Items 2 to 7 were not opened. Items 2 and 3 fall due on 2027-02-18.
+
 ## Approach
 
 1. One picker round for the items where an answer changes work this month: 1, 8, 9 and 10. Items 2 to 7 are
