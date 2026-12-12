@@ -960,6 +960,12 @@ def test_a_charset_that_is_not_a_text_encoding_falls_back_to_utf_8(tmp_path, cha
     assert sf.text_codec(charset) is None
 
 
+def test_a_text_codec_that_raises_even_with_replace_falls_back_to_utf_8():
+    """``undefined`` is a text encoding that raises UnicodeError on any input: the fallback in decode is reached."""
+    assert sf.text_codec("undefined") == "undefined"
+    assert sf.decode("the bell é".encode(), "text/plain; charset=undefined") == "the bell é"
+
+
 def test_text_codec_accepts_text_encodings():
     assert sf.text_codec("UTF-8") == "utf-8" and sf.text_codec("latin1") == "iso8859-1"
     assert sf.decode(b"\xff", "text/plain; charset=zlib") == "�"

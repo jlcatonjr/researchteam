@@ -1590,8 +1590,8 @@ proposes. None is an operator ruling; each is listed so that it can be ruled.
   (`not-found`), and when it is found but the matched span cannot be mapped back to the text (a lower-cased final
   sigma: `found` stays true). Otherwise it is the matched span and 100 characters each side, white space collapsed.
 - The body is decoded with the `Content-Type` charset when it names a text encoding a page can be in; a bytes or
-  str codec (`zlib`, `base64`, `hex`, `rot13`), `idna`, `punycode`, an unknown name, or a decoding error falls back
-  to UTF-8. The charset is never sniffed from the page.
+  str codec (`zlib`, `base64`, `hex`, `rot13`), `idna`, `punycode`, `unicode_escape`, `raw_unicode_escape`, an
+  unknown name, or a decoding error (the `undefined` codec raises on any input) falls back to UTF-8. The charset is never sniffed from the page.
 - HTML text: every tag but common inline ones is a word boundary; an element left open hides or shows to the end of
   the page as it was opened.
 - Headers sent: the fixed `User-Agent` `survey-fetch/1` (robots.txt is matched against `survey-fetch`), `Accept:
