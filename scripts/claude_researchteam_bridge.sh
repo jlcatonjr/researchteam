@@ -93,12 +93,14 @@ Commands:
                 Roll the final codes of a current survey-finalize output up to the author, by each
                 outcome's rule, into <path> with a provenance record.
   survey-frame <project> <final file> --out <frame> --passages <path>
-               [--change-id <id> --date <date> --reason <text> --results-seen yes|no]
+               [--registry <path>] [--change-id <id> --date <date> --reason <text> --results-seen yes|no]
                 Write the frame of a passage or work study, its passage list and (with not-on-question)
                 its dropped list, from a current survey-finalize output, each with a provenance record;
                 refuses in an author study, and unless the frame-change log ends with this frame's entry:
                 without the change arguments it prints the entry needed; with them it appends the entry in
                 the same write, and replaces its own earlier frame and lists at the same paths.
+                --registry (version 2 study only) also writes the passage registry (JSON Lines, contract
+                13.6) in the same write; refused in a version 1 study.
   survey-explorer <project> <final file> --rollup <rollup file> --out <dir>
                 Project a passage or work study's evidence, registry and current rollup to the
                 bibliography explorer's input tables at contract 1.1 (persons.csv, evidence.csv,

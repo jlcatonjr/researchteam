@@ -47,7 +47,7 @@ Static data that defines what researchteam owns in a derived repository: the ups
 
 `toolchain.lock` itself is not managed: it is repo-owned and written by the autosync gate after a green sync. `.claude/settings.toolchain.example.json` is a SessionStart hook example that the operator merges into `.claude/settings.json` by hand.
 
-`SCHOLARLY_MANAGED_FILES` — synced only when the profile is scholarly (55 files):
+`SCHOLARLY_MANAGED_FILES` — synced only when the profile is scholarly (56 files):
 
 | Path | Merge strategy |
 |------|----------------|
@@ -102,6 +102,7 @@ Static data that defines what researchteam owns in a derived repository: the ups
 | `scripts/survey/survey_cells.py` | overwrite |
 | `scripts/survey/survey_changelog.py` | overwrite |
 | `scripts/survey/survey_frame.py` | overwrite |
+| `scripts/survey/survey_passage_registry.py` | overwrite |
 | `scripts/survey/survey_explorer.py` | overwrite |
 | `scripts/survey/survey_verify.py` | overwrite |
 | `.github/agents/interpretation-advisor.agent.md` | `above-notes` |

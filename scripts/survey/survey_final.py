@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from survey_codes import CODES_COLUMNS, coded_outcomes
-from survey_core import Finding, q, resolve_path, symlink_components
+from survey_core import Finding, fold_path, q, resolve_path, symlink_components
 from survey_evidence import REGISTRY_COLUMNS
 from survey_tables import read_rows
 
@@ -31,8 +31,6 @@ MIXED = "mixed"
 def locate_in_study(study, declared: str, what: str):
     """A path named on the command line, under rule 1.6 (relative to the study's folder, or ``repo:``-rooted), which
     must lie inside the study's folder with no symbolic link on its way. Returns ``(ResolvedPath, findings)``."""
-    import unicodedata
-
     rp, errors = resolve_path(declared, study.study_rel, study.repo_root, what)
     if errors:
         return None, errors
@@ -40,9 +38,8 @@ def locate_in_study(study, declared: str, what: str):
     if links:
         return None, [Finding(f"{what}-place", rp.repo_rel, f"a component of the {what} path is a symbolic link "
                               f"({', '.join(map(q, links))})")]
-    norm = lambda p: unicodedata.normalize("NFC", p).casefold()  # noqa: E731
     study_real = os.path.realpath(study.repo_root.joinpath(*study.study_rel.split("/"))) if study.study_rel else ""
-    inside_path = bool(study.study_rel) and norm(rp.repo_rel).startswith(norm(study.study_rel) + "/")
+    inside_path = bool(study.study_rel) and fold_path(rp.repo_rel).startswith(fold_path(study.study_rel) + "/")
     inside_real = bool(study_real) and os.path.commonpath([rp.real, study_real]) == study_real and \
         rp.real != study_real
     if not (inside_path and inside_real):
