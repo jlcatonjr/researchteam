@@ -7,9 +7,11 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 from ._manifest import (
@@ -23,6 +25,7 @@ from ._manifest import (
 )
 from ._drift import NOTES_HEADING_RE, clean, comparable_body, is_safe_ref, pinned_ref
 from ._fetch import fetch_raw, fetch_raw_bytes
+from . import _frozen_snapshot as _snap
 
 
 def _split_fence(text: str) -> tuple[str, str, str] | None:
@@ -631,11 +634,12 @@ def _notes_customised(root: Path, rel: str, ref: str, source: str) -> str | None
 
 # --- frozen surfaces (brief.json frozen_surfaces; the shared agentteams contract, see _frozen) ---------------------
 _FROZEN: frozenset[str] = frozenset()   # the validated frozen set of the current run (set by _frozen_begin)
+_SNAP: "_snap.Snapshot | None" = None  # the durable AGENTS.md snapshot of the current run (W50-P11)
 
 
 def _frozen_begin(root: Path) -> tuple[frozenset[str], dict[str, str], bytes | None]:
     """Validate ``frozen_surfaces``, refuse an unverified unfreeze, and snapshot every frozen path."""
-    global _FROZEN
+    global _FROZEN, _SNAP
     from ._frozen import (AGENTS_MD, FrozenSurfacesError, at_head, load, owned_paths, recorded, snapshot,
                           verify_unfreeze)
 
@@ -661,7 +665,23 @@ def _frozen_begin(root: Path) -> tuple[frozenset[str], dict[str, str], bytes | N
     if frozen:
         print(f"[researchteam] Frozen surfaces (brief.json): {', '.join(sorted(frozen))}. researchteam will not "
               f"write {', '.join(owned_paths(frozen))}.")
+    _SNAP = None
+    gitdir = _snap.git_dir(root)  # None outside git / git missing: in-memory restore only, as before (silent)
+    if gitdir is not None:
+        snap = _snap.Snapshot(gitdir)
+        try:
+            note = snap.recover(root)  # a snapshot an interrupted run left: restore, clean up, or refuse
+        except _snap.SnapshotRefusal as exc:
+            sys.exit(f"[researchteam] Refusing to run: {exc}")
+        if note:
+            print(note, file=sys.stderr)
     agents_md = (root / AGENTS_MD).read_bytes() if (AGENTS_MD in owned_paths(frozen) and (root / AGENTS_MD).is_file()) else None
+    if gitdir is not None and agents_md is not None:
+        try:
+            snap.begin(agents_md)  # durable copy before the render, so a killed run can be recovered
+        except _snap.SnapshotRefusal as exc:
+            sys.exit(f"[researchteam] Refusing to run: {exc}")
+        _SNAP = snap
     before = snapshot(root, frozen)
     _FROZEN = frozen  # only once the snapshot exists, so a failed start never leaves it set
     return frozen, before, agents_md
@@ -674,18 +694,26 @@ def _frozen_end(root: Path, state: tuple[frozenset[str], dict[str, str], bytes |
     Runs on EVERY exit of update/materialize (from a ``finally``): a body that failed half-way gets the same check
     and restore, and only a successful run records the honoured set.
     """
-    global _FROZEN
+    global _FROZEN, _SNAP
     from ._frozen import AGENTS_MD, changed_since, record
 
     frozen, before, agents_md = state
     _FROZEN = frozenset()
+    snap, _SNAP = _SNAP, None
+    if snap is not None:
+        snap.stop()
     changed = changed_since(root, frozen, before)
     if AGENTS_MD in changed and agents_md is not None:
         # An unfrozen surface's render (Goose owns AGENTS.md; Codex adds a block) wrote the frozen root file:
         # put back the exact bytes it had before this run, then re-check.
+        if snap is not None:
+            target = root / AGENTS_MD
+            snap.note_rendered(target.read_bytes() if target.is_file() else None)
         (root / AGENTS_MD).write_bytes(agents_md)
         print(f"[researchteam] {AGENTS_MD} is frozen; an unfrozen render wrote it, so its earlier content was restored.")
         changed = changed_since(root, frozen, before)
+    if snap is not None:
+        snap.finish()  # AGENTS.md now holds the snapshot's bytes again
     if changed:
         sys.exit(
             "[researchteam] FAILED CLOSED: files under frozen surfaces changed during this run:\n  "
@@ -703,13 +731,25 @@ def _is_frozen(rel: str) -> bool:
 
 def _guarded(root: Path, dry_run: bool, body) -> None:
     """Run ``body(frozen)`` inside the frozen-surfaces guard; :func:`_frozen_end` runs whatever happens."""
-    state = _frozen_begin(root)
-    ok = False
+    # SIGTERM -> SystemExit for the duration of the guard, so the finally (the restore) runs. Main thread only:
+    # signal.signal raises elsewhere. SIGINT already raises KeyboardInterrupt; SIGKILL cannot be caught.
+    installed, previous = False, None
+    if threading.current_thread() is threading.main_thread():
+        def _on_term(signum, frame):
+            raise SystemExit(128 + signal.SIGTERM)
+        previous = signal.signal(signal.SIGTERM, _on_term)
+        installed = True
     try:
-        body(state[0])
-        ok = True
+        state = _frozen_begin(root)
+        ok = False
+        try:
+            body(state[0])
+            ok = True
+        finally:
+            _frozen_end(root, state, dry_run=dry_run, succeeded=ok)
     finally:
-        _frozen_end(root, state, dry_run=dry_run, succeeded=ok)
+        if installed:
+            signal.signal(signal.SIGTERM, previous)
 
 
 def _codex_allowed(frozen: frozenset[str], codex: bool) -> bool:

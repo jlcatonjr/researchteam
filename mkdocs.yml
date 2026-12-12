@@ -63,6 +63,7 @@ nav:
       - referee: api-reference/referee.md
       - drift: api-reference/drift.md
       - frozen surfaces: api-reference/frozen.md
+      - frozen AGENTS.md snapshot: api-reference/frozen-snapshot.md
       - notes: api-reference/notes.md
       - release: api-reference/release.md
       - agentteams provenance: api-reference/agentteams-provenance.md

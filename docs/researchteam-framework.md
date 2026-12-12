@@ -277,6 +277,14 @@ This is a contract shared with agentteams 1.0.x, so both tools read the key the 
   exit, including a failed run. If an unfrozen render wrote a frozen `AGENTS.md`, its earlier bytes are restored. Any
   other change under a frozen path fails the run closed: exit 1, and the autosync opens no PR. `doctor` reports
   the frozen set and any pending unfreeze.
+- **A killed run is recovered or refused.** Before the render, a frozen `AGENTS.md` is also saved to
+  `<git-dir>/researchteam/frozen-agents-md.json` (the worktree's own git directory; never the working tree; outside
+  git only the in-memory copy exists). SIGTERM restores as a failed run does; on success the snapshot is removed. If
+  a run is killed outright, the next run restores `AGENTS.md` when it is what that render left (its recorded hash,
+  or written while the killed run was still alive by the snapshot's heartbeat), and says so in one line. If the
+  file was edited after the kill, or the snapshot is corrupt or a symlink, the run refuses before rendering and
+  changes nothing. Resolve it by deleting the snapshot (keeps `AGENTS.md` as it is) or by writing its
+  `original_b64` field back into `AGENTS.md` and then deleting it.
 - **Unfreezing is constraint-relaxing.** researchteam records the set it honoured in `.researchteam`. A surface that
   was frozen counts as being unfrozen when it is missing from `brief.json`. "Was frozen" means recorded in
   `.researchteam`, or listed at git HEAD in `brief.json` or `.researchteam`. researchteam renders into it again only

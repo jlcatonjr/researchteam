@@ -5,6 +5,13 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### fixed (a killed `update`/`materialize` no longer loses a frozen `AGENTS.md`, plan W50-P11)
+
+- The frozen root `AGENTS.md` is snapshotted under the git directory (`<git-dir>/researchteam/frozen-agents-md.json`,
+  mode 0600, atomic) before the render. The next run restores it when the file is what the killed render left,
+  removes the snapshot when nothing changed, and otherwise refuses before rendering (a hand edit, a corrupt or
+  symlinked snapshot). SIGTERM now runs the normal restore. Outside git, behaviour is unchanged (in memory only).
+
 ### changed (survey contract section 9.1: the rules of the explorer projection)
 
 - **`docs/survey-toolkit.md` 9.1** states six rules of the explorer projection that section 9 left unsaid,
