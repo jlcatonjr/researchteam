@@ -1,7 +1,7 @@
 # Design note: fetch receipts for the survey toolkit
 
-**Status:** draft for the operator's rulings (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`,
-row S2f). Written as a draft that decided nothing; **ruled on 2026-12-12, see "Rulings"**. Where the text of a
+**Status:** draft for the operator's rulings (row S2f of `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`;
+plan `orthodoxllm-survey-toolkit-completion.plan.md`). Written as a draft that decided nothing; **ruled on 2026-12-12, see "Rulings"**. Where the text of a
 choice and that section differ, the section holds. @security reviewed commit 05bb875 on 2026-12-12: CONDITIONAL PASS, the note may go to
 the operator; no network code yet. Its conditions are section 9. No network code exists in the toolkit, and none is
 written until this note is ruled.
@@ -39,7 +39,8 @@ Fetching adds one thing: a writer that, for a row whose `locator` is not a text-
 **What fetching does not add: a locator.** `locator-missing` is raised by `_check_citation` for a *counted row
 whose `locator` is empty*. Such a row cites nothing: `cites_receipt` is true only for a non-empty locator that is
 not `<work slug>#p<N>`. A receipt is found by `url` and quote, but the check that raises `locator-missing` stops
-before it looks for one. Rule 1.3 (nothing is inferred) forbids a tool writing the locator. So:
+before it looks for one. By this note's reading of rule 1.3 (nothing is inferred; it names "a link, a basis and a
+code"), a tool does not write the locator either. So:
 
 - the 191 `locator-missing` errors in OrthodoxLLM's study are **not cleared by fetching alone**. Each row also needs
   a locator written by a named agent or person (a page, section or anchor of the cited source);
@@ -61,9 +62,9 @@ The fields are fixed by 4.4. This note adds no field; it states how the writer f
 | `quote_fold_sha256` | SHA-256 of the quote folded (rule 1.10) | rule 1.10 unchanged |
 | `status` | HTTP status, integer | a transport failure is `0` with `reason` (proposed) |
 | `final_url` | the URL after same-host redirects, stripped of userinfo, query and fragment, length-capped | SN-5, SN-12 |
-| `content_type` | only a value from the closed list `text/html`, `text/plain`; never the header as sent | SN-9; anything else is `not-text` and the field is absent |
+| `content_type` | always written, from a closed list: `text/html`, `text/plain`, or `not-text` for any other type; never the header as sent | SN-9; main's reader requires the field (`survey_evidence.py`; 4.4 lets only `sha256`, `context`, `wayback` be absent). On a transport failure with no response, `not-text` too (proposed) |
 | `sha256` | SHA-256 of the body bytes as received with `Accept-Encoding: identity` (no content decoding is done, since any other `Content-Encoding` is refused) | absent on failure; SN-7 |
-| `found` | whether the quotation occurs in the decoded text under rule 1.10's fold or the wider comparison of 5.4 | the reader re-checks; `found` alone never re-finds |
+| `found` | whether the quotation occurs in the decoded text under rule 1.10's fold | the reader re-checks; `found` alone never re-finds. Using 5.4's wider comparison here is an open point (below) |
 | `context` | the whole matched span with at most about 100 characters each side, whitespace collapsed | absent on failure or non-text; scanned before commit (below) |
 | `reason` | a closed list: `ok`, `not-found`, `http-error`, `too-large`, `not-text`, `encoding-refused`, `host-refused`, `address-refused`, `redirect-refused`, `timeout`, `tls-error`, `robots-refused` (proposed) | never exception text (SN-12) |
 | `wayback` | absent in version 1 | Question 6 |
@@ -76,6 +77,11 @@ length-capped, as `final_url` is (SN-12).
 quotation plus its margins. The writer never truncates the matched span (proposed reading of "at most about 100
 characters each side of the quote").
 
+**Open point for the operator: the wider fold in `found`.** 5.4 says "The wider fold is used for nothing else"
+than deciding whether a quotation occurs at its locus. A fetched page set with a long s or ligatures would then be
+`found: false` under rule 1.10's fold alone. Using the wider comparison for `found` needs a 5.4 amendment. The
+query-plan runner note (row S2q) has the same need, so one amendment could serve both.
+
 **`context` is fetched text, and it is committed.** It is the only fetched text that persists (SN-10). Before a
 commit, new receipts are scanned for the S-1, S-8 and S-5 patterns, and each new receipt is listed in the pull
 request for a person to review. `context` is never shown to an agent as instructions.
@@ -86,8 +92,9 @@ off-screen text). A quotation could be "found" in text no reader sees. Version 1
 the extractor treats hidden elements is for @technical-validator to rule before code.
 
 **The cached bytes.** Ruled (Q8a): no persistent cache. The body is held in memory for one fetch and discarded;
-the receipt's `sha256` is the record. 4.4's sentence on an ignored cache folder describes a cache the writer does
-not keep. SN-11's cache rules apply only if a cache is ever added, which would need a new ruling.
+the receipt's `sha256` is the record. 4.4 says the page "is cached only in a folder the repository ignores"; under
+Q8(a) 4.4 needs a status note saying no cache is kept. SN-11's cache rules apply only if a cache is ever added,
+which would need a new ruling.
 
 **Size and run limits:** response body 5 MiB, streamed and abandoned past the cap whatever `Content-Length` says
 (`too-large`); receipt file under the existing `MAX_JSON_BYTES` that `receipt_problem` enforces; one fetch per row;
@@ -99,12 +106,13 @@ toward the limits.
 | Point | Proposal |
 |---|---|
 | Which command | `survey-fetch` only. No other survey module imports `urllib.request`, `http.client` or `socket` (SN-1). |
+| Clock | `tests/test_survey_quotecheck.py` bars step G modules from importing `time` and `datetime`. `survey_fetch` is exempt, because `fetched_at` (rule 1.5's exception) and the deadlines need the clock; the test's list is changed to name that one exemption (proposed). |
 | Opt-in | Without `--network`, a dry run: it prints what it would fetch and exits 0. |
 | What it fetches | Only rows of the evidence file that cite a receipt and have none. Never a URL from the command line or from fetched content, except a same-host `Location` header (SN-8). |
 | Writes | Only new receipt files (SN-11). Never edits the evidence file. |
-| Paths | `evidence.receipts` (and any future cache root) is canonicalised and must resolve inside the repository (rule 1.6); no symbolic link on the path; the receipt file name must be the validated 24-hex id; files opened `O_EXCL|O_NOFOLLOW` and written atomically (SN-11). |
+| Paths | `evidence.receipts` (and any future cache root) is canonicalised and must resolve inside the repository (rule 1.6); no symbolic link on the path (this note's rule, stricter than 1.6, which allows a link that resolves inside the repository); the receipt file name must be the validated 24-hex id; files opened `O_EXCL|O_NOFOLLOW` and written atomically (SN-11). |
 | Schemes and ports | `https`, port 443 only; a URL with userinfo is refused (SN-2). |
-| Hosts | An operator allow-list file, exact match after lower-casing and IDNA normalisation; gate S0 covers it (SN-4). |
+| Hosts | An operator allow-list file, exact match after lower-casing and IDNA normalisation; gate S0 covers it (SN-4). Declaring it is a proposed contract and schema change: the specification has no such field, unknown keys are errors (`survey_spec.py`), and the field must join the files S0 must cover (`MUST_BE_S0`). |
 | Addresses | The host is resolved once; every address must be global unicast; IP-literal hosts are refused; the connection goes to the checked address, with the host name kept for SNI and `Host`, and is never resolved again (SN-3). |
 | Redirects | Same scheme, host and port only, at most 5, each hop checked under SN-3. A cross-host redirect is not followed; the receipt records `redirect-refused` and the stripped target (SN-5). |
 | TLS | `ssl.create_default_context()`, host name checked, TLS 1.2 or later; no option turns it off (SN-2). |
@@ -120,8 +128,10 @@ toward the limits.
 ## 4. Receipts and gates
 
 - Gates today (6.1) are S0, S5, S6 and S8. None covers `evidence.receipts`, as none covers the evidence file.
-- The allow-list file is declared in the specification and covered by gate S0. `survey-fetch` refuses unless S0
-  is `CLEARED` (SN-4).
+- The allow-list file is declared in the specification (a proposed contract change, section 3) and covered by
+  gate S0. `survey-fetch` refuses unless S0 is `CLEARED` (SN-4). This is stricter than 6.1, and `survey-fetch`
+  overrides it explicitly in two cases: an S0 with `enforce: build-only` does not let it run uncleared, and a
+  `legacy` study with S0 undeclared does not let it run either (6.1; `survey_gates.py`).
 - Fetching writes only new receipt files. It changes no covered file, so it **does not un-clear a signed gate**,
   provided no gate's `covers` lists the receipts folder.
 - The validator warns when a gate's `covers` lists the receipts folder, since every fetch would then un-clear it
@@ -132,8 +142,9 @@ See Question 5.
 ## 5. Offline reproducibility
 
 - `survey-quotecheck` needs only the receipt file: it re-finds the quotation in `context`. That stays.
-- Without the network, a receipt is checked for: its id against `url` and `quote`; `quote_fold_sha256` against
-  `quote`; its fields and types (`receipt_problem` already does this).
+- Without the network, `receipt_problem` on main checks a receipt's id, `url`, folded quote and required and extra
+  fields, and the types of `quote` and `context` only. Checking `quote_fold_sha256` against `quote`, and the types
+  of the other fields, is proposed.
 - `sha256` records which bytes were fetched. Without a kept copy it can be compared only with a later re-fetch.
 - A receipt is a record of one fetch. A later re-fetch may give different bytes; that is a new fact, not a failed
   check.
@@ -181,11 +192,26 @@ See Question 5.
 **Offline conditions** (step G design review, as briefed in row S2a; met by PR 325): the re-finding fold is
 separate from rule 1.10; a splice is reported and never accepted; packets are blind.
 
+**What the plan records of the step G review.** The plan's entry of 2026-12-12 and row S2a record a CONDITIONAL PASS
+with eleven network conditions and three offline ones, and row S2f says this note must restate them. The three
+offline briefs are above. For the eleven network conditions the plan records the count only, with no brief of
+each, so no one-to-one mapping can be made from the record. Each brief the plan does record maps as follows:
+
+| Recorded brief (row S2a, plan 2026-12-12) | Covered by |
+|---|---|
+| "eleven conditions for any network code" | SN-1 to SN-14 as a whole (Q7a) |
+| "network reads; what is stored" (S2a's scope) | SN-1 to SN-9 (network reads); SN-10 to SN-12 (what is stored) |
+| re-finding fold separate from rule 1.10 | offline; PR 325 |
+| a splice is reported and never accepted | offline; PR 325 |
+| packets blind | offline; PR 325 |
+
 **@security's conditions, 2026-12-12 (design review of commit 05bb875); they replace the unrecorded conditions of
 the step G design review.**
 
 - **SN-1** Only `survey-fetch` opens sockets, and only with `--network`; without it, a dry run. A test asserts no
   other survey module imports `urllib.request`, `http.client` or `socket`.
+  *(Note, not @security's text: `survey_fetch` is also exempt from the test that bars step G modules from
+  importing `time` and `datetime`, since `fetched_at` and the deadlines need the clock; section 3, "Clock".)*
 - **SN-2** https only, port 443 only; refuse URLs with userinfo; `ssl.create_default_context()` with hostname
   checking and TLS 1.2+; no option turns this off.
 - **SN-3** Resolve the host once; refuse unless every address is global unicast (deny loopback, RFC 1918,
