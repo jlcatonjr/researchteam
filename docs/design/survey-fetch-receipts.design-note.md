@@ -1,9 +1,23 @@
 # Design note: fetch receipts for the survey toolkit
 
 **Status:** draft for the operator's rulings (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`,
-row S2f). It decides nothing. @security reviewed commit 05bb875 on 2026-12-12: CONDITIONAL PASS, the note may go to
+row S2f). Written as a draft that decided nothing; **ruled on 2026-12-12, see "Rulings"**. Where the text of a
+choice and that section differ, the section holds. @security reviewed commit 05bb875 on 2026-12-12: CONDITIONAL PASS, the note may go to
 the operator; no network code yet. Its conditions are section 9. No network code exists in the toolkit, and none is
 written until this note is ruled.
+
+## Rulings (operator, 2026-12-12, in the session's picker)
+
+| Q | Ruling |
+|---|---|
+| 1 | (a) Locators first: the requester writes a locator for each counted row, then fetching supplies receipts; the plan's expectation is corrected. |
+| 2 | (a) Hosts from an allow-list file covered by gate S0; `survey-fetch` needs S0 cleared. |
+| 3 | (a) A cross-host redirect is not followed; recorded `redirect-refused` with the stripped target. |
+| 4 | (a) A receipt is never overwritten. |
+| 5 | (a) No gate covers receipts; the validator warns if a gate's `covers` lists the receipts folder. |
+| 6 | (a) No archive copies in version 1. |
+| 7 | (a) SN-1 to SN-14 (section 9) are committed and binding on the code. |
+| 8 | (a) No persistent cache; the receipt's `sha256` is the record. |
 
 Sources: `docs/survey-toolkit.md` (rules 1.2-1.10; 4.1; 4.4 "Fetch receipt"; 5.4; 6.1; 7; 13.8; 13.9),
 `scripts/survey/survey_evidence.py` (`receipt_id`, `cites_receipt`, `refind_quotation`, `receipt_problem`,
@@ -71,9 +85,9 @@ a reader of the page does not see (elements hidden by CSS or attributes, `<noscr
 off-screen text). A quotation could be "found" in text no reader sees. Version 1 records this as a known limit; how
 the extractor treats hidden elements is for @technical-validator to rule before code.
 
-**The cached bytes.** 4.4 says the page is cached only in an ignored folder and never committed. Whether any cache
-exists, and for how long, is Question 8; that is the operator's ruling under PS-1, not this note's. Any cache is
-never read by a check (13.9, SN-11).
+**The cached bytes.** Ruled (Q8a): no persistent cache. The body is held in memory for one fetch and discarded;
+the receipt's `sha256` is the record. 4.4's sentence on an ignored cache folder describes a cache the writer does
+not keep. SN-11's cache rules apply only if a cache is ever added, which would need a new ruling.
 
 **Size and run limits:** response body 5 MiB, streamed and abandoned past the cap whatever `Content-Length` says
 (`too-large`); receipt file under the existing `MAX_JSON_BYTES` that `receipt_problem` enforces; one fetch per row;
@@ -88,7 +102,7 @@ toward the limits.
 | Opt-in | Without `--network`, a dry run: it prints what it would fetch and exits 0. |
 | What it fetches | Only rows of the evidence file that cite a receipt and have none. Never a URL from the command line or from fetched content, except a same-host `Location` header (SN-8). |
 | Writes | Only new receipt files (SN-11). Never edits the evidence file. |
-| Paths | `evidence.receipts` and any cache root are canonicalised and must resolve inside the repository (rule 1.6); no symbolic link on the path; the receipt file name must be the validated 24-hex id; files opened `O_EXCL|O_NOFOLLOW` and written atomically (SN-11). |
+| Paths | `evidence.receipts` (and any future cache root) is canonicalised and must resolve inside the repository (rule 1.6); no symbolic link on the path; the receipt file name must be the validated 24-hex id; files opened `O_EXCL|O_NOFOLLOW` and written atomically (SN-11). |
 | Schemes and ports | `https`, port 443 only; a URL with userinfo is refused (SN-2). |
 | Hosts | An operator allow-list file, exact match after lower-casing and IDNA normalisation; gate S0 covers it (SN-4). |
 | Addresses | The host is resolved once; every address must be global unicast; IP-literal hosts are refused; the connection goes to the checked address, with the host name kept for SNI and `Host`, and is never resolved again (SN-3). |
@@ -214,27 +228,28 @@ This note takes SN-7's first branch (refuse any other `Content-Encoding`), not s
 
 ## 10. Questions for the operator
 
-The recommended option is first in each.
+The recommended option is first in each. Every question was ruled (a) on 2026-12-12 (see "Rulings"); the other
+options are kept as history.
 
-1. **The 191 `locator-missing` errors.** Fetching cannot clear them without a locator. (a) The requester writes a
+1. **Ruled: (a).** **The 191 `locator-missing` errors.** Fetching cannot clear them without a locator. (a) The requester writes a
    locator for each counted row, then `survey-fetch` supplies receipts; the plan's expectation is corrected to say
    so. (b) A contract rule that a row with a `url` and no locator cites a receipt (a new contract version; 1.3
    still forbids the tool writing the locator). (c) Leave the errors as they are.
-2. **Hosts.** (a) An allow-list file covered by gate S0; `survey-fetch` needs S0 cleared. (b) Any public host,
+2. **Ruled: (a).** **Hosts.** (a) An allow-list file covered by gate S0; `survey-fetch` needs S0 cleared. (b) Any public host,
    with the address checks only. *@security: requires 2a; rejects 2b.*
-3. **A cross-host redirect.** (a) Not followed; the receipt records `redirect-refused` and the stripped target; a
+3. **Ruled: (a).** **A cross-host redirect.** (a) Not followed; the receipt records `redirect-refused` and the stripped target; a
    person edits the row's `url` if the target is right. (b) Followed when the target host is also on the
    allow-list. *@security: accepts 3a.*
-4. **An existing receipt.** (a) Never overwritten; a re-fetch is refused while the file exists, and a person deletes
+4. **Ruled: (a).** **An existing receipt.** (a) Never overwritten; a re-fetch is refused while the file exists, and a person deletes
    it first (S-4). (b) `--refetch` overwrites, printing the old receipt's hash. *@security: requires 4a; rejects
    4b.*
-5. **Receipts and gates.** (a) No gate covers receipts; the validator warns if a gate's `covers` lists the
+5. **Ruled: (a).** **Receipts and gates.** (a) No gate covers receipts; the validator warns if a gate's `covers` lists the
    receipts folder. (b) A new gate over receipts (a contract change; every fetch un-clears it). *@security:
    accepts 5a.*
-6. **Archive copies (`wayback`).** (a) Not in version 1; the field stays absent. (b) Ask an archive for a copy on
+6. **Ruled: (a).** **Archive copies (`wayback`).** (a) Not in version 1; the field stays absent. (b) Ask an archive for a copy on
    request. *@security: requires 6a for version 1.*
-7. **@security's conditions.** (a) SN-1 to SN-14 as recorded in section 9 are binding on the code. (b) Code
+7. **Ruled: (a).** **@security's conditions.** (a) SN-1 to SN-14 as recorded in section 9 are binding on the code. (b) Code
    against this note's earlier proposed conditions. *@security: requires 7a with SN-1 to SN-14.*
-8. **The cache.** (a) No persistent cache; the receipt's `sha256` is the record (@security's recommendation).
+8. **Ruled: (a).** **The cache.** (a) No persistent cache; the receipt's `sha256` is the record (@security's recommendation).
    (b) A per-run cache deleted at the end of each run, with the operator ruling that this is consistent with PS-1.
    (c) A persistent untracked cache (needs a PS-1 ruling; @security does not recommend).
