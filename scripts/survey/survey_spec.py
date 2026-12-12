@@ -473,7 +473,7 @@ MUST_BE_S0 = (
     re.compile(r"^/vocabulary/forbidden$"),
     re.compile(r"^/identity/stop_words$"),
 )
-#: What gate S0 must also cover in a version 2 study only (operator ruling, 2026-12-12; docs/survey-toolkit.md 13):
+#: What gate S0 must also cover in a version 2 study only (operator ruling, 2026-12-12; docs/survey-toolkit.md 13.8):
 #: a declared query plan, the enumeration stage's input that 6.1 has S0 clear. Versions 0 and 1 are unchanged.
 MUST_BE_S0_V2 = (
     re.compile(r"^/enumerations/\d+/query_plan$"),

@@ -6,6 +6,7 @@ invented, non-functional public key. No helper reads this repository's own team 
 """
 from __future__ import annotations
 
+import ast
 import contextlib
 import io
 import json
@@ -167,3 +168,19 @@ def clear(root: Path, *gates: str):
     for gate in gates:
         append_pass(root, request_gate(root, gate))
     return fake_verifier()
+
+
+#: Modules that open a network connection, and modules that read the clock (rule 1.5).
+NETWORK_MODULES = {"urllib", "http", "socket", "ssl", "ftplib", "smtplib", "asyncio", "requests", "httpx"}
+CLOCK_MODULES = {"time", "datetime"}
+
+
+def imported_modules(path: Path) -> set:
+    """The top-level names of every module a source file imports, read statically (no import is run)."""
+    names = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            names |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module.split(".")[0])
+    return names

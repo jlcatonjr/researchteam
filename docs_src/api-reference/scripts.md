@@ -497,10 +497,12 @@ writes nothing and opens no network connection.
 - A `locator` of the form `<work slug>#p<N>` is looked up in `<corpus.text>/<work slug>.jsonl`, and the quotation must
   be a substring of that locus's text. The corpus must be declared when any row cites a locus.
 - Any other locator is checked against its fetch receipt, if one is in `evidence.receipts`: the receipt's `found`
-  must be `true` and the quotation must occur in its `context`. A row with no receipt to read is reported as needing
-  one; nothing is fetched, and no receipt is written.
-- The comparison uses rule 1.10's fold, and where that does not match, the wider fold of 5.4 (operator ruling,
-  2026-12-12): also the long s made `s`, and `æ`, `œ` and U+FB00 to U+FB06 expanded. Each line says which fold
+  must be `true` and the quotation must occur in its `context`. A row with no receipt to read is marked as needing
+  one; nothing is fetched, and no receipt is written. In a counted tier of a `draft` or `active` study such a row
+  is a `quote-not-found` error and the run exits 1 (not ruled; the tool's choice: fail closed).
+- The comparison uses rule 1.10's fold, and where that does not match, the wider fold of 5.4: also the long s
+  made `s` (operator ruling, 2026-12-12), and `æ`, `œ` and U+FB00 to U+FB06 expanded (not ruled; the tool's
+  choice). Each line says which fold
   matched. Rule 1.10's fold, and so every receipt id and quotation hash, is unchanged.
 - A suspected column splice (every match crosses a line break in the stored text) is reported beside a quotation
   that was found; it never makes a quotation found or not found.

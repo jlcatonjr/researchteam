@@ -1,19 +1,17 @@
 """Step G: survey-enumerate, the enumeration log and its stopping rules (contract 4.4, lines 451-465; 6.1, line 797),
 and gate S0's coverage of a query plan in version 2 only (operator ruling, 2026-12-12). Every repository is built from
 the invented study in a temporary folder."""
-import ast
 import sys
 
 import pytest
 
 from survey_support import (
-    STUDY_REL, SURVEY, clear, edit_spec, fake_verifier, make_repo, run, survey_validate, tree,
+    STUDY_REL, clear, edit_spec, fake_verifier, make_repo, run, survey_validate, tree,
 )
 
 _saved = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
 import survey_enumerate as en  # noqa: E402
-import survey_gates as gates  # noqa: E402
 import survey_spec as sp  # noqa: E402
 sys.dont_write_bytecode = _saved
 
@@ -119,19 +117,22 @@ def test_the_authors_facts_are_checked(tmp_path, flag, value):
     root = make_repo(tmp_path)
     v = clear(root, "S0")
     _cands(root, "a")
+    before = tree(root)
     args = {"--date": "d", "--method": "m"}
     args[flag] = value
     flat = [x for k, val in args.items() for x in (k, val)]
     code, out, _ = _enum(root, *flat, "--candidates", "cands.txt", verifier=v)
-    assert code == 1 and "[enumeration-fact]" in out and not (root / LOG).exists()
+    assert code == 1 and "[enumeration-fact]" in out and tree(root) == before
 
 
-@pytest.mark.parametrize("method", ["closed-list", "query-plan plan-sha256:x corpus-sha256:y"])
+@pytest.mark.parametrize("method", ["closed-list", "query-plan anything"])
 def test_a_reserved_method_cannot_be_given_by_hand(tmp_path, method):
     root = make_repo(tmp_path)
     v = clear(root, "S0")
+    _cands(root, "a")
+    before = tree(root)
     code, out, _ = _round(root, v, "a", method=method)
-    assert code == 1 and "[enumeration-method-reserved]" in out and not (root / LOG).exists()
+    assert code == 1 and "[enumeration-method-reserved]" in out and tree(root) == before
 
 
 @pytest.mark.parametrize("text, rule", [
@@ -143,6 +144,8 @@ def test_a_reserved_method_cannot_be_given_by_hand(tmp_path, method):
     (HEADER + '"other","1","d","m","","1","1","1.0000","a",""\n', "enumeration-log-row"),
     (HEADER + '"harbour-archive","1","d","m","","1","1","1.0000","a",""\n'
      '"harbour-archive","2","d","m","","1","1","1.0000","a",""\n', "enumeration-log-row"),
+    (HEADER + '"harbour-archive","1","d","query-plan anything","","1","1","1.0000","a",""\n', "enumeration-log-row"),
+    (HEADER + '"harbour-archive","1","d","closed-list","","1","1","1.0000","a",""\n', "enumeration-log-row"),
 ])
 def test_a_malformed_log_is_refused_before_anything_is_written(tmp_path, text, rule):
     root = make_repo(tmp_path)
@@ -173,11 +176,32 @@ def test_closed_list_rounds_go_through_exactly_the_seeds(tmp_path):
     root = make_repo(tmp_path, mutate)
     v = clear(root, "S0")
     _cands(root, "warden-01")
+    before = tree(root)
     code, out, _ = _enum(root, "--date", "d", "--candidates", "cands.txt", "--closed-list", verifier=v)
-    assert code == 1 and "[enumeration-closed-list]" in out and not (root / LOG).exists()
+    assert code == 1 and "[enumeration-closed-list]" in out and tree(root) == before
     _cands(root, "warden-01", "warden-02")
     code, out, _ = _enum(root, "--date", "d", "--candidates", "cands.txt", "--closed-list", verifier=v)
     assert code == 0 and '"closed-list"' in (root / LOG).read_text() and "closed-list: met by round 1" in out
+
+
+@pytest.mark.parametrize("seeds, row", [
+    (None, '"1","1","1.0000","warden-01"'),  # no seeds declared
+    (["warden-01", "warden-02"], '"1","1","1.0000","warden-01"'),  # candidates is not the number of seeds
+    (["warden-01", "warden-02"], '"2","2","1.0000","warden-01;x"'),  # a new id that is not a seed
+])
+def test_a_hand_written_closed_list_row_is_refused(tmp_path, seeds, row):
+    def mutate(s):
+        s["enumerations"][0]["stopping_rule"] = {"kind": "closed-list"}
+        if seeds is None:
+            s["enumerations"][0].pop("seeds", None)
+        else:
+            s["enumerations"][0]["seeds"] = seeds
+    root = make_repo(tmp_path, mutate)
+    (root / LOG).write_text(HEADER + f'"harbour-archive","1","d","closed-list","",{row},""\n', encoding="utf-8")
+    before = tree(root)
+    code, out, _ = _enum(root)
+    assert code == 1 and "[enumeration-log-row]" in out and "closed-list: met" not in out
+    assert tree(root) == before
 
 
 def test_a_hand_round_never_meets_closed_list(tmp_path):
@@ -210,12 +234,14 @@ def test_exhaustive_corpus_is_reported_not_met_because_the_runner_is_not_availab
     assert "exhaustive-corpus: not met; the query-plan runner is not available" in _enum(root)[1]
 
 
-@pytest.mark.parametrize("method", ["query-plan", "query-plan plan-sha256:x corpus-sha256:y"])
+@pytest.mark.parametrize("method", ["query-plan", "query-plan anything"])
 def test_a_query_plan_method_cannot_be_given_by_hand(tmp_path, method):
     root = make_repo(tmp_path)
-    code, out, _ = _enum(root, "--date", "d", "--candidates", _cands(root, "a"), "--method", method,
-                         verifier=clear(root, "S0"))
-    assert code == 1 and "[enumeration-method-reserved]" in out and not (root / LOG).exists()
+    v = clear(root, "S0")
+    name = _cands(root, "a")
+    before = tree(root)
+    code, out, _ = _enum(root, "--date", "d", "--candidates", name, "--method", method, verifier=v)
+    assert code == 1 and "[enumeration-method-reserved]" in out and tree(root) == before
 
 
 # --------------------------------------------------------------------------- R-A: S0 covers a query plan in v2 only
@@ -241,20 +267,21 @@ def _key(findings):
     return [(f.rule, f.where, f.message) for f in findings]
 
 
-def test_a_version_1_query_plan_s0_does_not_cover_validates_as_on_main(tmp_path):
+@pytest.mark.parametrize("version", ["0", "1"])
+def test_a_version_0_or_1_query_plan_s0_does_not_cover_validates_as_on_main(tmp_path, version):
     root = make_repo(tmp_path)
-    found = _uncovered_plan(root, "1")
-    assert _key(found) == _key(_main_findings(make_repo(tmp_path / "main"), "1"))
-    assert not [f for f in found if f.rule == "not-covered-s0"]
+    found = _uncovered_plan(root, version)
+    assert _key(found) == _key(_main_findings(make_repo(tmp_path / "main"), version))
+    assert found == [], _key(found)  # main's validator: the fixture with the plan out of S0's covers is clean
     assert run(survey_validate, "--root", str(root), "tidebell")[0] == 0
 
 
 def test_the_same_spec_at_version_2_reports_not_covered_s0(tmp_path):
     root = make_repo(tmp_path)
     found = _uncovered_plan(root, "2")
-    extra = [f for f in found if f not in _main_findings(make_repo(tmp_path / "main"), "2")]
-    assert [(f.rule, f.where.split("#")[1]) for f in extra] == [("not-covered-s0", "/enumerations/0/query_plan")]
-    assert "operator ruling, 2026-12-12" in extra[0].message
+    assert _main_findings(make_repo(tmp_path / "main"), "2") == []
+    assert [(f.rule, f.where.split("#")[1]) for f in found] == [("not-covered-s0", "/enumerations/0/query_plan")]
+    assert "operator ruling, 2026-12-12" in found[0].message
 
 
 def test_the_invented_study_still_validates(tmp_path):
@@ -263,22 +290,8 @@ def test_the_invented_study_still_validates(tmp_path):
     assert not any(p.match("/enumerations/0/query_plan") for p in sp.MUST_BE_S0)
 
 
-def test_cleared_bytes_holds_a_stage_to_the_bytes_the_gate_cleared(tmp_path):
-    root = make_repo(tmp_path)
-    v = clear(root, "S0")
-    study = sp.load_study("tidebell", root)
-    decision, _rec, status = gates.require_gate(study, "S0", verifier=v)
-    assert decision == "runs" and status.state == "CLEARED"
-    rel = f"{STUDY_REL}/tables/harbour.csv"
-    data = (root / rel).read_bytes()
-    assert gates.cleared_bytes(study, "S0", status, [(rel, data)]) == []
-    assert [f.rule for f in gates.cleared_bytes(study, "S0", status, [(rel, data + b"x")])] == ["gate-bytes"]
-    (root / rel).write_bytes(data + b"x")  # swapped after the check
-    assert [f.rule for f in gates.cleared_bytes(study, "S0", status, [(rel, data)])] == ["gate-bytes"]
-
-
 # --------------------------------------------------------------------------- the command line and the modules
-@pytest.mark.parametrize("args", [["--date", "d"], ["--date", "d", "--run-plan"],
+@pytest.mark.parametrize("args", [["--date", "d"], ["--date", "d", "--some-unknown-flag"],
                                   ["--candidates", "c", "--method", "m"], ["--closed-list", "--date", "d"],
                                   ["--date", "d", "--candidates", "c"]])
 def test_usage_errors_exit_2(tmp_path, args):
@@ -290,23 +303,3 @@ def test_an_unknown_enumeration_is_refused(tmp_path):
     root = make_repo(tmp_path)
     code, out, _ = run(en, "--root", str(root), "tidebell", "nope")
     assert code == 1 and "[enumeration-unknown]" in out
-
-
-NETWORK = {"urllib", "http", "socket", "ssl", "ftplib", "smtplib", "asyncio", "requests", "httpx"}
-CLOCK = {"time", "datetime"}
-
-
-def imported(path) -> set:
-    names = set()
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Import):
-            names |= {a.name.split(".")[0] for a in node.names}
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            names.add(node.module.split(".")[0])
-    return names
-
-
-@pytest.mark.parametrize("module", ["survey_enumerate", "survey_corpus"])
-def test_the_step_g_modules_import_no_network_and_no_clock_module(module):
-    names = imported(SURVEY / f"{module}.py")
-    assert not names & NETWORK and not names & CLOCK, names

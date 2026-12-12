@@ -6,26 +6,24 @@ which the quote re-finder reads.
 
 The tools read only what the specification lists, and refuse when the corpus is not declared (lines 771-772). Every
 file is read through ``read_capped`` (a regular file, no final symbolic link), from a folder with no symbolic link
-on its way; what this module reads is returned with its SHA-256, for the guards of the write. Nothing here opens a network connection, reads the clock or writes a file.
+on its way; what this module reads is returned with its SHA-256. Nothing here opens a network connection, reads the
+clock or writes a file.
 
-Choices this module makes where 5.4 is silent (listed for the operator): a ``.jsonl`` file whose name is not a work
-slug is not read; a blank line in a text file is an error; a
-``locus_id`` given twice in one file is an error; a line ending in CR LF is read as LF.
+Choices this module makes where 5.4 is silent (not ruled; the tool's choices): a blank line in a text file is an
+error; a ``locus_id`` given twice in one file is an error; a line ending in CR LF is read as LF.
 """
 from __future__ import annotations
 
 import os
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from survey_core import (
     Finding, load_json_strict, q, read_capped, reason, sha256_bytes, symlink_components,
 )
+from survey_evidence import LOCUS  # a text-store locus, <work slug>#p<N> (5.4, line 775)
 from survey_provenance import MAX_INPUT_BYTES
 
-#: A text-store locus, ``<work slug>#p<N>`` (5.4, line 775; ``survey_evidence.LOCUS``).
-LOCUS = re.compile(r"([a-z0-9][a-z0-9_-]*)#p[0-9]+")
 TEXT_POINTER = "/corpus/text"
 
 
@@ -103,7 +101,7 @@ def read_work(corpus: Corpus, study, text_rp, slug: str) -> None:
                                            "(5.4, lines 774-775)"))
             continue
         m = LOCUS.fullmatch(locus)
-        if m is None or m.group(1) != slug:
+        if m is None or locus.split("#")[0] != slug:
             corpus.findings.append(Finding("corpus-locus", at, f"{q(locus)} is not a locus <work slug>#p<N> of the "
                                            f"work {q(slug)} (5.4, line 775)"))
             continue

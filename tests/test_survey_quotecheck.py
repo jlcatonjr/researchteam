@@ -1,15 +1,17 @@
 """Step G: survey-quotecheck, quote re-finding at the locus or against the fetch receipt (contract 5.4, lines 779-789,
 and its paragraph of 2026-12-12; rule 1.10, lines 59-62). Offline only: no fetch. Every repository is built from the
 invented study in a temporary folder."""
-import ast
 import csv
 import io
 import json
 import sys
+import time
 
 import pytest
 
-from survey_support import STUDY_REL, SURVEY, edit_spec, make_repo, run, tree
+from survey_support import (
+    CLOCK_MODULES, NETWORK_MODULES, STUDY_REL, SURVEY, edit_spec, imported_modules, make_repo, run, tree,
+)
 
 _saved = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
@@ -230,17 +232,24 @@ def test_usage_errors_exit_2(tmp_path):
     assert run(qc, "--root", str(root), "tidebell", "extra")[0] == 2
 
 
-NETWORK = {"urllib", "http", "socket", "ssl", "ftplib", "smtplib", "asyncio", "requests", "httpx"}
-
-
 @pytest.mark.parametrize("module", ["survey_quotecheck", "survey_corpus", "survey_enumerate",
                                     "survey_packets"])
-def test_no_step_g_module_imports_a_network_module(module):
-    names = set()
-    for node in ast.walk(ast.parse((SURVEY / f"{module}.py").read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Import):
-            names |= {a.name.split(".")[0] for a in node.names}
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            names.add(node.module.split(".")[0])
-    assert not names & NETWORK, names
-    assert not names & {"time", "datetime"}, names  # rule 1.5: no clock
+def test_no_step_g_module_imports_a_network_or_clock_module(module):
+    names = imported_modules(SURVEY / f"{module}.py")
+    assert not names & NETWORK_MODULES, names
+    assert not names & CLOCK_MODULES, names  # rule 1.5: no clock
+
+
+@pytest.mark.parametrize("module", ["survey_validate", "survey_rows"])
+def test_the_validator_and_row_checks_do_not_import_the_re_finder_or_the_text_store(module):
+    assert not imported_modules(SURVEY / f"{module}.py") & {"survey_quotecheck", "survey_corpus"}
+
+
+def test_a_highly_repetitive_text_is_checked_quickly():
+    text = "a" * 20000
+    start = time.perf_counter()
+    assert qc.refind("a" * 2000, text) == (True, False, False)
+    assert qc.splice("a" * 2000, text, False) is False
+    spaced = "a\n" * 5000  # every match of "a a" crosses a line break
+    assert qc.refind("a a a", spaced) == (True, False, True)
+    assert time.perf_counter() - start < 5

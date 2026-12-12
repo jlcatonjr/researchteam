@@ -7,12 +7,13 @@ and print what was found. Writes nothing; opens no network connection.
   (``corpus-undeclared``, lines 771-772).
 - **Any other locator**: the row is checked against its fetch receipt (4.4, lines 484-493), as it is already in the
   repository. Where there is no receipt to read (``evidence.receipts`` not declared, no ``url``, no receipt file) the
-  row is reported as needing one and nothing else is done: a receipt is written by a fetch, and this step fetches
-  nothing (operator ruling, 2026-12-12). A receipt re-finds the quotation when its ``found`` is ``true`` and the
+  row is marked as needing one and nothing is fetched: a receipt is written by a fetch, and this step fetches
+  nothing (operator ruling, 2026-12-12). Such a row is not re-found, so in a counted tier of a ``draft`` or
+  ``active`` study it is a ``quote-not-found`` error and the run exits 1 (not ruled; the tool's choice: fail closed). A receipt re-finds the quotation when its ``found`` is ``true`` and the
   quotation occurs in its ``context``. The fetched page cached in an ignored folder is not read: the contract gives
   that folder no declared place.
 - **The comparison.** Rule 1.10's fold first; where that does not match, the wider fold of 5.4's paragraph of
-  2026-12-12 (rule 1.10's fold, then the long s made ``s`` and the ligatures æ, œ and U+FB00 to U+FB06 expanded). Each
+  2026-12-12 (rule 1.10's fold, then the long s made ``s``, the operator's ruling, and the ligatures æ, œ and U+FB00 to U+FB06 expanded). Each
   quotation's line says whether the match needed the wider fold. Rule 1.10's fold itself is unchanged.
 - **A quotation is re-found only when it is a substring at its locus** (line 789), under one of the two folds. A
   suspected column splice is reported beside a quotation that was found (the matched span crosses a line break in the
@@ -47,8 +48,9 @@ from survey_spec import load_study  # noqa: E402
 from survey_tables import rows_from_bytes  # noqa: E402
 
 PROG = "survey_quotecheck.py"
-#: The wider comparison's additions to rule 1.10's fold (5.4, operator ruling 2026-12-12), applied after it: the long
-#: s, and the ligatures æ, œ and the Latin presentation forms U+FB00 to U+FB06.
+#: The wider comparison's additions to rule 1.10's fold (5.4), applied after it: the long s (operator ruling,
+#: 2026-12-12: a separate comparison fold), and the ligatures æ, œ and the Latin presentation forms U+FB00 to U+FB06
+#: (not ruled; the tool's choice).
 WIDER = str.maketrans({
     "ſ": "s", "æ": "ae", "œ": "oe",
     "ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st",
@@ -67,38 +69,48 @@ def folded_with_map(text: str, wider: bool) -> tuple:
     """``(folded text, [index in *text* of each folded character])``, folding character by character as rule 1.10
     does, or ``None`` where the result is not exactly ``fold(text)`` (lower-casing a final sigma depends on its
     neighbours): the map serves only the splice note, which is then not made."""
-    pieces = []
+    chars, where = [], []  # the folded characters and, beside them, the index in *text* of each (two flat lists)
     for i, ch in enumerate(text):
         for c in unicodedata.normalize("NFD", ch):
             if unicodedata.category(c).startswith("M"):
                 continue
             for low in c.lower():
                 if low != SOFT_HYPHEN:
-                    pieces.append((low, i))
-    out, n = [], 0
-    while n < len(pieces):  # a hyphen followed by white space goes, with that white space
-        if pieces[n][0] == "-" and n + 1 < len(pieces) and _SPACE.match(pieces[n + 1][0]):
+                    chars.append(low)
+                    where.append(i)
+    out_c, out_i, n = [], [], 0
+    while n < len(chars):  # a hyphen followed by white space goes, with that white space
+        if chars[n] == "-" and n + 1 < len(chars) and _SPACE.match(chars[n + 1]):
             n += 1
-            while n < len(pieces) and _SPACE.match(pieces[n][0]):
+            while n < len(chars) and _SPACE.match(chars[n]):
                 n += 1
             continue
-        out.append(pieces[n])
+        out_c.append(chars[n])
+        out_i.append(where[n])
         n += 1
-    collapsed = []
-    for c, i in out:  # each run of white space one space, none at either end
+    col_c, col_i = [], []
+    for c, i in zip(out_c, out_i):  # each run of white space one space, none at either end
         if _SPACE.match(c):
-            if collapsed and collapsed[-1][0] != " ":
-                collapsed.append((" ", i))
+            if col_c and col_c[-1] != " ":
+                col_c.append(" ")
+                col_i.append(i)
             continue
-        collapsed.append((c, i))
-    if collapsed and collapsed[-1][0] == " ":
-        collapsed.pop()
+        col_c.append(c)
+        col_i.append(i)
+    if col_c and col_c[-1] == " ":
+        col_c.pop()
+        col_i.pop()
     if wider:
-        collapsed = [(x, i) for c, i in collapsed for x in c.translate(WIDER)]
-    chars = "".join(c for c, _i in collapsed)
-    if chars != (wide(text) if wider else fold(text)):
+        wc, wi = [], []
+        for c, i in zip(col_c, col_i):
+            for x in c.translate(WIDER):
+                wc.append(x)
+                wi.append(i)
+        col_c, col_i = wc, wi
+    folded = "".join(col_c)
+    if folded != (wide(text) if wider else fold(text)):
         return None
-    return chars, [i for _c, i in collapsed]
+    return folded, col_i
 
 
 def refind(quote: str, text: str) -> tuple:
@@ -115,16 +127,20 @@ def refind(quote: str, text: str) -> tuple:
 
 def splice(needle: str, text: str, wider: bool) -> bool:
     """Whether every place the quotation matches crosses a line break in the stored text (a suspected splice across
-    interleaved columns, 5.4 lines 785-789). A report only."""
+    interleaved columns, 5.4 lines 785-789). A report only. It stops at the first match that crosses no line break,
+    and keeps no spans, so repetitive text costs no more memory than the text itself."""
     mapped = folded_with_map(text, wider)
     if mapped is None:
         return False
     hay, index = mapped
-    start, spans = hay.find(needle), []
+    start = hay.find(needle)
+    if start == -1:
+        return False
     while start != -1:
-        spans.append(text[index[start]: index[start + len(needle) - 1] + 1])
+        if text.find("\n", index[start], index[start + len(needle) - 1] + 1) == -1:
+            return False
         start = hay.find(needle, start + 1)
-    return bool(spans) and all("\n" in s for s in spans)
+    return True
 
 
 def refuse(msg: str) -> int:

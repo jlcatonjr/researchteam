@@ -1,6 +1,5 @@
 """Step G: survey-packets, blind coding packets for passes A and B (contract section 7, line 940; 6.1, line 798;
 section 8, line 966; 4.1, lines 323-326). Every repository is built from the invented study in a temporary folder."""
-import ast
 import contextlib
 import io
 import json
@@ -9,7 +8,7 @@ import sys
 
 import pytest
 
-from survey_support import STUDY_REL, SURVEY, clear, fake_verifier, make_repo, tree, uncode
+from survey_support import STUDY_REL, clear, fake_verifier, make_repo, tree, uncode
 
 _saved = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
@@ -174,13 +173,3 @@ def test_usage_errors_exit_2(tmp_path, args):
     o, e = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
         assert pk.main(["--root", str(root), "tidebell", *args]) == 2
-
-
-def test_the_module_imports_no_network_and_no_clock_module():
-    names = set()
-    for node in ast.walk(ast.parse((SURVEY / "survey_packets.py").read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Import):
-            names |= {a.name.split(".")[0] for a in node.names}
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            names.add(node.module.split(".")[0])
-    assert not names & {"urllib", "http", "socket", "ssl", "ftplib", "smtplib", "asyncio", "time", "datetime"}

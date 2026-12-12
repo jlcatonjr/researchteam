@@ -17,7 +17,7 @@ it). The bibliography explorer's contract 1.1
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
-**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4 and 13.6, not yet in a release; 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
+**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4, 13.6 and 13.8, not yet in a release; 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
 2026-12-11) as changes against the numbered sections of version 1. Sections 1 to 12 are version 1's text and
 still govern every study whose `schema_version` is `"1"` or `"0"`. Every point of section 13 is ruled
 (2026-12-11); none is marked "PROPOSED" any longer.
@@ -468,6 +468,12 @@ candidates is refused and not logged: it found nothing, so it cannot count towar
 | `closed-list` | one round is recorded that went through the whole list |
 | `legacy-unrecorded` | always, and it is allowed only in a `legacy` study: it records that no log was kept |
 
+(Status note, 2026-12-12; no rule changed.) The enumeration log is not signed. `survey-enumerate` checks its form
+and its arithmetic, refuses a `closed-list` row unless the enumeration declares `seeds`, its `candidates` is the
+number of distinct seeds and every id in its `new_ids` is a seed, and refuses any row whose `method` begins
+`query-plan`. A hand edit that keeps that form is not detected: the log is not tamper-evident, and what it records
+is only as trustworthy as the repository's history of the file.
+
 **Frame-change log** (`frame_rules.change_log`; JSON Lines), one entry per change to the frame:
 
 ```
@@ -792,11 +798,11 @@ corpus refuses to run when it is not declared; there is no default location.
   first project found such spans in its first run and repaired each by hand to a single column.
   Whoever writes a quotation reads it at the locus (section 8); the re-finder does not stand in for that.
 
-**The re-finder's wider comparison (operator ruling, 2026-12-12).** This paragraph adds to 5.4 and changes no
+**The re-finder's wider comparison.** This paragraph adds to 5.4 and changes no
 sentence above or in rule 1.10. Rule 1.10's fold stays as it is, because receipt ids and quotation hashes are
 computed with it. To decide only whether a quotation occurs at its locus, the re-finder compares with rule 1.10's
-fold first and, where that does not match, with a wider fold: rule 1.10's fold, then the long s (U+017F) made `s`,
-`æ` made `ae`, `œ` made `oe`, and the Latin presentation-form ligatures U+FB00 to U+FB06 made `ff`, `fi`, `fl`, `ffi`,
+fold first and, where that does not match, with a wider fold: rule 1.10's fold, then the long s (U+017F) made `s`
+(operator ruling, 2026-12-12: the long s is a separate comparison fold), and, not ruled (the tool's choice), `æ` made `ae`, `œ` made `oe`, and the Latin presentation-form ligatures U+FB00 to U+FB06 made `ff`, `fi`, `fl`, `ffi`,
 `ffl`, `st` and `st`. It reports, for each quotation, whether the match needed the wider fold. The wider fold is used
 for nothing else. A suspected splice across interleaved columns may be reported beside a quotation that was found;
 a quotation that is not a substring of its locus under one of the two folds is never accepted.
@@ -960,8 +966,9 @@ Bridge commands, each taking a project:
 A later version may add commands. The explorer projection (section 9) and the query-plan runner
 get theirs when those tools are written. (Status, 2026-12-11: the projection is written, as
 `survey-explorer`, for explorer contract 1.1. Status, 2026-12-12: the query-plan runner is not written; it is held by operator
-ruling, and until it is, `survey-enumerate` reports an `exhaustive-corpus` stopping rule as not met. No rule is
-changed by these notes.)
+ruling, and until it is, `survey-enumerate` reports an `exhaustive-corpus` stopping rule as not met. A future
+query-plan runner must refuse a `query_plan` in a study below version 2, or gate S0 must be required to cover the
+query plan in every version, since 13.8 checks that cover in version 2 only. No rule is changed by these notes.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
 request: an unsigned gate is the normal state while work is being prepared. A malformed manifest or
@@ -1186,8 +1193,8 @@ refusal is unchanged (status note; no rule changed).** Operator rulings of 2026-
 `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`, fourth and fifth progress entries, and in
 `docs/design/survey-explorer-contract-1.2.design-note.md`, section "Rulings", C7). Each change below is a
 delta against a numbered section of version 1; what this section does not change, version 2 takes from
-sections 1 to 12 as written. Every point below is ruled (operator, 2026-12-11); the last, the registry's two attribution fields, after
-the consuming team's comments on the draft.
+sections 1 to 12 as written. Every point below is ruled by the operator: points 1 to 3 on 2026-12-11 (the registry's two attribution fields
+after the consuming team's comments on the draft), point 4 on 2026-12-12.
 
 What version 2 changes:
 
@@ -1424,3 +1431,36 @@ from. It does not say that a code is right or that a passage is correctly attrib
 `not-covered-s0`, the rule section 3 already uses for the other files S0 must cover. 6.1 has S0 clear the files the
 specification declares before enumeration runs, and the query plan is that stage's input. Versions 0 and 1 are
 unchanged: their query plan is not part of this check.
+
+### 13.9 Step G's offline tools: not ruled; the tool's choices (status note, 2026-12-12; no rule changed)
+
+`survey-enumerate`, `survey-packets` and `survey-quotecheck` make these choices where the contract is silent.
+None is an operator ruling; each is listed so that it can be ruled.
+
+- `survey-enumerate`: a `method` beginning `query-plan` is reserved for the held runner and refused, by hand and in
+  the log.
+- `survey-enumerate`: an `exhaustive-corpus` stopping rule is always reported not met while the runner is held.
+- `survey-enumerate`: `new_share` is rounded half up to four decimals.
+- `survey-enumerate`: `--date` is free text; it is checked only to be non-empty and one line.
+- `survey-enumerate`: the candidates file must lie inside the study's folder (the rule decision D2 sets for
+  outputs, applied to this input).
+- `survey-enumerate`: the log must be byte for byte in the form the tool writes (every cell quoted, LF, nothing
+  else); any other form is refused.
+- The validator: version 2's S0 check of a query plan (13.8) reports the existing id `not-covered-s0`.
+- `survey-packets`: a packet's file name is a hash of its bytes.
+- `survey-packets`: each evidence row in a packet carries every column of 4.1 but `unit_id`, so `note`, `audit` and
+  `reporter` are included.
+- `survey-packets`: `--out` must name a folder that already exists.
+- `survey-packets`: a pass with nothing left to code writes nothing and exits 0.
+- `survey-packets`: an author study is refused.
+- `survey-quotecheck`: a row in a counted tier with no receipt to read fails the run (`quote-not-found`, exit 1) in
+  a `draft` or `active` study (fail closed).
+- `survey-quotecheck`: a receipt re-finds a quotation only when its `found` is `true` and the quotation occurs in
+  its `context`.
+- `survey-quotecheck`: the fetched page cached in an ignored folder is not read.
+- `survey-quotecheck`: a splice is flagged only when every match crosses a line break in the stored text.
+- `survey-quotecheck`: a locus whose work file is missing counts as not re-found.
+- `survey-quotecheck`: evidence in a plug-in format is refused.
+- The text store: a blank line and a `locus_id` given twice in one file are errors; a line ending in CR LF is read as
+  LF.
+- The wider comparison's ligatures: `æ`, `œ` and U+FB00 to U+FB06 (the long s alone is ruled, 2026-12-12).

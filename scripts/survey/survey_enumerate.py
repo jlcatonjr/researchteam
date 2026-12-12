@@ -20,7 +20,12 @@ in the enumeration's log and report the stopping rule.
   always (line 465).
 - ``--closed-list`` records a round whose candidates are exactly the enumeration's
   ``seeds``, with ``method`` ``closed-list``. Neither ``closed-list`` nor a ``method`` beginning ``query-plan`` may be
-  given by hand (``enumeration-method-reserved``): a stopping rule cannot be met by assertion (line 457).
+  given by hand (``enumeration-method-reserved``): a stopping rule cannot be met by assertion (line 457). Reading the
+  log, a ``closed-list`` row is refused unless the enumeration declares ``seeds``, its ``candidates`` is the number
+  of distinct seeds and every id in its ``new_ids`` is a seed; a row whose method begins ``query-plan`` is refused
+  (``enumeration-log-row``).
+- **The log is not signed.** These checks are of form: a hand edit that keeps the form is not detected, so the log
+  is not tamper-evident. What it records is as trustworthy as the repository's history of it.
 
 Exit 0 when the round is written (or when only reporting), 1 when refused, 2 on a usage error.
 """
@@ -118,8 +123,11 @@ def _whole(text: str) -> int | None:
     return int(text) if text.isascii() and text.isdigit() and str(int(text)) == text else None
 
 
-def read_log(data: bytes | None, rel: str, enumeration: str) -> tuple:
-    """``(rows, findings)``. Absent (None) is a log with no rounds (section 3 lets it be absent)."""
+def read_log(data: bytes | None, rel: str, enumeration: str, seeds) -> tuple:
+    """``(rows, findings)``. Absent (None) is a log with no rounds (section 3 lets it be absent). *seeds* is the
+    enumeration's declared ``seeds`` (None when it declares none): a ``closed-list`` row is accepted only where its
+    ``candidates`` is the number of distinct seeds and every id in its ``new_ids`` is a seed, and a row whose method
+    begins ``query-plan`` is never accepted. The log is not signed, so this is a check of form, not of origin."""
     if data is None:
         return [], []
     try:
@@ -163,6 +171,15 @@ def read_log(data: bytes | None, rel: str, enumeration: str) -> tuple:
         seen.update(ids)
         if r["date"] == "" or r["method"] == "":
             bad("date and method are given in every row")
+        if r["method"].startswith(QUERY_PLAN):
+            bad(f"method {q(r['method'])} is reserved for the query-plan runner, which is not available; no such "
+                "round can be in the log")
+        elif r["method"] == CLOSED_LIST:
+            listed = set(seeds or [])
+            if not listed or cand != len(listed) or not set(ids) <= listed:
+                bad("a closed-list round's candidates are exactly the enumeration's seeds (line 464): candidates is "
+                    "the number of distinct seeds and every new id is a seed" +
+                    ("" if listed else "; the enumeration declares no seeds"))
     return rows, findings
 
 
@@ -275,13 +292,13 @@ def main(argv=None, verifier=None) -> int:
         return refuse(f"{q(log_rp.repo_rel)} cannot be read: {reason(exc)}; nothing was written")
     if log_data is None and os.path.lexists(log_path):
         return refuse(f"{q(log_rp.repo_rel)} is larger than {MAX_INPUT_BYTES} bytes; nothing was written")
-    rows, findings = read_log(log_data, log_rp.repo_rel, enum_id)
+    rows, findings = read_log(log_data, log_rp.repo_rel, enum_id, enumeration.get("seeds"))
     if findings:
         print_findings(findings)
         return refuse("the enumeration log is malformed (4.4, lines 451-458); correct it first; nothing was written")
 
     if found is None:
-        return report(study, index, enumeration, rows)
+        return report(enumeration, rows)
 
     if enumeration["stopping_rule"]["kind"] == "legacy-unrecorded":
         print_findings([Finding("enumeration-legacy-unrecorded", f"{study.spec_rel}#/enumerations/{index}",
@@ -325,7 +342,7 @@ def main(argv=None, verifier=None) -> int:
            "queries": queries, "candidates": str(len(candidates)), "new": str(len(new_ids)),
            "new_share": share(len(new_ids), len(candidates)), "new_ids": ";".join(new_ids), "note": note}
     new_log = log_bytes(rows + [row])
-    grown, check = read_log(new_log, log_rp.repo_rel, enum_id)
+    grown, check = read_log(new_log, log_rp.repo_rel, enum_id, enumeration.get("seeds"))
     if check or len(grown) != len(rows) + 1:
         print_findings(check)
         return refuse("the round does not make a well-formed log; nothing was written")
@@ -334,19 +351,19 @@ def main(argv=None, verifier=None) -> int:
     if code == 0:
         print(safe(f"round {row['round']}: {row['candidates']} candidate(s), {row['new']} new, new_share "
                    f"{row['new_share']}; gate {GATE} {gate_record['state']}"))
-        report_rule(study, index, enumeration, grown)
+        report_rule(enumeration, grown)
     return code
 
 
-def report_rule(study, index: int, enumeration: dict, rows: list) -> bool:
+def report_rule(enumeration: dict, rows: list) -> bool:
     met, text = stopping_rule(enumeration, rows)
     print(safe(f"stopping rule {text}"))
     return met
 
 
-def report(study, index: int, enumeration: dict, rows: list) -> int:
+def report(enumeration: dict, rows: list) -> int:
     print(safe(f"enumeration {q(enumeration['id'])}: {len(rows)} round(s), {len(known_ids(rows))} distinct new id(s)"))
-    report_rule(study, index, enumeration, rows)
+    report_rule(enumeration, rows)
     return 0
 
 

@@ -81,7 +81,7 @@ def parse(argv: list) -> tuple:
 def packet_objects(spec: dict, attribution: list, evidence: list, codes: list, pass_: str) -> list:
     """The packet's objects (pure). *codes* is every row of the coded outcomes' codes files; only rows of *pass_* are
     looked at, and only to leave out what that pass has coded."""
-    keys = [o["key"] for o in spec["outcomes"] if o["source"]["kind"] == "codes"]
+    keys = list(coded_outcomes(spec))  # declared order
     done = {(r["unit_id"], r["outcome"]) for r in codes if r["pass"] == pass_}
     by_unit: dict = {}
     for r in evidence:

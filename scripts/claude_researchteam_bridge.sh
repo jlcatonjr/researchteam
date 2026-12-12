@@ -121,7 +121,8 @@ Commands:
                 Re-find each quotation of the evidence file at its locus in the local text store, or in
                 the context of its fetch receipt already in the repository; say per quotation whether
                 the match needed the wider fold, and report suspected splices. Fetches nothing: a row
-                with no receipt is reported as needing one. Writes nothing; exit 1 when a counted
+                with no receipt is marked as needing one, and fails the run in a counted tier
+                of a draft or active study. Writes nothing; exit 1 when a counted
                 quotation is not re-found (reported only in a legacy study).
   briefing-ingest <store> <briefing.json> [--as-of DATE]
                 Add one topic's briefing (dated external claims) to a gitignored briefing library;
