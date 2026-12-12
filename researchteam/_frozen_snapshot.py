@@ -31,6 +31,7 @@ from subprocess import run as _run  # bound at import, as in _frozen: test fakes
 DIRNAME = "researchteam"
 FILENAME = "frozen-agents-md.json"
 HEARTBEAT_S = 1.0
+HEARTBEAT_THREAD = "researchteam-frozen-heartbeat"
 SLACK_NS = int(2 * HEARTBEAT_S * 1e9)  # a write at most this long after the last heartbeat counts as the render's
 FORMAT = 1
 MAX_SNAPSHOT_BYTES = 64 * 1024 * 1024  # a snapshot larger than this is refused unread
@@ -38,6 +39,26 @@ MAX_SNAPSHOT_BYTES = 64 * 1024 * 1024  # a snapshot larger than this is refused 
 
 class SnapshotRefusal(RuntimeError):
     """A leftover snapshot researchteam cannot safely resolve; the run must stop before the render."""
+
+
+SHOWN = f"<git-dir>/{DIRNAME}/{FILENAME}"
+
+
+def refusal_message(exc: SnapshotRefusal, dry_run: bool) -> str:
+    """The one wording of every refusal: the reason, the two ways to resolve it, "Nothing was changed."."""
+    return (("dry run: a real run would refuse. " if dry_run else "") + f"{exc}\n"
+            f"  To keep AGENTS.md as it is: delete {SHOWN}.\n"
+            f"  To restore the frozen content: decode its original_b64 field into AGENTS.md, then delete it.\n"
+            f"  Nothing was changed.")
+
+
+# Module-local indirections (tests patch these, never the globals they wrap).
+def _now_ns() -> int:
+    return time.time_ns()
+
+
+def _is_windows() -> bool:
+    return os.name == "nt"
 
 
 def _sha(b: bytes) -> str:
@@ -58,22 +79,29 @@ def _check_owner_mode(st: os.stat_result, what: str) -> None:
         raise SnapshotRefusal(f"{what} is group- or other-writable; not trusting it")
 
 
-def write_atomic(target: Path, data: bytes) -> None:
-    """Write ``data`` to ``target`` through a temp file in the same folder and ``os.replace``, keeping its mode.
+def write_atomic(target: Path, data: bytes, mode: int | None = None) -> None:
+    """Write ``data`` to ``target`` through a temp file in the same folder and ``os.replace``.
 
-    A symlink at ``target`` is written through (as ``write_bytes`` would), not replaced.
+    ``mode`` None (the default, for ``AGENTS.md``) keeps the existing file's mode (0o644 for a new file), and a
+    symlink at ``target`` is written through (as ``write_bytes`` would), not replaced. An explicit ``mode`` (the
+    snapshot's 0o600) always replaces: the caller has refused a symlink there already.
     """
     try:
         st = os.lstat(target)
     except FileNotFoundError:
         st = None
-    if st is not None and not stat.S_ISREG(st.st_mode):
-        target.write_bytes(data)
-        return
-    mode = stat.S_IMODE(st.st_mode) if st is not None else 0o644
+    if mode is None:
+        if st is not None and not stat.S_ISREG(st.st_mode):
+            target.write_bytes(data)
+            return
+        mode = stat.S_IMODE(st.st_mode) if st is not None else 0o644
     fd, tmp = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
     try:
-        os.fchmod(fd, mode)
+        fchmod = getattr(os, "fchmod", None)
+        if fchmod is not None:
+            fchmod(fd, mode)
+        else:  # no fchmod on this platform (Windows): chmod the temp file by name
+            os.chmod(tmp, mode)
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
             fh.flush()
@@ -109,9 +137,10 @@ class Snapshot:
         self.gitdir = gitdir
         self.dir = gitdir / DIRNAME
         self.path = self.dir / FILENAME
-        self.shown = f"<git-dir>/{DIRNAME}/{FILENAME}"
+        self.shown = SHOWN
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._began = False  # this run wrote the snapshot (abort removes only that, never a file it refused)
 
     # -- guards ---------------------------------------------------------------------------------------------------
     def _check_dir(self, create: bool) -> bool:
@@ -142,20 +171,7 @@ class Snapshot:
     def _write(self, data: dict) -> None:
         self._check_dir(create=True)
         self._lstat()  # refuses a symlink or other object at the snapshot path
-        fd, tmp = tempfile.mkstemp(prefix=".frozen-agents-md.", dir=self.dir)
-        try:
-            os.fchmod(fd, 0o600)
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                json.dump(data, fh)
-                fh.flush()
-                os.fsync(fh.fileno())
-            os.replace(tmp, self.path)
-        except BaseException:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
+        write_atomic(self.path, json.dumps(data).encode("utf-8"), mode=0o600)
 
     def _read(self) -> tuple[dict, os.stat_result] | None:
         if not self._check_dir(create=False):
@@ -168,6 +184,13 @@ class Snapshot:
         try:
             fd = os.open(self.path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
             with os.fdopen(fd, "rb") as fh:
+                # Re-check what was actually opened (the lstat above could race a swap of the path).
+                fst = os.fstat(fh.fileno())
+                if not stat.S_ISREG(fst.st_mode):
+                    raise SnapshotRefusal(f"{self.shown} is not a regular file; not reading it")
+                _check_owner_mode(fst, self.shown)
+                if fst.st_size > MAX_SNAPSHOT_BYTES:
+                    raise SnapshotRefusal(f"{self.shown} is larger than {MAX_SNAPSHOT_BYTES} bytes; not reading it")
                 raw = fh.read(MAX_SNAPSHOT_BYTES + 1)
             if len(raw) > MAX_SNAPSHOT_BYTES:
                 raise SnapshotRefusal(f"{self.shown} is larger than {MAX_SNAPSHOT_BYTES} bytes; not reading it")
@@ -181,7 +204,7 @@ class Snapshot:
             # The class name only: an OSError's text carries an absolute path.
             raise SnapshotRefusal(f"{self.shown} is corrupt or unreadable ({type(exc).__name__})") from None
         data["_original"] = original
-        return data, st
+        return data, fst
 
     def _remove(self) -> None:
         try:
@@ -190,10 +213,12 @@ class Snapshot:
             pass
 
     # -- protocol -------------------------------------------------------------------------------------------------
-    def recover(self, root: Path, dry_run: bool = False) -> str | None:
+    def recover(self, root: Path, dry_run: bool = False, frozen: bool = True) -> str | None:
         """Resolve a snapshot left by an earlier run. Returns a stderr note, or None. Raises SnapshotRefusal.
 
         Under ``dry_run`` nothing is written: the note says what a real run would do, and a refusal still raises.
+        ``frozen`` False (``AGENTS.md`` is no longer frozen): a snapshot that still matches is removed; otherwise
+        neither the file nor the snapshot is touched and the note reports the leftover and how to remove it.
         """
         got = self._read()
         if got is None:
@@ -212,6 +237,11 @@ class Snapshot:
                         f"(AGENTS.md already holds its content); nothing written.")
             self._remove()
             return None
+        if not frozen:
+            return (f"[researchteam] {'dry run: ' if dry_run else ''}AGENTS.md is no longer frozen, so the "
+                    f"leftover snapshot {self.shown} from an interrupted run was not applied and AGENTS.md was left "
+                    f"as it is. Its original_b64 field holds the content that was frozen; delete {self.shown} "
+                    f"when you no longer need it.")
         if current is not None and _left_by_render(_sha(current), tst.st_ctime_ns, data, st.st_ctime_ns):
             if dry_run:
                 return (f"[researchteam] dry run: would restore the frozen AGENTS.md that an interrupted run left "
@@ -220,20 +250,33 @@ class Snapshot:
             self._remove()
             return (f"[researchteam] restored the frozen AGENTS.md that an interrupted run left rendered "
                     f"(snapshot {self.shown}).")
+        if current is None and tst is not None:
+            raise SnapshotRefusal(f"AGENTS.md is not a regular file, so the frozen snapshot an interrupted run left "
+                                  f"at {self.shown} cannot be restored over it.")
         raise SnapshotRefusal(
-            ("dry run: a real run would refuse. " if dry_run else "") +
             f"AGENTS.md differs from the frozen snapshot an interrupted run left at {self.shown}, and it may have "
-            f"been edited since, so researchteam will not overwrite it.\n"
-            f"  To keep AGENTS.md as it is: delete {self.shown}.\n"
-            f"  To restore the frozen content: decode its original_b64 field into AGENTS.md, then delete it.\n"
-            f"  Nothing was changed.")
+            f"been edited since (or its change time lies outside the interrupted run's window), so researchteam "
+            f"will not overwrite it.")
 
     def begin(self, original: bytes) -> None:
-        self._write({"format": FORMAT, "path": "AGENTS.md", "original_sha256": _sha(original),
-                     "original_b64": base64.b64encode(original).decode("ascii"), "started_ns": time.time_ns(),
-                     "pid": os.getpid(), "rendered_sha256": None})
-        self._thread = threading.Thread(target=self._beat, name="researchteam-frozen-heartbeat", daemon=True)
-        self._thread.start()
+        """Write the snapshot and start the heartbeat; on any failure stop the heartbeat and remove the snapshot."""
+        try:
+            self._write({"format": FORMAT, "path": "AGENTS.md", "original_sha256": _sha(original),
+                         "original_b64": base64.b64encode(original).decode("ascii"), "started_ns": _now_ns(),
+                         "rendered_sha256": None})
+            self._began = True
+            self._thread = threading.Thread(target=self._beat, name=HEARTBEAT_THREAD, daemon=True)
+            self._thread.start()
+        except BaseException:
+            self.abort()
+            raise
+
+    def abort(self) -> None:
+        """Stop the heartbeat and remove the snapshot this run wrote, before anything was rendered."""
+        self.stop()
+        if self._began:
+            self._remove()
+            self._began = False
 
     def _beat(self) -> None:
         while not self._stop.wait(HEARTBEAT_S):
@@ -245,7 +288,7 @@ class Snapshot:
 
     def stop(self) -> None:
         self._stop.set()
-        if self._thread is not None:
+        if self._thread is not None and self._thread.ident is not None:  # never started: nothing to join
             self._thread.join(timeout=5)
 
     def note_rendered(self, rendered: bytes | None) -> None:
@@ -273,6 +316,6 @@ def _left_by_render(current_sha: str, file_ctime_ns: int, data: dict, heartbeat_
     rendered = data.get("rendered_sha256")
     if rendered:
         return current_sha == rendered
-    if os.name == "nt" or time.time_ns() < heartbeat_ctime_ns:
+    if _is_windows() or _now_ns() < heartbeat_ctime_ns:
         return False
     return data["started_ns"] - 1_000_000_000 <= file_ctime_ns <= heartbeat_ctime_ns + SLACK_NS

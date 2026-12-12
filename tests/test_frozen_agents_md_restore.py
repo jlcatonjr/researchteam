@@ -269,7 +269,7 @@ def test_forged_mtime_inside_window_still_refuses(tmp_path, monkeypatch):
 def test_clock_went_back_refuses_rule_b(tmp_path, monkeypatch):
     root = _project(tmp_path)
     _killed(root)
-    monkeypatch.setattr(_snapmod.time, "time_ns", lambda: 0)
+    monkeypatch.setattr(_snapmod, "_now_ns", lambda: 0)
     with pytest.raises(SystemExit):
         _update_cmd._guarded(root, False, lambda frozen: None)
     assert (root / "AGENTS.md").read_bytes() == RENDERED
@@ -278,7 +278,7 @@ def test_clock_went_back_refuses_rule_b(tmp_path, monkeypatch):
 def test_windows_never_uses_rule_b(monkeypatch):
     data = {"rendered_sha256": None, "started_ns": 0}
     assert _snapmod._left_by_render("x", 5, data, 10)
-    monkeypatch.setattr(_snapmod.os, "name", "nt")
+    monkeypatch.setattr(_snapmod, "_is_windows", lambda: True)
     assert not _snapmod._left_by_render("x", 5, data, 10)
 
 
@@ -415,3 +415,160 @@ def test_sighup_during_render_restores(tmp_path):
     _killed(root, script=_SIGHUP_RUN, code=128 + 1)
     assert (root / "AGENTS.md").read_bytes() == ORIGINAL
     assert not _snap_path(root).exists()
+
+
+# --- review changes on PR #323 ------------------------------------------------------------------------------------
+
+def _heartbeats():
+    import threading
+    return [t for t in threading.enumerate() if t.name == _snapmod.HEARTBEAT_THREAD and t.is_alive()]
+
+
+def test_agents_md_not_frozen_creates_no_snapshot(tmp_path):
+    root = _project(tmp_path)
+    (root / "brief.json").write_text(json.dumps({"frozen_surfaces": []}), encoding="utf-8")
+    _update_cmd._guarded(root, False, lambda frozen: (root / "AGENTS.md").write_bytes(RENDERED))
+    assert (root / "AGENTS.md").read_bytes() == RENDERED  # not frozen: the render stands
+    assert not _snap_path(root).parent.exists()
+
+
+@pytest.mark.parametrize("exc", [_snapmod.SnapshotRefusal("unreadable"), PermissionError(13, "denied")])
+def test_failed_note_rendered_still_restores(tmp_path, monkeypatch, exc):
+    root = _project(tmp_path)
+
+    def boom(self, rendered):
+        raise exc
+    monkeypatch.setattr(_snapmod.Snapshot, "note_rendered", boom)
+    _update_cmd._guarded(root, False, _render(root))
+    assert (root / "AGENTS.md").read_bytes() == ORIGINAL
+    assert not _snap_path(root).exists()  # the restore succeeded, so the snapshot went
+
+
+def test_failed_restore_keeps_snapshot(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+
+    real = _snapmod.write_atomic
+
+    def fail(target, data, mode=None):
+        if target.name == "AGENTS.md":
+            raise OSError("disk full")
+        real(target, data, mode)
+    monkeypatch.setattr(_update_cmd._snap, "write_atomic", fail)
+    with pytest.raises(OSError):
+        _update_cmd._guarded(root, False, _render(root))
+    assert _snap_path(root).is_file()
+
+
+def test_no_heartbeat_after_normal_run(tmp_path):
+    root = _project(tmp_path)
+    _update_cmd._guarded(root, False, lambda frozen: (_render(root)(frozen), _heartbeats() or pytest.fail("no beat")))
+    assert not _heartbeats()
+
+
+def test_no_heartbeat_after_render_exception(tmp_path):
+    root = _project(tmp_path)
+
+    def body(frozen):
+        raise RuntimeError("render failed")
+    with pytest.raises(RuntimeError):
+        _update_cmd._guarded(root, False, body)
+    assert not _heartbeats()
+
+
+def test_no_heartbeat_after_recover_refusal(tmp_path):
+    root = _project(tmp_path)
+    _killed(root)
+    _snap_path(root).write_text("{not json", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        _update_cmd._guarded(root, False, lambda frozen: None)
+    assert not _heartbeats()
+
+
+def test_begin_refusal_leaves_no_heartbeat_or_snapshot(tmp_path, monkeypatch):
+    import threading
+    root = _project(tmp_path)
+
+    class NoStart(threading.Thread):
+        def start(self):
+            raise _snapmod.SnapshotRefusal("cannot start")
+    monkeypatch.setattr(_snapmod, "threading", type("T", (), {"Thread": NoStart, "Event": threading.Event}))
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: pytest.fail("rendered"))
+    assert "Nothing was changed." in str(exc.value.code)
+    assert not _heartbeats()
+    assert not _snap_path(root).exists()
+    assert (root / "AGENTS.md").read_bytes() == ORIGINAL
+
+
+def test_interrupt_after_begin_before_state_cleans_up(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    real = _snapmod.Snapshot.begin
+
+    def begin_then_signal(self, original):
+        real(self, original)
+        raise KeyboardInterrupt  # as if a signal landed on the way back to _guarded
+    monkeypatch.setattr(_snapmod.Snapshot, "begin", begin_then_signal)
+    with pytest.raises(KeyboardInterrupt):
+        _update_cmd._guarded(root, False, lambda frozen: pytest.fail("rendered"))
+    assert not _heartbeats()
+    assert not _snap_path(root).exists()
+    assert _update_cmd._SNAP is None and not _update_cmd._FROZEN
+
+
+def test_materialize_entry_point_restores(tmp_path, monkeypatch, capsys):
+    root = _project(tmp_path)
+    monkeypatch.setattr(_update_cmd, "_run_materialize_body",
+                        lambda root_, **kw: (root_ / "AGENTS.md").write_bytes(RENDERED))
+    _update_cmd.run_materialize(root, yes=True, dry_run=False)
+    assert (root / "AGENTS.md").read_bytes() == ORIGINAL
+    assert not _snap_path(root).exists()
+    assert not _heartbeats()
+    assert "its earlier content was restored" in capsys.readouterr().err
+
+
+def test_no_longer_frozen_leaves_file_and_reports_snapshot(tmp_path, capsys):
+    root = _project(tmp_path)
+    _killed(root)
+    (root / "brief.json").write_text(json.dumps({"frozen_surfaces": []}), encoding="utf-8")
+    before = _snap_path(root).read_bytes()
+    _update_cmd._guarded(root, False, lambda frozen: None)
+    err = capsys.readouterr().err
+    assert "no longer frozen" in err and "delete <git-dir>/researchteam/frozen-agents-md.json" in err
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+    assert _snap_path(root).read_bytes() == before
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_every_refusal_has_the_standard_tail(tmp_path, dry_run):
+    root = _project(tmp_path)
+    _killed(root)
+    _snap_path(root).write_text("{not json", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, dry_run, lambda frozen: None)
+    msg = str(exc.value.code)
+    assert "Nothing was changed." in msg and "To keep AGENTS.md as it is" in msg and "original_b64" in msg
+    assert ("dry run:" in msg) == dry_run
+
+
+def test_fstat_check_on_opened_descriptor(tmp_path, monkeypatch):
+    """The owner check also runs on the opened descriptor, not only on the earlier lstat."""
+    root = _project(tmp_path)
+    _killed(root)
+    real_lstat = _snapmod.Snapshot._lstat
+    monkeypatch.setattr(_snapmod.Snapshot, "_lstat", lambda self: (real_lstat(self), monkeypatch.setattr(
+        _snapmod, "_euid", lambda: os.geteuid() + 1))[0])
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: None)
+    assert "not owned" in str(exc.value.code)
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+
+
+def test_older_snapshot_with_pid_still_reads(tmp_path):
+    root = _project(tmp_path)
+    _killed(root)
+    data = json.loads(_snap_path(root).read_text(encoding="utf-8"))
+    assert "pid" not in data
+    data["pid"] = 12345
+    _snap_path(root).write_text(json.dumps(data), encoding="utf-8")
+    _update_cmd._guarded(root, False, lambda frozen: None)
+    assert (root / "AGENTS.md").read_bytes() == ORIGINAL
