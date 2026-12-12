@@ -223,15 +223,15 @@ def test_legacy_unrecorded_is_always_met_and_takes_no_round(tmp_path):
     assert code == 1 and "[enumeration-legacy-unrecorded]" in out
 
 
-# --------------------------------------------------------------------------- exhaustive-corpus, runner held
-def test_exhaustive_corpus_is_reported_not_met_because_the_runner_is_not_available(tmp_path):
+# --------------------------------------------------------------------------- exhaustive-corpus: only a runner's round
+def test_exhaustive_corpus_is_not_met_by_a_hand_round(tmp_path):
     def mutate(s):
         s["enumerations"][0]["stopping_rule"] = {"kind": "exhaustive-corpus"}
     root = make_repo(tmp_path, mutate)
     code, out, _ = _round(root, clear(root, "S0"), "a", "b")
     assert code == 0, out
-    assert "exhaustive-corpus: not met; the query-plan runner is not available" in out
-    assert "exhaustive-corpus: not met; the query-plan runner is not available" in _enum(root)[1]
+    text = "exhaustive-corpus: not met; no round recorded by the query-plan runner (survey-queryplan)"
+    assert text in out and text in _enum(root)[1]
 
 
 @pytest.mark.parametrize("method", ["query-plan", "query-plan anything"])

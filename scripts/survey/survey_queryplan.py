@@ -1,0 +1,361 @@
+"""``survey-queryplan <project> <enumeration id> --date <date> [--note <text>] [--time-limit <seconds>]`` and
+``survey-queryplan <project> <enumeration id> --verify [--time-limit <seconds>]``: the query-plan runner (design note
+``docs/design/survey-query-plan-runner.design-note.md``, ruled 2026-12-12; contract 4.4, 5.4, section 7).
+
+**A run** records one round of the enumeration from its JSON query plan (format version 1, ``survey_plan``) run over
+the local text store, and writes exactly two files: the run record ``<log stem>.<enumeration>.r<round>.query-plan.json``
+beside the log, and one log row whose ``method`` is ``query-plan plan-sha256:<hex> corpus-sha256:<hex>
+record-sha256:<hex>``. In order, refusing (exit 1, nothing written) at the first failure:
+
+1. The specification loads; the enumeration exists, declares a ``query_plan`` and is not ``legacy-unrecorded``; the
+   date and note are one line each.
+2. Gate S0 is declared, its ``covers`` lists the plan (resolved, rule 1.6) and it is ``CLEARED``, in every study
+   version (section 6 B). This is stricter than ``require_gate``: a ``build-only`` S0 and an undeclared S0 in a
+   legacy study are refused too.
+3. The plan's bytes are read once (inside the study or the repository, no symbolic link in any component, a regular
+   ``.json`` file under the cap), their hash checked against S0's cleared manifest (``gate-bytes``), and those same
+   bytes parsed. The plan file is never opened again.
+4. The log is read and checked as ``survey-enumerate`` reads it, each earlier query-plan round against its record.
+5. The matching runs in a child process under the wall-clock limit (``survey_plan_launch``); a killed run writes
+   nothing.
+6. Candidate ids are checked as a locus or a slug before they reach the record or the log; a run with no candidates
+   is refused, its counts printed only (4.4).
+7. The record and the row are written in one guarded write (``write_all``), every file read guarded by its hash.
+
+**--verify** re-runs the plan over the corpus and compares the result with every query-plan round of the log whose
+plan and corpus hashes are the current ones (R2 C; CI runs it before any freeze). It writes nothing and needs no gate
+(not ruled; the tool's choice: it reads only, and S0 is often ``UNAVAILABLE`` where CI has no agentteams). Exit 0
+when every such round matches, 1 when one does not or the check cannot be made, 2 on a usage error.
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+sys.dont_write_bytecode = True
+
+import survey_ledger  # noqa: E402
+import survey_plan_launch  # noqa: E402
+from survey_core import (  # noqa: E402
+    Finding, SurveyUsageError, canonical_json, load_json_strict, parse_args, print_findings, q, safe, sha256_bytes,
+    symlink_components, usage_exit,
+)
+from survey_enumerate import (  # noqa: E402
+    QUERY_PLAN, check_facts, current_hashes, log_bytes, plan_checker, read_log, report_rule, share,
+)
+from survey_gates import CLEARED, RUNS, cleared_bytes, manifest_rel, require_gate  # noqa: E402
+from survey_plan import (  # noqa: E402
+    MAX_RECORD_BYTES, METHOD, build_record, candidate_ok, listing_sha256, load_plan, method_of, read_contained,
+    read_plan, record_rel,
+)
+from survey_provenance import MAX_INPUT_BYTES, WriteRefused, check_output_target, write_all  # noqa: E402
+from survey_spec import load_study  # noqa: E402
+
+PROG = "survey_queryplan.py"
+GATE = "S0"
+VALUE_FLAGS = ("--date", "--note", "--time-limit")
+SWITCHES = ("--verify",)
+MAX_LIMIT = 7 * 24 * 3600
+
+
+def refuse(msg: str) -> int:
+    print(safe(f"REFUSED: {msg}"))
+    return 1
+
+
+def parse(argv: list) -> tuple:
+    args = list(argv)
+    usage = (f"usage: {PROG} [--root DIR] <project> <enumeration id> (--date <date> [--note <text>] | --verify) "
+             "[--time-limit <seconds>]")
+    found = {}
+    for flag in VALUE_FLAGS:
+        if flag not in args:
+            continue
+        if args.count(flag) != 1 or args.index(flag) == len(args) - 1:
+            raise SurveyUsageError(usage)
+        i = args.index(flag)
+        found[flag] = args[i + 1]
+        del args[i:i + 2]
+    for flag in SWITCHES:
+        if args.count(flag) > 1:
+            raise SurveyUsageError(usage)
+        if flag in args:
+            found[flag] = True
+            args.remove(flag)
+    root, project, extra = parse_args(args, PROG, ("enumeration id",))
+    verify = "--verify" in found
+    if verify == ("--date" in found) or (verify and "--note" in found):
+        raise SurveyUsageError(usage)
+    if "--time-limit" in found:
+        text = found["--time-limit"]
+        if not (text.isascii() and text.isdigit() and 1 <= int(text) <= MAX_LIMIT):
+            raise SurveyUsageError(f"--time-limit is a whole number of seconds from 1 to {MAX_LIMIT}")
+    return root, project, extra[0], found
+
+
+def counts_lines(result: dict, plan) -> list:
+    out = []
+    for qy in plan.queries:
+        c = result["counts"].get(qy.id, {})
+        out.append(f"query {qy.id}: {c.get('loci', 0)} loci in {c.get('works', 0)} work(s), "
+                   f"{c.get('wider_only', 0)} only in the wider reading")
+        for j, p in enumerate(c.get("patterns", [])):
+            out.append(f"  pattern {j}: {p['loci']} loci in {p['works']} work(s), {p['wider_only']} only in the "
+                       "wider reading")
+    skipped = result.get("skipped_works", [])
+    out.append(f"works skipped for want of a language: {len(skipped)}")
+    return out
+
+
+def run_child(root: Path, study, plan_data: bytes, limit: float, launcher) -> tuple:
+    """``(result, findings)`` from the matching child. Its output is data: parsed strictly and checked."""
+    payload = canonical_json({"root": str(root), "project": study.project,
+                              "spec_sha256": sha256_bytes(study.spec_bytes), "plan": plan_data.decode("utf-8"),
+                              "plan_sha256": sha256_bytes(plan_data)})
+    out, why = launcher(payload, limit)
+    if out is None:
+        rule = "query-plan-time-limit" if "killed" in why else "query-plan-child"
+        return None, [Finding(rule, "the run", why + "; nothing was written")]
+    doc, errs = load_json_strict(out, "the run's result")
+    if errs or not isinstance(doc, dict) or not isinstance(doc.get("findings"), list):
+        return None, [Finding("query-plan-child", "the run", "the matching process gave no usable result")]
+    if doc["findings"]:
+        return None, [Finding(str(f[0]), str(f[1]), str(f[2])) for f in doc["findings"]]
+    if set(doc) != {"findings", "files", "counts", "skipped_works", "candidates"}:
+        return None, [Finding("query-plan-child", "the run", "the matching process gave no usable result")]
+    return doc, []
+
+
+def _setup(root, project, enum_id):
+    """``(study, index, enumeration, log_rp, log_data, rows, code)``; *code* is None when all is well."""
+    study = load_study(project, root)
+    if study.spec is None or not study.ok:
+        print_findings(study.findings)
+        return None, refuse(f"{study.spec_rel} is malformed; nothing was written")
+    index = next((i for i, e in enumerate(study.spec["enumerations"]) if e["id"] == enum_id), None)
+    if index is None:
+        print_findings([Finding("enumeration-unknown", f"{study.spec_rel}#/enumerations",
+                                f"the study declares no enumeration {q(enum_id)}")])
+        return None, refuse("no such enumeration; nothing was written")
+    enumeration = study.spec["enumerations"][index]
+    log_rp = study.paths[f"/enumerations/{index}/log"]
+    log_path = root.joinpath(*log_rp.repo_rel.split("/"))
+    if symlink_components(root, log_rp.repo_rel):
+        return None, refuse(f"a component of {q(log_rp.repo_rel)} is a symbolic link; nothing was written")
+    log_data = None
+    if os.path.lexists(log_path):
+        log_data, errs = read_contained(study, log_rp.repo_rel, MAX_INPUT_BYTES, "enumeration-log-form")
+        if errs:
+            print_findings(errs)
+            return None, refuse("the enumeration log cannot be read; nothing was written")
+    rows, findings = read_log(log_data, log_rp.repo_rel, enum_id, enumeration.get("seeds"),
+                              plan_checker(study, index, log_rp.repo_rel))
+    if findings:
+        print_findings(findings)
+        return None, refuse("the enumeration log is malformed (4.4); correct it first; nothing was written")
+    return (study, index, enumeration, log_rp, log_data, rows), None
+
+
+def main(argv=None, verifier=None, time_limit=None, launcher=None) -> int:
+    """*verifier*, *time_limit* (seconds, overriding ``--time-limit``) and *launcher* are for tests."""
+    try:
+        root, project, enum_id, found = parse(sys.argv[1:] if argv is None else argv)
+        setup, code = _setup(root, project, enum_id)
+    except SurveyUsageError as exc:
+        return usage_exit(exc)
+    if setup is None:
+        return code
+    limit = time_limit if time_limit is not None else int(found.get("--time-limit", survey_plan_launch.DEFAULT_LIMIT))
+    launcher = launcher or survey_plan_launch.launch
+    if "--verify" in found:
+        return verify(root, setup, limit, launcher)
+    return record_round(root, setup, found, limit, launcher, verifier)
+
+
+def record_round(root, setup, found, limit, launcher, verifier) -> int:
+    study, index, enumeration, log_rp, log_data, rows = setup
+    where = f"{study.spec_rel}#/enumerations/{index}"
+    if enumeration["stopping_rule"]["kind"] == "legacy-unrecorded":
+        print_findings([Finding("enumeration-legacy-unrecorded", where, "the stopping rule legacy-unrecorded records "
+                                "that no log was kept (line 465); a round is not recorded for it")])
+        return refuse("nothing was written")
+    facts = check_facts({k: v for k, v in found.items() if k in ("--date", "--note")})
+    if facts:
+        print_findings(facts)
+        return refuse("the round's facts are not usable; nothing was written")
+    plan_rp, plan_data, errs = read_plan(study, index)
+    if errs:
+        print_findings(errs)
+        return refuse("there is no plan this runner can read; nothing was written")
+    gates = study.spec["signoffs"]["gates"]
+    if GATE not in gates:
+        print_findings([Finding("query-plan-gate", f"{study.spec_rel}#/signoffs/gates", f"gate {GATE} is not "
+                                "declared; the runner needs S0 to cover and clear the plan in every study version, "
+                                "a legacy study included (design note, section 6 B)")])
+        return refuse("nothing was written")
+    if plan_rp.identity not in study.covered(GATE):
+        print_findings([Finding("query-plan-not-covered", f"{study.spec_rel}#/signoffs/gates/{GATE}/covers",
+                                f"gate {GATE} does not cover the query plan {q(plan_rp.repo_rel)}; the runner runs "
+                                "only a plan S0 covers, in every study version (section 6 B)")])
+        return refuse("nothing was written")
+    ledger = survey_ledger.check_ledger(study)
+    guards = {}
+    if ledger.rel is not None:
+        m_rel = manifest_rel(ledger.rel, study.spec["id"], GATE)
+        links = symlink_components(root, m_rel)
+        if links:
+            return refuse(f"a component of {q(m_rel)} is a symbolic link; nothing was written")
+    decision, _record, status = require_gate(study, GATE, ledger, verifier=verifier)
+    if decision != RUNS or status.state != CLEARED:
+        print_findings([Finding("query-plan-gate", f"gate {GATE}", f"gate {GATE} is {status.state} "
+                                f"({status.enforce or 'not declared'}); the runner runs only when S0 is CLEARED, "
+                                "whatever its enforce value (section 6 B)")])
+        return refuse("nothing was written")
+    if ledger.rel is not None and status.request_sha256:
+        guards[manifest_rel(ledger.rel, study.spec["id"], GATE)] = status.request_sha256
+    # The plan's bytes, read once above, are the bytes S0's cleared manifest lists (@security condition 5).
+    bytes_findings = cleared_bytes(study, GATE, status, [(plan_rp.repo_rel, plan_data)])
+    if bytes_findings:
+        print_findings(bytes_findings)
+        return refuse("the plan is not the plan gate S0 cleared; nothing was written")
+    plan, errs = load_plan(plan_data, plan_rp.repo_rel)
+    if errs:
+        print_findings(errs)
+        return refuse("the query plan is malformed; nothing was written")
+    result, errs = run_child(root, study, plan_data, limit, launcher)
+    if errs:
+        print_findings(errs)
+        return refuse("the plan did not run; nothing was written")
+    bad = [c for c in result["candidates"] if not candidate_ok(plan.candidate, c)]
+    if bad or result["candidates"] != sorted(set(result["candidates"])):
+        print_findings([Finding("query-plan-candidate", "the run", f"{q(bad[:5])} are not {plan.candidate} ids "
+                                "(a locus <work slug>#p<N>, or a slug); nothing reaches the record or the log (C-4)")])
+        return refuse("nothing was written")
+    for line in counts_lines(result, plan):
+        print(safe(line))
+    if not result["candidates"]:
+        print_findings([Finding("query-plan-empty-round", "the run", "the plan found no candidate: a round with no "
+                                "candidates is refused and not logged, and no run record is written (4.4, line 458; "
+                                "operator ruling 2026-12-12); the counts above are printed only")])
+        return refuse("nothing was written")
+    round_no = len(rows) + 1
+    plan_sha = sha256_bytes(plan_data)
+    rec_rel = record_rel(log_rp.repo_rel, enumeration["id"], round_no)
+    record = build_record(enumeration=enumeration["id"], round_no=round_no, plan_rel=plan_rp.repo_rel,
+                          plan_sha=plan_sha, candidate=plan.candidate, result=result, s0=status.manifest_sha256)
+    corpus_sha = listing_sha256(result["files"])
+    seen = {i for r in rows for i in (r["new_ids"].split(";") if r["new_ids"] else [])}
+    new_ids = sorted(set(result["candidates"]) - seen)
+    n_cand = len(result["candidates"])
+    row = {"enumeration": enumeration["id"], "round": str(round_no), "date": found["--date"],
+           "method": method_of(plan_sha, corpus_sha, sha256_bytes(record)), "queries": str(len(plan.queries)),
+           "candidates": str(n_cand), "new": str(len(new_ids)), "new_share": share(len(new_ids), n_cand),
+           "new_ids": ";".join(new_ids), "note": found.get("--note", "")}
+    new_log = log_bytes(rows + [row])
+    rec_path = root.joinpath(*rec_rel.split("/"))
+    existing = None
+    if os.path.lexists(rec_path):
+        existing, errs = read_contained(study, rec_rel, MAX_RECORD_BYTES, "query-plan-record")
+        if errs or existing != record:
+            print_findings([Finding("query-plan-record", rec_rel, "a file is already at this round's run record "
+                                    "path and is not this run's record; it is never written over")])
+            return refuse("nothing was written")
+    log_pointer = f"/enumerations/{index}/log"
+    try:
+        check_output_target(study, rec_rel)
+        check_output_target(study, log_rp.repo_rel, own_pointer=log_pointer)
+    except WriteRefused as exc:
+        return refuse(f"{exc}; nothing was written")
+    guards.update({study.spec_rel: sha256_bytes(study.spec_bytes), plan_rp.repo_rel: plan_sha,
+                   log_rp.repo_rel: sha256_bytes(log_data) if log_data is not None else None,
+                   rec_rel: sha256_bytes(existing) if existing is not None else None})
+    for rel, sha in result["files"]:
+        guards[rel] = sha
+    # The record before the row: interrupted between them, a record with no row is left, which the next run with
+    # the same inputs writes again with the same bytes.
+    try:
+        write_all(root, [(rec_rel, record), (log_rp.repo_rel, new_log)], guards)
+    except WriteRefused as exc:
+        return refuse(f"{exc}; nothing was written")
+    except OSError as exc:
+        return refuse(f"the write did not complete: {exc.strerror or type(exc).__name__}")
+    # The written log is read back through the same check a later reader applies (R2).
+    grown, again = read_log(new_log, log_rp.repo_rel, enumeration["id"], enumeration.get("seeds"),
+                            plan_checker(study, index, log_rp.repo_rel))
+    if again:
+        print_findings(again)
+        return refuse("the round was written but does not read back as a runner's round; inspect the log")
+    print(safe(f"wrote: {rec_rel}"))
+    print(safe(f"appended one entry: {log_rp.repo_rel}"))
+    print(safe(f"round {row['round']}: {row['candidates']} candidate(s), {row['new']} new, new_share "
+               f"{row['new_share']}; gate {GATE} {status.state}"))
+    report_rule(enumeration, grown, current_hashes(study, index))
+    return 0
+
+
+def verify(root, setup, limit, launcher) -> int:
+    """Re-run the plan and compare (R2 C). Nothing is written."""
+    study, index, enumeration, log_rp, _log_data, rows = setup
+    runs = [r for r in rows if r["method"].startswith(QUERY_PLAN)]
+    if not runs:
+        print(safe(f"enumeration {q(enumeration['id'])}: no query-plan round to verify"))
+        return 0
+    plan_rp, plan_data, errs = read_plan(study, index)
+    if errs:
+        print_findings(errs)
+        return refuse("the plan cannot be read; the rounds cannot be verified")
+    plan, errs = load_plan(plan_data, plan_rp.repo_rel)
+    if errs:
+        print_findings(errs)
+        return refuse("the query plan is malformed; the rounds cannot be verified")
+    plan_sha = sha256_bytes(plan_data)
+    current = [r for r in runs if METHOD.fullmatch(r["method"]).group(1) == plan_sha]
+    for r in runs:
+        if r not in current:
+            print(safe(f"round {r['round']}: ran an earlier plan; not re-run"))
+    if not current:
+        return 0
+    result, errs = run_child(root, study, plan_data, limit, launcher)
+    if errs:
+        print_findings(errs)
+        return refuse("the plan did not run; the rounds cannot be verified")
+    corpus_sha = listing_sha256(result["files"])
+    failed = []
+    for r in current:
+        m = METHOD.fullmatch(r["method"])
+        if m.group(2) != corpus_sha:
+            print(safe(f"round {r['round']}: ran an earlier corpus; not re-run"))
+            continue
+        rec_rel = record_rel(log_rp.repo_rel, enumeration["id"], int(r["round"]))
+        stored, _errs = read_contained(study, rec_rel, MAX_RECORD_BYTES, "query-plan-record")
+        doc = load_json_strict(stored, rec_rel)[0]  # checked when the log was read
+        fresh = build_record(enumeration=enumeration["id"], round_no=int(r["round"]), plan_rel=plan_rp.repo_rel,
+                             plan_sha=plan_sha, candidate=plan.candidate, result=result, s0=doc["s0"],
+                             unicode_version=doc["fold"]["unicodedata"])
+        if fresh != stored:
+            failed.append(Finding("query-plan-verify", rec_rel, f"round {r['round']}: re-running the plan over the "
+                                  "same plan and corpus does not give this record; the record and its row were not "
+                                  "written by this run of the plan"))
+        else:
+            note = "" if doc["fold"]["unicodedata"] == _unicode() else (
+                f" (recorded under Unicode {doc['fold']['unicodedata']}, re-run under {_unicode()})")
+            print(safe(f"round {r['round']}: re-run; the record matches{note}"))
+    if failed:
+        print_findings(failed)
+        return 1
+    return 0
+
+
+def _unicode() -> str:
+    import unicodedata
+    return unicodedata.unidata_version
+
+
+
+
+if __name__ == "__main__":
+    sys.exit(main())

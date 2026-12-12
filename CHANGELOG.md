@@ -5,6 +5,25 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### added (survey toolkit: the query-plan runner)
+
+- **`survey-queryplan`** (new modules `scripts/survey/survey_plan.py`, `scripts/survey/survey_plan_launch.py`,
+  `scripts/survey/survey_queryplan.py`; design note `docs/design/survey-query-plan-runner.design-note.md`, ruled
+  2026-12-12): runs an enumeration's JSON query plan (format version 1) over the local text store and records the
+  round as a run record beside the log and one log row naming the plan, corpus and record hashes. Patterns are a
+  checked regular-expression subset (no `*` or `+`, a branch-product cap of 4096) given to `re.compile` only after
+  the check. Gate S0 must cover and clear the plan in every study version; the plan's bytes are read once, checked
+  against S0's manifest, then parsed. The matching runs in a child process under a wall-clock limit; a killed run
+  writes nothing. `--verify` re-runs the plan and compares. Rule ids `query-plan-*`.
+- **`survey-enumerate`** accepts a logged `query-plan` round only with its matching run record, and reports
+  `exhaustive-corpus` met when such a round names the current plan and corpus (checked for consistency, not
+  re-run). A hand-given `query-plan` method is still refused.
+- **`docs/survey-toolkit.md`**: 5.4 amended (operator ruling, 2026-12-12) to let the runner count wider-fold hits
+  separately; a receipt's `found` stays on the standard fold. 4.4 and section 7 gain status notes; 13.9 lists the
+  runner's unruled choices. The clock test names the launcher as its one exemption.
+- Tests: `tests/test_survey_queryplan.py`, with a second invented study (`tests/fixtures/survey/plan_example/`) that
+  has a text store and a JSON plan; the first study's prose plan stays a refusal case.
+
 ### added (survey toolkit step G, offline parts)
 
 - **`survey-enumerate`** (new module `scripts/survey/survey_enumerate.py`; contract 4.4, 6.1): reports an

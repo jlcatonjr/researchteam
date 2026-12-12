@@ -232,12 +232,25 @@ def test_usage_errors_exit_2(tmp_path):
     assert run(qc, "--root", str(root), "tidebell", "extra")[0] == 2
 
 
+#: The one named exemption from the clock test (operator ruling, 2026-12-12, on the query-plan runner's wall-clock
+#: limit): the launcher holds the timer. Its timer decides only whether a run is killed, never what is recorded.
+CLOCK_EXEMPT = {"survey_plan_launch"}
+
+
 @pytest.mark.parametrize("module", ["survey_quotecheck", "survey_corpus", "survey_enumerate",
-                                    "survey_packets"])
+                                    "survey_packets", "survey_plan", "survey_queryplan", "survey_plan_launch"])
 def test_no_step_g_module_imports_a_network_or_clock_module(module):
     names = imported_modules(SURVEY / f"{module}.py")
     assert not names & NETWORK_MODULES, names
-    assert not names & CLOCK_MODULES, names  # rule 1.5: no clock
+    if module not in CLOCK_EXEMPT:
+        assert not names & CLOCK_MODULES, names  # rule 1.5: no clock
+
+
+def test_the_clock_exemption_is_the_launcher_alone():
+    assert CLOCK_EXEMPT == {"survey_plan_launch"}
+    for path in sorted(SURVEY.glob("survey_*.py")):
+        if path.stem not in CLOCK_EXEMPT:
+            assert not imported_modules(path) & CLOCK_MODULES, path.name
 
 
 @pytest.mark.parametrize("module", ["survey_validate", "survey_rows"])
