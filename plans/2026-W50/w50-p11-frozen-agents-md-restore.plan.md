@@ -22,6 +22,10 @@ frozen bytes back. No test covers a killed run. Verified as not fixed on `main` 
 4. Reviews: `@security` (the restore overwrites a file: C-5 class to check), `@code-hygiene`, conflict audit.
 5. Merge path under PS-2.
 
+**Ruled 2026-12-12:** option (0), "Snapshot under the git directory". Limits accepted: an edit saved within
+about 2 seconds of a hard kill can be overwritten; a leftover snapshot stops every run until resolved; Windows
+untested.
+
 ## Not in scope
 
 Any other frozen file; the hub render; a release.

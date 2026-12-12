@@ -22,6 +22,7 @@ the managing repository's week-50 plans (read only).
 | **P8** `w50-p8-operator-held-items` | Ten items left with the operator (H4, the old key, and others) | register | operator |
 | **P10** `w50-p10-update-against-canonical-hub` | `researchteam update` drops the canonical hub's protections; found by P1's render; the weekly autosync runs the same update | medium | operator: how to resolve it |
 | **P9** `w50-p9-ledger-reconciliation-and-cleanup` | Stale plan rows; the post-1.3.0 close-out audit; where plans live; 206 local branches and 11 worktrees | medium | operator: plan folder; deletions |
+| **P11** `w50-p11-frozen-agents-md-restore` | Restore a frozen `AGENTS.md` after a killed run; added 2026-12-11 from P9.2 (row M16) | small | operator: the design |
 
 Not planned, because they are not this repository's work: the managing repository's own 1.5.0 fleet update
 (it leaves this repository out), and the first project's migration and re-signing of its study (its own
@@ -328,3 +329,20 @@ last entry of the day.)
   missing for PRs #302 to #305.
 - **Next for the session, no ruling needed:** step G (S2a, S2) and step E (S3); the version 2 text (S4d); plans
   P5, P6, P7 (after the pin) and P9.
+
+## Rulings and progress, 2026-12-12
+
+- **Merged today**, each on the operator's answer naming the pull request and its head: #319 (`341d51a`), #321
+  (`d995e34`), #322 (`54cd400`), #323 (`0cfbd8f`), #324 (`ecaabe1`) and #325 (`0dc1297`). `main` is at `0dc1297`;
+  Tests is green there.
+- **Open pull requests:** none. The records pull request for today is to be opened.
+- **Plan P11 added and complete.** The fix merged as PR #323 (row M16).
+- **R8 and R12 were ruled on 2026-12-11**; the last entry of that day still listed them as open. R8 (plan P8):
+  item 1 (H4) "Still waiting"; items 8 and 9 closed as already done; item 10 on demand. R12: "Not now"; nothing
+  is deleted (row M13).
+- **Step G:** the offline parts merged (PR #325). The query-plan runner (row S2q) and fetch receipts (row S2f)
+  are held for design notes.
+- **Next:** the owed design notes (fetch receipts; the query-plan format and runner; the identity source for
+  vantage-module studies; explorer 1.3; the author-study frame; the three toolkit commands), the low follow-up
+  rows, and the items blocked on an agentteams release.
+- **Clearances not signed:** eleven `@security` clearances of 2026-12-11 and eleven of 2026-12-12.
