@@ -533,9 +533,13 @@ def test_no_longer_frozen_leaves_file_and_reports_snapshot(tmp_path, capsys):
     before = _snap_path(root).read_bytes()
     _update_cmd._guarded(root, False, lambda frozen: None)
     err = capsys.readouterr().err
-    assert "no longer frozen" in err and "delete <git-dir>/researchteam/frozen-agents-md.json" in err
+    assert "no longer frozen" in err and "Delete <git-dir>/researchteam/frozen-agents-md.json" in err
+    assert "marked stale" in err and "manual recovery only" in err
     assert (root / "AGENTS.md").read_bytes() == RENDERED
-    assert _snap_path(root).read_bytes() == before
+    after = json.loads(_snap_path(root).read_text(encoding="utf-8"))
+    assert after["stale"] is True
+    assert after["original_b64"] == json.loads(before)["original_b64"]
+    assert _snap_path(root).stat().st_mode & 0o777 == 0o600
 
 
 @pytest.mark.parametrize("dry_run", [False, True])
@@ -572,3 +576,146 @@ def test_older_snapshot_with_pid_still_reads(tmp_path):
     _snap_path(root).write_text(json.dumps(data), encoding="utf-8")
     _update_cmd._guarded(root, False, lambda frozen: None)
     assert (root / "AGENTS.md").read_bytes() == ORIGINAL
+
+
+# --- @security condition on PR #323: a snapshot seen while AGENTS.md was unfrozen is never applied again -----------
+
+def _unfreeze(root: Path) -> None:
+    (root / "brief.json").write_text(json.dumps({"frozen_surfaces": []}), encoding="utf-8")
+
+
+def _refreeze(root: Path) -> None:
+    (root / "brief.json").write_text(json.dumps({"frozen_surfaces": ["agents-md"]}), encoding="utf-8")
+
+
+def test_stale_snapshot_never_restored_after_refreeze(tmp_path, monkeypatch, capsys):
+    root = _project(tmp_path)
+    _killed(root, script=_KILLED_AFTER_HASH)  # records rendered_sha256 = sha(RENDERED): rule A would match
+    _unfreeze(root)
+    ran = []
+    _update_cmd._guarded(root, False, lambda frozen: ran.append(1))
+    assert ran == [1]  # the run continues
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+    assert json.loads(_snap_path(root).read_text(encoding="utf-8"))["stale"] is True
+    # The user edits, then re-renders exactly the bytes the killed render left, and freezes AGENTS.md again.
+    (root / "AGENTS.md").write_bytes(b"something else\n")
+    (root / "AGENTS.md").write_bytes(RENDERED)
+    _refreeze(root)
+    # Both rules would otherwise restore: rule A (hash) and rule B (a wide-open ctime window).
+    data = {k: v for k, v in json.loads(_snap_path(root).read_text(encoding="utf-8")).items()}
+    assert data["rendered_sha256"] == _snapmod._sha(RENDERED)
+    st = os.stat(root / "AGENTS.md")
+    assert _snapmod._left_by_render(_snapmod._sha(RENDERED), st.st_ctime_ns, data, st.st_ctime_ns)
+    data_b = dict(data, rendered_sha256=None)
+    monkeypatch.setattr(_snapmod, "SLACK_NS", 10**18)
+    assert _snapmod._left_by_render(_snapmod._sha(RENDERED), st.st_ctime_ns, data_b, st.st_ctime_ns)
+    snap_before = _snap_path(root).read_bytes()
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: pytest.fail("rendered"))
+    msg = str(exc.value.code)
+    assert "predates an unfreeze" in msg and "Nothing was changed." in msg
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+    assert _snap_path(root).read_bytes() == snap_before
+
+
+def test_stale_snapshot_with_rule_b_only_still_refuses(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    _killed(root)  # no rendered hash: rule B territory
+    _unfreeze(root)
+    _update_cmd._guarded(root, False, lambda frozen: None)
+    _refreeze(root)
+    monkeypatch.setattr(_snapmod, "SLACK_NS", 10**18)  # rule B's window is wide open
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: pytest.fail("rendered"))
+    assert "predates an unfreeze" in str(exc.value.code)
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+
+
+@pytest.mark.parametrize("frozen_again", [True, False])
+def test_stale_snapshot_matching_file_is_removed(tmp_path, frozen_again):
+    root = _project(tmp_path)
+    _killed(root)
+    _unfreeze(root)
+    _update_cmd._guarded(root, False, lambda frozen: None)
+    assert json.loads(_snap_path(root).read_text(encoding="utf-8"))["stale"] is True
+    (root / "AGENTS.md").write_bytes(ORIGINAL)
+    if frozen_again:
+        _refreeze(root)
+    _update_cmd._guarded(root, False, lambda frozen: None)
+    assert not _snap_path(root).exists()
+    assert (root / "AGENTS.md").read_bytes() == ORIGINAL
+
+
+def test_dry_run_unfrozen_differing_writes_nothing(tmp_path, capsys):
+    root = _project(tmp_path)
+    _killed(root)
+    _unfreeze(root)
+    before = _snap_path(root).read_bytes()
+    _update_cmd._guarded(root, True, lambda frozen: None)
+    err = capsys.readouterr().err
+    assert "dry run:" in err and "a real run would mark the snapshot stale" in err
+    assert _snap_path(root).read_bytes() == before
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+
+
+def test_marking_stale_fails_refuses(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    _killed(root)
+    _unfreeze(root)
+    before = _snap_path(root).read_bytes()
+
+    def fail(target, data, mode=None):
+        raise PermissionError(13, "Permission denied", str(target))
+    monkeypatch.setattr(_snapmod, "write_atomic", fail)
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: pytest.fail("rendered"))
+    msg = str(exc.value.code)
+    assert "could not be marked stale (PermissionError)" in msg and "Nothing was changed." in msg
+    assert str(tmp_path) not in msg
+    assert _snap_path(root).read_bytes() == before
+    assert (root / "AGENTS.md").read_bytes() == RENDERED
+
+
+def test_marking_stale_refusal_refuses(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    _killed(root)
+    _unfreeze(root)
+    real_lstat = _snapmod.Snapshot._lstat
+    calls = []
+
+    def lstat_second_refuses(self):
+        calls.append(1)
+        if len(calls) > 1:  # the read passes; the write's check finds a symlink swapped in
+            raise _snapmod.SnapshotRefusal(f"{self.shown} is not a regular file")
+        return real_lstat(self)
+    monkeypatch.setattr(_snapmod.Snapshot, "_lstat", lstat_second_refuses)
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: pytest.fail("rendered"))
+    assert "not a regular file" in str(exc.value.code)
+
+
+def test_unsafe_snapshot_while_unfrozen_still_refuses(tmp_path):
+    root = _project(tmp_path)
+    _killed(root)
+    _unfreeze(root)
+    os.chmod(_snap_path(root), 0o620)
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: pytest.fail("rendered"))
+    assert "group- or other-writable" in str(exc.value.code)
+
+
+def test_agents_md_read_failure_refuses_without_path(tmp_path, monkeypatch):
+    root = _project(tmp_path)
+    _killed(root)
+    real = Path.read_bytes
+
+    def boom(self):
+        if self.name == "AGENTS.md":
+            raise PermissionError(13, "Permission denied", str(self))
+        return real(self)
+    monkeypatch.setattr(Path, "read_bytes", boom)
+    with pytest.raises(SystemExit) as exc:
+        _update_cmd._guarded(root, False, lambda frozen: pytest.fail("rendered"))
+    msg = str(exc.value.code)
+    assert "(PermissionError)" in msg and "Nothing was changed." in msg
+    assert str(tmp_path) not in msg

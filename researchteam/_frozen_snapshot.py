@@ -6,7 +6,9 @@ directory (``<git-dir>/researchteam/frozen-agents-md.json``, never the working t
 
 * file on disk == the snapshot's original bytes: nothing was lost; the snapshot is removed;
 * file differs and matches what the killed render left (:func:`_left_by_render`): the original is restored;
-* anything else (a hand edit after the kill, a missing file, a corrupt or unsafe snapshot): REFUSE, fail closed.
+* AGENTS.md no longer frozen and the file differs: the snapshot is marked ``stale`` and never applied again;
+* anything else (a stale snapshot, a hand edit after the kill, a missing file, a corrupt or unsafe snapshot):
+  REFUSE, fail closed.
 
 While the render runs a daemon thread touches the snapshot every ``HEARTBEAT_S`` seconds (``os.utime``, which also
 moves its inode change time), so the snapshot's ctime bounds when the killed run was last alive. Rule B compares
@@ -198,7 +200,8 @@ class Snapshot:
             original = base64.b64decode(data["original_b64"], validate=True)
             if (data.get("format") != FORMAT or data.get("path") != "AGENTS.md"
                     or _sha(original) != data["original_sha256"] or not isinstance(data["started_ns"], int)
-                    or not isinstance(data.get("rendered_sha256") or "", str)):
+                    or not isinstance(data.get("rendered_sha256") or "", str)
+                    or not isinstance(data.get("stale", False), bool)):
                 raise ValueError("fields do not check out")
         except (OSError, ValueError, KeyError, TypeError, UnicodeDecodeError) as exc:
             # The class name only: an OSError's text carries an absolute path.
@@ -217,8 +220,10 @@ class Snapshot:
         """Resolve a snapshot left by an earlier run. Returns a stderr note, or None. Raises SnapshotRefusal.
 
         Under ``dry_run`` nothing is written: the note says what a real run would do, and a refusal still raises.
-        ``frozen`` False (``AGENTS.md`` is no longer frozen): a snapshot that still matches is removed; otherwise
-        neither the file nor the snapshot is touched and the note reports the leftover and how to remove it.
+        ``frozen`` False (``AGENTS.md`` is no longer frozen): a snapshot that still matches is removed; otherwise the
+        file is left alone and the snapshot is marked ``stale`` (kept for manual recovery only; failing to mark it
+        refuses). A stale snapshot is never applied: with ``frozen`` True it is removed if the file holds its bytes,
+        and otherwise refused (rules A and B are not consulted).
         """
         got = self._read()
         if got is None:
@@ -231,17 +236,41 @@ class Snapshot:
             current = target.read_bytes() if stat.S_ISREG(tst.st_mode) else None
         except FileNotFoundError:
             tst, current = None, None
+        except OSError as exc:
+            # The class name only: an OSError's text carries an absolute path.
+            raise SnapshotRefusal(f"AGENTS.md could not be read to compare it with the snapshot an interrupted run "
+                                  f"left at {self.shown} ({type(exc).__name__})") from None
         if current == original:
             if dry_run:
                 return (f"[researchteam] dry run: would remove the leftover snapshot {self.shown} "
                         f"(AGENTS.md already holds its content); nothing written.")
             self._remove()
             return None
+        stale = data.get("stale") is True
         if not frozen:
-            return (f"[researchteam] {'dry run: ' if dry_run else ''}AGENTS.md is no longer frozen, so the "
-                    f"leftover snapshot {self.shown} from an interrupted run was not applied and AGENTS.md was left "
-                    f"as it is. Its original_b64 field holds the content that was frozen; delete {self.shown} "
-                    f"when you no longer need it.")
+            tail = (f"Its original_b64 field holds the content that was frozen; the snapshot is kept for manual "
+                    f"recovery only and will never be applied automatically. Delete {self.shown} when you no longer "
+                    f"need it.")
+            if dry_run:
+                return (f"[researchteam] dry run: AGENTS.md is no longer frozen, so the leftover snapshot {self.shown} "
+                        f"from an interrupted run would not be applied and AGENTS.md would be left as it is; "
+                        + ("" if stale else "a real run would mark the snapshot stale. ") + tail + " Nothing written.")
+            if not stale:
+                # Seen unfrozen with a differing file: never apply this snapshot automatically again (a later
+                # re-freeze must not restore content from before the unfreeze). A failure here refuses the run.
+                marked = {k: v for k, v in data.items() if k != "_original"}
+                marked["stale"] = True
+                try:
+                    self._write(marked)
+                except OSError as exc:
+                    raise SnapshotRefusal(f"{self.shown} could not be marked stale ({type(exc).__name__})") from None
+            return (f"[researchteam] AGENTS.md is no longer frozen, so the leftover snapshot {self.shown} from an "
+                    f"interrupted run was not applied and AGENTS.md was left as it is; the snapshot is now marked "
+                    f"stale. " + tail)
+        if stale:
+            raise SnapshotRefusal(
+                f"AGENTS.md differs from the snapshot an interrupted run left at {self.shown}, and that snapshot "
+                f"predates an unfreeze of AGENTS.md (it is marked stale), so researchteam will not restore it.")
         if current is not None and _left_by_render(_sha(current), tst.st_ctime_ns, data, st.st_ctime_ns):
             if dry_run:
                 return (f"[researchteam] dry run: would restore the frozen AGENTS.md that an interrupted run left "

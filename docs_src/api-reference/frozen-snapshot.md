@@ -47,8 +47,12 @@ heartbeat) plus `SLACK_NS`. Rule B is never used where Windows (`_is_windows()`;
 `_now_ns()` is earlier than the heartbeat (the clock went back). Under `dry_run` it writes nothing and returns a
 "would remove" or "would restore" note; a refusal still raises. Remaining risk: an edit saved within `SLACK_NS` of a
 hard kill can be overwritten. With `frozen=False` (`AGENTS.md` no longer frozen) a matching snapshot is still
-removed, but otherwise neither the file nor the snapshot is touched and the returned note names the snapshot to
-delete. The snapshot is opened with `O_NOFOLLOW` after an `lstat` pre-check, and ownership, mode, type and size are
+removed; otherwise the file is not touched, the snapshot is rewritten (through `_write`, mode 0600) with
+`"stale": true` and its `original_b64` kept for manual recovery, and the returned note names the snapshot to delete.
+A failure to mark it raises `SnapshotRefusal`; under `dry_run` nothing is written and the note says a real run would
+mark it stale. A stale snapshot is never applied: with `frozen=True` it is removed when the file equals the original
+and otherwise refused ("predates an unfreeze"), without consulting rules A or B. A failure to read `AGENTS.md` is
+refused with the exception's class name only. The snapshot is opened with `O_NOFOLLOW` after an `lstat` pre-check, and ownership, mode, type and size are
 checked again with `os.fstat` on the opened descriptor.
 `begin(original)` writes the snapshot and starts the heartbeat (a dry run never calls it); if either fails it calls
 `abort()`. `abort()` stops the heartbeat and removes the snapshot only if this run wrote it. `stop()` ends the

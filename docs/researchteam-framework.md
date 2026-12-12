@@ -292,8 +292,12 @@ This is a contract shared with agentteams 1.0.x, so both tools read the key the 
     file); rule B on Windows (ctime there is a creation time) or when the clock reads earlier than the heartbeat.
     Every refusal ends with the two ways to resolve it and "Nothing was changed.", and starts with "dry run:" under
     `--dry-run`;
-  - when `AGENTS.md` is no longer frozen and differs from the snapshot, leaves both the file and the snapshot as
-    they are and says so on stderr, naming the snapshot to delete when it is no longer needed.
+  - when `AGENTS.md` is no longer frozen and differs from the snapshot, leaves the file as it is, marks the snapshot
+    stale (rewritten atomically, mode 0600, `original_b64` kept for manual recovery) and says so on stderr, naming
+    the snapshot to delete when it is no longer needed; if the snapshot cannot be marked, the run refuses. A stale
+    snapshot is never applied automatically: if `AGENTS.md` is frozen again later, the snapshot is removed when the
+    file holds its original bytes and otherwise the run refuses (rules A and B are not consulted), so a re-freeze
+    never undoes the unfreeze. `--dry-run` writes nothing and says a real run would mark the snapshot stale.
   `--dry-run` says in one line what it would do (remove, restore or refuse), writes nothing, still exits non-zero
   when a real run would refuse, and writes no snapshot of its own. Remaining risk: an edit saved within about 2 s
   of a hard kill (SIGKILL, power loss) falls inside the window and can be overwritten by the restore. To resolve a
