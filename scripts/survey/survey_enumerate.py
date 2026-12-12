@@ -15,15 +15,18 @@ in the enumeration's log and report the stopping rule.
 - **Gate S0** must let the stage run (6.1, line 797: enumeration refuses without it; ``require_gate``). Reporting
   without recording reads no gate and writes nothing.
 - **The stopping rule** is computed from the log's rows only (line 457), and printed: ``saturation`` from the last
-  ``rounds_without_new`` rows' ``new_share``; ``exhaustive-corpus`` is reported not met, because the query-plan
-  runner that alone could record a round meeting it is not available (held, operator ruling 2026-12-12); ``closed-list`` from a row recorded with ``--closed-list``; ``legacy-unrecorded``
-  always (line 465).
+  ``rounds_without_new`` rows' ``new_share``; ``exhaustive-corpus`` from a round the query-plan runner
+  (``survey-queryplan``) recorded, met when its plan and corpus hashes equal the current plan's and corpus's
+  (re-hashed, not re-run: reported as checked for consistency; ``survey-queryplan --verify`` re-runs it);
+  ``closed-list`` from a row recorded with ``--closed-list``; ``legacy-unrecorded`` always (line 465).
 - ``--closed-list`` records a round whose candidates are exactly the enumeration's
   ``seeds``, with ``method`` ``closed-list``. Neither ``closed-list`` nor a ``method`` beginning ``query-plan`` may be
   given by hand (``enumeration-method-reserved``): a stopping rule cannot be met by assertion (line 457). Reading the
   log, a ``closed-list`` row is refused unless the enumeration declares ``seeds``, its ``candidates`` is the number
   of distinct seeds and every id in its ``new_ids`` is a seed; a row whose method begins ``query-plan`` is refused
-  (``enumeration-log-row``).
+  (``enumeration-log-row``) unless it is a round the runner recorded: its method parses in full, and its run record
+  exists at the path built from the enumeration's slug and the round number and agrees with it
+  (``survey_plan.check_logged_round``, design note R2).
 - **The log is not signed.** These checks are of form: a hand edit that keeps the form is not detected, so the log
   is not tamper-evident. What it records is as trustworthy as the repository's history of it.
 
@@ -51,6 +54,9 @@ from survey_core import (  # noqa: E402
 from survey_final import locate_in_study  # noqa: E402
 from survey_finalize import write_outputs  # noqa: E402
 from survey_gates import REFUSES, require_gate  # noqa: E402
+from survey_plan import (  # noqa: E402
+    METHOD, QUERY_PLAN, check_logged_round, corpus_listing, listing_sha256, load_plan, read_plan,
+)
 from survey_provenance import MAX_INPUT_BYTES  # noqa: E402
 from survey_spec import load_study  # noqa: E402
 
@@ -59,7 +65,6 @@ TOOL = "survey-enumerate"
 GATE = "S0"
 COLUMNS = ("enumeration", "round", "date", "method", "queries", "candidates", "new", "new_share", "new_ids", "note")
 CLOSED_LIST = "closed-list"
-QUERY_PLAN = "query-plan"
 VALUE_FLAGS = ("--date", "--candidates", "--method", "--queries", "--note")
 SWITCHES = ("--closed-list",)
 
@@ -123,11 +128,12 @@ def _whole(text: str) -> int | None:
     return int(text) if text.isascii() and text.isdigit() and str(int(text)) == text else None
 
 
-def read_log(data: bytes | None, rel: str, enumeration: str, seeds) -> tuple:
+def read_log(data: bytes | None, rel: str, enumeration: str, seeds, plan_check=None) -> tuple:
     """``(rows, findings)``. Absent (None) is a log with no rounds (section 3 lets it be absent). *seeds* is the
     enumeration's declared ``seeds`` (None when it declares none): a ``closed-list`` row is accepted only where its
-    ``candidates`` is the number of distinct seeds and every id in its ``new_ids`` is a seed, and a row whose method
-    begins ``query-plan`` is never accepted. The log is not signed, so this is a check of form, not of origin."""
+    ``candidates`` is the number of distinct seeds and every id in its ``new_ids`` is a seed. A row whose method
+    begins ``query-plan`` is accepted only when *plan_check* ``(row, round, ids new before it)`` returns no message
+    (R2); with no *plan_check*, never. The log is not signed, so this is a check of consistency, not of origin."""
     if data is None:
         return [], []
     try:
@@ -168,12 +174,15 @@ def read_log(data: bytes | None, rel: str, enumeration: str, seeds) -> tuple:
         again = sorted(set(ids) & seen)
         if again:
             bad(f"{q(again)} were new in an earlier round already")
+        before = set(seen)
         seen.update(ids)
         if r["date"] == "" or r["method"] == "":
             bad("date and method are given in every row")
         if r["method"].startswith(QUERY_PLAN):
-            bad(f"method {q(r['method'])} is reserved for the query-plan runner, which is not available; no such "
-                "round can be in the log")
+            why = (["a query-plan round is accepted only with its run record (R2)"] if plan_check is None
+                   else plan_check(r, n, before))
+            for msg in why:
+                bad(f"method {q(r['method'][:40])}: {msg}")
         elif r["method"] == CLOSED_LIST:
             listed = set(seeds or [])
             if not listed or cand != len(listed) or not set(ids) <= listed:
@@ -188,8 +197,10 @@ def known_ids(rows: list) -> set:
 
 
 # --------------------------------------------------------------------------- the stopping rule (lines 460-465)
-def stopping_rule(enumeration: dict, rows: list) -> tuple:
-    """``(met, explanation)``, from the log's rows only (line 457)."""
+def stopping_rule(enumeration: dict, rows: list, current=None) -> tuple:
+    """``(met, explanation)``, from the log's rows only (line 457). For ``exhaustive-corpus``, *current* is a callable
+    giving ``(plan sha256, corpus sha256, why not)`` for the plan and corpus as they are now (re-hashed, not re-run;
+    R2); the log's query-plan rows were already checked against their run records when the log was read."""
     rule = enumeration["stopping_rule"]
     kind = rule["kind"]
     if kind == "legacy-unrecorded":
@@ -203,12 +214,51 @@ def stopping_rule(enumeration: dict, rows: list) -> tuple:
                      f"than {rule['min_new_share']}; {len(rows)} round(s) recorded, the last {min(k, len(rows))}: "
                      f"{shares}")
     if kind == "exhaustive-corpus":
-        return False, ("exhaustive-corpus: not met; the query-plan runner is not available (held, operator ruling "
-                       "2026-12-12), so no round can be recorded that ran the whole query plan over the corpus "
-                       "(line 463)")
+        return exhaustive(rows, current)
     hit = [r["round"] for r in rows if r["method"] == CLOSED_LIST]
     return bool(hit), ("closed-list: " + (f"met by round {hit[0]}, which went through the whole list" if hit else
                        "not met; no round went through the whole list (line 464)"))
+
+
+def exhaustive(rows: list, current) -> tuple:
+    """``exhaustive-corpus`` (4.4, line 463; R2): met by a runner's round whose plan and corpus hashes are the current
+    ones."""
+    runs = [(r["round"], METHOD.fullmatch(r["method"])) for r in rows if r["method"].startswith(QUERY_PLAN)]
+    runs = [(rnd, m.group(1), m.group(2)) for rnd, m in runs if m is not None]
+    if not runs:
+        return False, ("exhaustive-corpus: not met; no round recorded by the query-plan runner (survey-queryplan) "
+                       "ran the whole query plan over the corpus (line 463)")
+    plan_sha, corpus_sha, why = current() if current is not None else (None, None, "not computed")
+    if why:
+        return False, f"exhaustive-corpus: not met; the current plan and corpus cannot be re-hashed: {why}"
+    hit = [rnd for rnd, p, c in runs if p == plan_sha and c == corpus_sha]
+    if hit:
+        return True, (f"exhaustive-corpus: met by round {hit[-1]}, which ran the current query plan over the current "
+                      "corpus; checked for consistency, not re-run (the plan and corpus were re-hashed; "
+                      "survey-queryplan --verify re-runs it)")
+    return False, (f"exhaustive-corpus: not met; round(s) {', '.join(r for r, _p, _c in runs)} ran an earlier plan "
+                   "or corpus")
+
+
+def current_hashes(study, index: int):
+    """A callable for :func:`stopping_rule`: the current plan's SHA-256 and the corpus listing's (R2)."""
+    def compute():
+        _rp, data, errs = read_plan(study, index)
+        if errs:
+            return None, None, errs[0].message
+        plan, errs = load_plan(data, "plan")
+        if errs:
+            return None, None, "the plan does not load: " + errs[0].message
+        listing, errs = corpus_listing(study, plan.needs_works)
+        if errs:
+            return None, None, errs[0].message
+        return sha256_bytes(data), listing_sha256(listing), ""
+    return compute
+
+
+def plan_checker(study, index: int, log_rel: str, pending: dict | None = None):
+    """The *plan_check* of :func:`read_log` for enumeration *index* (R2)."""
+    return lambda row, n, before: check_logged_round(study, index, log_rel, row, n, before, pending)
 
 
 # --------------------------------------------------------------------------- candidates
@@ -260,7 +310,8 @@ def check_facts(found: dict) -> list:
     method = found.get("--method", "")
     if method == CLOSED_LIST or method.startswith(QUERY_PLAN):
         out.append(Finding("enumeration-method-reserved", "--method", f"{q(method)} is written by the tool only "
-                           "(--closed-list; a query-plan round only by the runner, which is not available): a stopping rule is not met by assertion (line 457)"))
+                           "(--closed-list; a query-plan round only by survey-queryplan, with its run record): a "
+                           "stopping rule is not met by assertion (line 457)"))
     return out
 
 
@@ -292,13 +343,15 @@ def main(argv=None, verifier=None) -> int:
         return refuse(f"{q(log_rp.repo_rel)} cannot be read: {reason(exc)}; nothing was written")
     if log_data is None and os.path.lexists(log_path):
         return refuse(f"{q(log_rp.repo_rel)} is larger than {MAX_INPUT_BYTES} bytes; nothing was written")
-    rows, findings = read_log(log_data, log_rp.repo_rel, enum_id, enumeration.get("seeds"))
+    check = plan_checker(study, index, log_rp.repo_rel)
+    rows, findings = read_log(log_data, log_rp.repo_rel, enum_id, enumeration.get("seeds"), check)
     if findings:
         print_findings(findings)
         return refuse("the enumeration log is malformed (4.4, lines 451-458); correct it first; nothing was written")
 
+    current = current_hashes(study, index)
     if found is None:
-        return report(enumeration, rows)
+        return report(enumeration, rows, current)
 
     if enumeration["stopping_rule"]["kind"] == "legacy-unrecorded":
         print_findings([Finding("enumeration-legacy-unrecorded", f"{study.spec_rel}#/enumerations/{index}",
@@ -342,28 +395,28 @@ def main(argv=None, verifier=None) -> int:
            "queries": queries, "candidates": str(len(candidates)), "new": str(len(new_ids)),
            "new_share": share(len(new_ids), len(candidates)), "new_ids": ";".join(new_ids), "note": note}
     new_log = log_bytes(rows + [row])
-    grown, check = read_log(new_log, log_rp.repo_rel, enum_id, enumeration.get("seeds"))
-    if check or len(grown) != len(rows) + 1:
-        print_findings(check)
+    grown, again = read_log(new_log, log_rp.repo_rel, enum_id, enumeration.get("seeds"), check)
+    if again or len(grown) != len(rows) + 1:
+        print_findings(again)
         return refuse("the round does not make a well-formed log; nothing was written")
     code = write_outputs(root, study, [], guards, TOOL,
                          unrecorded=(log_rp.repo_rel, new_log, f"/enumerations/{index}/log"))
     if code == 0:
         print(safe(f"round {row['round']}: {row['candidates']} candidate(s), {row['new']} new, new_share "
                    f"{row['new_share']}; gate {GATE} {gate_record['state']}"))
-        report_rule(enumeration, grown)
+        report_rule(enumeration, grown, current)
     return code
 
 
-def report_rule(enumeration: dict, rows: list) -> bool:
-    met, text = stopping_rule(enumeration, rows)
+def report_rule(enumeration: dict, rows: list, current=None) -> bool:
+    met, text = stopping_rule(enumeration, rows, current)
     print(safe(f"stopping rule {text}"))
     return met
 
 
-def report(enumeration: dict, rows: list) -> int:
+def report(enumeration: dict, rows: list, current=None) -> int:
     print(safe(f"enumeration {q(enumeration['id'])}: {len(rows)} round(s), {len(known_ids(rows))} distinct new id(s)"))
-    report_rule(enumeration, rows)
+    report_rule(enumeration, rows, current)
     return 0
 
 

@@ -15,7 +15,7 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   unicast addresses, same-host redirects only, 10 s/30 s/5 MiB limits, `Accept-Encoding: identity`, robots.txt
   obeyed, `--limit` (default 50, at most 500). A receipt is a new file only, never overwritten; no page is cached.
   `--scan` checks receipts for S-1, S-8 and S-5 patterns before commit (it also runs after every fetch). It is the
-  only survey module that imports a network library or reads the clock (rule 1.5's named exemption).
+  only survey module that imports a network library, and a named clock exemption beside the runner's launcher (rule 1.5).
 - Review fixes (@security, code hygiene, 2026-12-12): the 30 s deadline is enforced at the socket on every receive
   and send, so headers, chunk framing and trailers are inside it; a malformed `Location` is `redirect-refused`; a
   charset that is not a text encoding falls back to UTF-8; `::/8` denied; obviously hidden HTML text and `noscript`
@@ -24,13 +24,32 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 - `survey-validate` notes (`receipts-covered`) a gate whose `covers` lists a file in the receipts folder (ruling Q5a).
 - `scripts/survey/study.schema.json` is regenerated (`fetch_hosts`, version 2 only). Bridge arm `survey-fetch`.
   Tests: `tests/test_survey_fetch.py` (no network: `socket` is patched to raise; fake resolver, opener and clock).
+### added (survey toolkit: the query-plan runner)
+
+- **`survey-queryplan`** (new modules `scripts/survey/survey_plan.py`, `scripts/survey/survey_plan_launch.py`,
+  `scripts/survey/survey_queryplan.py`; design note `docs/design/survey-query-plan-runner.design-note.md`, ruled
+  2026-12-12): runs an enumeration's JSON query plan (format version 1) over the local text store and records the
+  round as a run record beside the log and one log row naming the plan, corpus and record hashes. Patterns are a
+  checked regular-expression subset (no `*` or `+`, a branch-product cap of 4096) given to `re.compile` only after
+  the check. Gate S0 must cover and clear the plan in every study version; the plan's bytes are read once, checked
+  against S0's manifest, then parsed. The matching runs in a child process under a wall-clock limit; a killed run
+  writes nothing. `--verify` re-runs the plan and compares. Rule ids `query-plan-*`.
+- **`survey-enumerate`** accepts a logged `query-plan` round only with its matching run record, and reports
+  `exhaustive-corpus` met when such a round names the current plan and corpus (checked for consistency, not
+  re-run). A hand-given `query-plan` method is still refused.
+- **`docs/survey-toolkit.md`**: 5.4 amended (operator ruling, 2026-12-12) to let the runner count wider-fold hits
+  separately; a receipt's `found` stays on the standard fold. 4.4 and section 7 gain status notes; 13.9 lists the
+  runner's unruled choices. The clock test names the launcher as an exemption (with `survey_fetch`, above).
+- Tests: `tests/test_survey_queryplan.py`, with a second invented study (`tests/fixtures/survey/plan_example/`) that
+  has a text store and a JSON plan; the first study's prose plan stays a refusal case.
 
 ### added (survey toolkit step G, offline parts)
 
 - **`survey-enumerate`** (new module `scripts/survey/survey_enumerate.py`; contract 4.4, 6.1): reports an
   enumeration's stopping rule from its log, and with `--date` records a round by hand (`--candidates` with
-  `--method` or `--closed-list`; needs gate S0). The query-plan runner is held (operator ruling, 2026-12-12), so an
-  `exhaustive-corpus` stopping rule is reported not met, with the runner named as not available. Rule ids
+  `--method` or `--closed-list`; needs gate S0). The query-plan runner was held (operator ruling, 2026-12-12) and the
+  hold was lifted the same day ("build both in parallel", after its design note merged); see the runner's entry above
+  for how `exhaustive-corpus` is now met. Rule ids
   `enumeration-*`. Tests: `tests/test_survey_enumerate.py`.
 - **Gate S0 covers a query plan in version 2 only** (operator ruling, 2026-12-12; `docs/survey-toolkit.md` 13.8): in
   a version 2 study the validator requires gate S0 to cover an enumeration's `query_plan` (`not-covered-s0`); version

@@ -150,6 +150,22 @@ def fold(text: str, *, spaces: bool = True) -> str:
     return _WS.sub("", out)
 
 
+#: The wider comparison's additions to rule 1.10's fold (5.4), applied after it: the long s (operator ruling,
+#: 2026-12-12: a separate comparison fold), and the ligatures æ, œ and the Latin presentation forms U+FB00 to U+FB06
+#: (not ruled; the tool's choice). Shared by the re-finder and the query-plan runner, so the two cannot drift.
+WIDER = str.maketrans({
+    "ſ": "s", "æ": "ae", "œ": "oe",
+    "ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st",
+})
+
+
+def wide(text: str) -> str:
+    """Rule 1.10's fold, then the wider comparison's additions (5.4). Used by the re-finder to decide whether a
+    quotation occurs, and by the query-plan runner as its second reading, whose hits it counts apart (5.4 as amended,
+    operator ruling 2026-12-12). Never for a receipt id, a quotation hash or a receipt's ``found``."""
+    return fold(text).translate(WIDER)
+
+
 # --------------------------------------------------------------------------- canonical JSON and hashing (6.1)
 def fold_path(path: str) -> str:
     """A repository-relative path as the tools compare two names for the same file: NFC, then case-folded, so that two
