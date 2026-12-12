@@ -127,6 +127,9 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/survey/survey_enumerate.py",
     "scripts/survey/survey_packets.py",
     "scripts/survey/survey_quotecheck.py",
+    # Step G, fetch receipts (design note ruled 2026-12-12; SN-1 to SN-14): the one survey module with network
+    # access, behind --network and a cleared gate S0.
+    "scripts/survey/survey_fetch.py",
     # OrthodoxLLM Item 1: formerly seeded at init only; now synced.
     ".github/agents/interpretation-advisor.agent.md",       # above-notes (see MERGE_STRATEGIES)
     ".github/agents/references/methodology/_TEMPLATE.methodology.guide.md",

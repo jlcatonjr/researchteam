@@ -327,6 +327,7 @@ them with `python3 -B -I`.
 | `survey_enumerate.py` | Step G. The `survey-enumerate` command: the enumeration log (4.4), its rounds and the stopping rules |
 | `survey_packets.py` | Step G. The `survey-packets` command: blind coding packets for passes A and B (section 8) |
 | `survey_quotecheck.py` | Step G. The `survey-quotecheck` command: quote re-finding at the locus or against the fetch receipt (5.4), with rule 1.10's fold and the wider comparison of 5.4's paragraph of 2026-12-12; offline only |
+| `survey_fetch.py` | Step G. The `survey-fetch` command: writes fetch receipts (4.4, 13.10) under @security's conditions SN-1 to SN-14; the only survey module that imports `http.client`, `socket`, `ssl` or `urllib`, or reads the clock (rule 1.5's named exemption); `--network` opt-in, a cleared gate S0, and `--scan` for the check before commit |
 | `survey_verify.py` | Step F: sign-off verification through agentteams, reached only as a child process (`sys.executable -I -c` with one fixed snippet, an allowlisted environment and an empty `HOME`); it imports no agentteams code |
 
 ### The identity registry (step B part 2)
@@ -509,6 +510,32 @@ writes nothing and opens no network connection.
 - Exit 1 when a quotation in a counted tier is not re-found in a draft or active study (`quote-not-found`), or a
   receipt (`receipt-malformed`) or the text store (`corpus-*`) is malformed. In a legacy study, and for a tier that
   is not counted, a quotation that is not re-found is reported and counted.
+
+### Fetch receipts (step G)
+
+`survey-fetch <project>` writes the fetch receipts `survey-quotecheck` reads (contract 4.4, 13.10; design note
+`docs/design/survey-fetch-receipts.design-note.md`, ruled 2026-12-12, with @security's conditions SN-1 to SN-14).
+
+- Without `--network` it is a dry run: it lists the rows it would fetch and writes nothing. With `--network` it
+  fetches, for each evidence row with a quotation whose `locator` is not a text-store locus and whose receipt is not
+  in `evidence.receipts`, that row's `url`, at most `--limit` rows a run (default 50, at most 500; each host's
+  robots.txt counts as one).
+- It runs only in a version 2 study that declares `fetch_hosts`, an allow-list file gate S0 covers, and only when
+  S0 is `CLEARED`, whatever its `enforce`, in a legacy study too. The file is
+  `{"hosts": [{"host": "<lower-case IDNA host>", "terms_of_use": "<the operator's judgement on the site's terms>"}]}`.
+- `https` and port 443 only, no userinfo, no IP-literal host; each host resolved once a run, every address global
+  unicast, the connection made to the checked address; same-host redirects only (at most 5); TLS checked; no proxy,
+  cookie or credential; `Accept-Encoding: identity`; 10 s to connect, 30 s a URL, 5 MiB a body; 1 s between requests
+  to a host; robots.txt obeyed (4xx allows, 5xx or a failure refuses). Only `text/html` and `text/plain` are read.
+- A receipt is a new file `<receipt id>.json`, never overwritten; the folder must exist and be reached without a
+  symbolic link. `found` uses rule 1.10's fold. `context` is the only fetched text kept; no page is cached.
+- **Before committing receipts**, run `survey-fetch <project> --scan` (it also runs after every fetch): it reports by
+  class any receipt matching a secret (S-1), machine detail (S-8) or injected-instruction (S-5) pattern, and exits 1.
+  A person reviews each new receipt, and the pull request lists them.
+- Rule ids: `fetch-hosts-malformed`, `fetch-scan`, `fetch-write`, `gate-bytes`; a receipt's `reason` is one of `ok`,
+  `not-found`, `http-error`, `too-large`, `not-text`, `encoding-refused`, `host-refused`, `address-refused`,
+  `redirect-refused`, `timeout`, `tls-error`, `robots-refused`. `survey-validate` notes (`receipts-covered`) a gate
+  that covers a file in the receipts folder.
 
 ### The explorer projection (step E)
 

@@ -5,6 +5,21 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### added (survey toolkit step G, fetch receipts)
+
+- **`survey-fetch`** (new module `scripts/survey/survey_fetch.py`; contract 4.4, 13.10, 13.11; design note
+  `docs/design/survey-fetch-receipts.design-note.md`, ruled 2026-12-12, with @security's conditions SN-1 to SN-14):
+  writes the fetch receipt of each evidence row that cites one and has none. A dry run without `--network`; with it,
+  https/443 only, hosts from the new version 2 field `fetch_hosts` (an allow-list gate S0 must cover, with the
+  operator's terms-of-use judgement per host), gate S0 `CLEARED` whatever its `enforce`, address pinning to global
+  unicast addresses, same-host redirects only, 10 s/30 s/5 MiB limits, `Accept-Encoding: identity`, robots.txt
+  obeyed, `--limit` (default 50, at most 500). A receipt is a new file only, never overwritten; no page is cached.
+  `--scan` checks receipts for S-1, S-8 and S-5 patterns before commit (it also runs after every fetch). It is the
+  only survey module that imports a network library or reads the clock (rule 1.5's named exemption).
+- `survey-validate` notes (`receipts-covered`) a gate whose `covers` lists a file in the receipts folder (ruling Q5a).
+- `scripts/survey/study.schema.json` is regenerated (`fetch_hosts`, version 2 only). Bridge arm `survey-fetch`.
+  Tests: `tests/test_survey_fetch.py` (no network: `socket` is patched to raise; fake resolver, opener and clock).
+
 ### added (survey toolkit step G, offline parts)
 
 - **`survey-enumerate`** (new module `scripts/survey/survey_enumerate.py`; contract 4.4, 6.1): reports an
@@ -27,7 +42,8 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   1.10's fold, receipt ids and quotation hashes are unchanged. The long s as a separate comparison fold is the
   operator's ruling (2026-12-12); the ligatures `æ`, `œ` and U+FB00 to U+FB06 are not ruled (the tool's choice).
   Tests: `tests/test_survey_quotecheck.py`.
-- Not built in step G: the fetcher and the writing of fetch receipts (no module imports a network library).
+- Not built in step G's offline parts: the fetcher and the writing of fetch receipts (since added as
+  `survey-fetch`, above).
 
 ### fixed (a killed `update`/`materialize` no longer loses a frozen `AGENTS.md`, plan W50-P11)
 

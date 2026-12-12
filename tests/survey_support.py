@@ -173,6 +173,9 @@ def clear(root: Path, *gates: str):
 #: Modules that open a network connection, and modules that read the clock (rule 1.5).
 NETWORK_MODULES = {"urllib", "http", "socket", "ssl", "ftplib", "smtplib", "asyncio", "requests", "httpx"}
 CLOCK_MODULES = {"time", "datetime"}
+#: The named exemptions (operator ruling, 2026-12-12; fetch design note, "Clock", and SN-1): the one survey module
+#: that may open a connection and read the clock, for a receipt's fetch time and the fetch deadlines.
+NETWORK_EXEMPT = CLOCK_EXEMPT = {"survey_fetch"}
 
 
 def imported_modules(path: Path) -> set:

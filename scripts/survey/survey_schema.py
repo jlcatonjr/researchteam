@@ -90,6 +90,10 @@ def to_schema(node) -> dict:
     raise TypeError(f"unknown rule-table node {node!r}")
 
 
+#: The contract section that adds each version 2 key.
+V2_KEY_SECTION = {"engine_pin": "13.4", "fetch_hosts": "13.10"}
+
+
 def generate() -> dict:
     checks = "; ".join(f"{rid} ({desc})" for rid, _line, desc in SEMANTIC_RULES)
     checks += "; and in a version 2 study only: " + "; ".join(f"{rid} ({desc})" for rid, _sec, desc in V2_RULES)
@@ -107,8 +111,8 @@ def generate() -> dict:
     schema["allOf"] = [{"if": {"properties": {"schema_version": {"pattern": f"^{V2}$"}}},
                         "else": {"properties": {k: False for k in V2_ONLY_KEYS}}}]
     for k in V2_ONLY_KEYS:
-        schema["properties"][k]["description"] = ("version 2 only (contract 13.1, 13.4); a path under rule 1.6: "
-                                                   "relative to the study's folder, or repo:-rooted")
+        schema["properties"][k]["description"] = (f"version 2 only (contract 13.1, {V2_KEY_SECTION[k]}); a path "
+                                                   "under rule 1.6: relative to the study's folder, or repo:-rooted")
     schema["$defs"] = {name: to_schema(node) for name, node in DEFS.items()}
     return schema
 

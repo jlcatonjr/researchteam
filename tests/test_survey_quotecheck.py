@@ -10,7 +10,7 @@ import time
 import pytest
 
 from survey_support import (
-    CLOCK_MODULES, NETWORK_MODULES, STUDY_REL, SURVEY, edit_spec, imported_modules, make_repo, run, tree,
+    CLOCK_EXEMPT, CLOCK_MODULES, NETWORK_EXEMPT, NETWORK_MODULES, STUDY_REL, SURVEY, edit_spec, imported_modules, make_repo, run, tree,
 )
 
 _saved = sys.dont_write_bytecode
@@ -238,6 +238,22 @@ def test_no_step_g_module_imports_a_network_or_clock_module(module):
     names = imported_modules(SURVEY / f"{module}.py")
     assert not names & NETWORK_MODULES, names
     assert not names & CLOCK_MODULES, names  # rule 1.5: no clock
+
+
+@pytest.mark.parametrize("module", sorted(p.stem for p in SURVEY.glob("survey_*.py")))
+def test_only_the_named_exemption_imports_a_network_or_clock_module(module):
+    """SN-1 and rule 1.5 (operator ruling, 2026-12-12): no survey module but survey_fetch imports urllib, http.client,
+    socket, ssl or the clock."""
+    names = imported_modules(SURVEY / f"{module}.py")
+    if module in NETWORK_EXEMPT:
+        return
+    assert not names & NETWORK_MODULES, names
+    if module not in CLOCK_EXEMPT:
+        assert not names & CLOCK_MODULES, names
+
+
+def test_the_exemptions_are_exactly_the_fetch_module():
+    assert NETWORK_EXEMPT == CLOCK_EXEMPT == {"survey_fetch"} and (SURVEY / "survey_fetch.py").is_file()
 
 
 @pytest.mark.parametrize("module", ["survey_validate", "survey_rows"])

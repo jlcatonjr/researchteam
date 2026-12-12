@@ -11,13 +11,14 @@ From here a change to a shape, rule or command is a new version of this contract
 tools of steps A to D (part 1) and F are implemented, first released in researchteam 1.4.0; steps E, G and H
 are not yet (status note of 2026-12-11; no rule is changed by it). Step G's offline parts `survey-enumerate` (rounds
 recorded by hand and `--closed-list`), `survey-packets` and `survey-quotecheck` are implemented, not yet in a release;
-the query-plan runner is held, and the fetcher and the writing of fetch receipts are not written (status note of
-2026-12-12; operator rulings: "Offline parts now; fetch as a design note", and the runner held; no rule is changed by
-it). The bibliography explorer's contract 1.1
+the query-plan runner is held (status note of 2026-12-12; operator rulings: "Offline parts now; fetch as a design
+note", and the runner held; no rule is changed by it). The fetcher, `survey-fetch`, which writes fetch receipts, is
+implemented as `docs/design/survey-fetch-receipts.design-note.md` was ruled on 2026-12-12, not yet in a release
+(13.10). The bibliography explorer's contract 1.1
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
-**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4, 13.6 and 13.8, not yet in a release; 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
+**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4, 13.6, 13.8 and 13.10, not yet in a release; 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
 2026-12-11) as changes against the numbered sections of version 1. Sections 1 to 12 are version 1's text and
 still govern every study whose `schema_version` is `"1"` or `"0"`. Every point of section 13 is ruled
 (2026-12-11); none is marked "PROPOSED" any longer.
@@ -46,7 +47,8 @@ order of work; 11 open points; 12 what the freeze changed; 13 version 2. Bucket 
 5. **Deterministic.** The same inputs give byte-identical outputs. Outputs carry no timestamp. A log row
    carries the date its author gives it; a tool does not read the clock to fill one in. Two exceptions: a
    fetch receipt (4.4), whose fetch time is a fact about the fetch, and the date in a sign-off request,
-   which is a field of `agentteams`.
+   which is a field of `agentteams`. The module that writes receipts, `scripts/survey/survey_fetch.py`, is the
+   named exemption: the one survey module that reads the clock (operator ruling, 2026-12-12).
 6. **Paths stay in the repository.** A path in the specification is relative to the study's folder, or
    to the repository root when it starts with `repo:`. An absolute path, a `..` segment, or a path that
    resolves outside the repository through a link is an error, in a draft as much as in an active study.
@@ -229,7 +231,8 @@ labels. A level set has at least one level, and each `exclude_from_rollup` list 
   `identity.overrides`, `evidence.receipts`, an outcome's `adjudications`;
 - a plug-in (a reader, a bucketer or the vantage module), a bucket table (4.8), the `vocabulary.forbidden`
   file or the `identity.stop_words` file that is not covered by gate S0 (5.1, 5.3). Coverage is judged on resolved
-  paths (rule 1.6);
+  paths (rule 1.6). (Status note: in a version 2 study S0 must also cover a declared query plan, 13.8, and the
+  `fetch_hosts` allow-list, 13.10);
 - evidence that cites a fetch receipt when `evidence.receipts` is not declared;
 - `evidence.legacy_exceptions` in a study whose `status` is not `legacy`, or naming a file that no gate
   covers;
@@ -500,7 +503,10 @@ reason, wayback, receipt_id`
 without spaces (rule 1.10). `context` is at most about 100 characters each side of the quote, with
 whitespace collapsed. `sha256`, `context` and `wayback` are absent when the fetch failed; `context` is
 absent for a response that is not text; `wayback` is absent when no archive copy was asked for. The fetched
-page itself is cached only in a folder the repository ignores, and is never committed.
+page itself is cached only in a folder the repository ignores, and is never committed. (Status note, 2026-12-12:
+receipts are written by `survey-fetch` (13.10). No cache is kept: the page is held in memory for one fetch and
+discarded, and the receipt's `sha256` is the record (operator ruling Q8a); no archive copy is asked for, so `wayback`
+is always absent (Q6a). No rule is changed by this note.)
 
 **Identity files:**
 
@@ -962,6 +968,7 @@ Bridge commands, each taking a project:
 | `survey-rollup` | rolls final codes up to the author |
 | `survey-frame` | writes the frame of a passage or work study, and its passage list (4.7). It refuses in an author study |
 | `survey-quotecheck` | re-finds each quotation at its locus or against its fetch receipt |
+| `survey-fetch` | writes the fetch receipts a row cites and lacks; a dry run without `--network`; needs S0 cleared (13.10) |
 
 A later version may add commands. The explorer projection (section 9) and the query-plan runner
 get theirs when those tools are written. (Status, 2026-12-11: the projection is written, as
@@ -1225,13 +1232,13 @@ S6 signing and must be taken before any study with another missing value uses th
 
 ## 13. Version 2
 
-**Status: text of 2026-12-11. The survey tools implement 13.1 to 13.4, 13.6 and 13.8, not yet in a release; 13.5's
+**Status: text of 2026-12-11. The survey tools implement 13.1 to 13.4, 13.6, 13.8 and 13.10, not yet in a release; 13.5's
 refusal is unchanged (status note; no rule changed).** Operator rulings of 2026-12-11 (recorded in
 `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`, fourth and fifth progress entries, and in
 `docs/design/survey-explorer-contract-1.2.design-note.md`, section "Rulings", C7). Each change below is a
 delta against a numbered section of version 1; what this section does not change, version 2 takes from
 sections 1 to 12 as written. Every point below is ruled by the operator: points 1 to 3 on 2026-12-11 (the registry's two attribution fields
-after the consuming team's comments on the draft), point 4 on 2026-12-12.
+after the consuming team's comments on the draft), points 4 and 5 on 2026-12-12.
 
 What version 2 changes:
 
@@ -1241,6 +1248,7 @@ What version 2 changes:
 | 2 | Several outcomes may share one adjudications file, guarded (13.3) | 4.2 | 2026-12-11 (S1a) |
 | 3 | A declared, checkable analysis-engine pin, taking up open point 5 (13.4) | 3, 6.1, 11 | 2026-12-11 (S7a) |
 | 4 | Gate S0 must cover a declared query plan (13.8) | 3, 6.1 | 2026-12-12 |
+| 5 | A `fetch_hosts` allow-list, covered by gate S0, for `survey-fetch` (13.10) | 3, 4.4, 6.1, 7 | 2026-12-12 (fetch note Q2) |
 
 The passage registry is the change that makes this a new version: it is a new survey output, which under
 the rule at the head of this document is not an edit to version 1.
@@ -1501,3 +1509,69 @@ None is an operator ruling; each is listed so that it can be ruled.
 - The text store: a blank line and a `locus_id` given twice in one file are errors; a line ending in CR LF is read as
   LF.
 - The wider comparison's ligatures: `æ`, `œ` and U+FB00 to U+FB06 (the long s alone is ruled, 2026-12-12).
+
+### 13.10 Fetch receipts and the `fetch_hosts` allow-list (change to section 3, 4.4, 6.1 and 7)
+
+**Operator rulings, 2026-12-12** (`docs/design/survey-fetch-receipts.design-note.md`, section "Rulings", Q1 to Q8,
+the wider fold and the clock; @security's conditions SN-1 to SN-14, binding by Q7a). The note governs where this
+summary is shorter.
+
+- **The field.** A version 2 study may declare `"fetch_hosts": path`, the operator's host allow-list. It is a version
+  2 key: in a study of another version it is an unknown key, an error (13.1). Gate S0 must cover it (judged on
+  resolved paths, rule 1.6); where it does not, the validator reports `not-covered-s0`. It must exist unless `status`
+  is `draft`.
+- **The file.** One JSON object, `{"hosts": [{"host": string, "terms_of_use": string}]}`, no other key. Each host is
+  written lower-case and IDNA-encoded, with no wildcard, port or trailing dot, and is not an IP literal; it is matched
+  exactly, never by suffix. `terms_of_use` records the operator's judgement on the site's terms of use (SN-14).
+- **The command.** `survey-fetch <project>` writes the receipts of 4.4. It fetches only with `--network`; without it
+  it is a dry run that writes nothing. It runs only when gate S0 is `CLEARED`: an S0 whose `enforce` is `build-only`
+  does not let it run uncleared, and a `legacy` study with S0 undeclared does not run either (stricter than 6.1).
+- **What it fetches.** Only the `url` of an evidence row whose quotation cites a receipt (5.4) that is not in
+  `evidence.receipts`. It never writes a `locator`, a quotation, a URL or any evidence cell (rule 1.3); a row with no
+  locator cites nothing and is not fetched (Q1a).
+- **The receipt.** `found` uses rule 1.10's fold, not 5.4's wider fold. A receipt is never overwritten (Q4a); no gate
+  covers receipts, and the validator notes a gate whose `covers` lists a file in the receipts folder
+  (`receipts-covered`, Q5a). No archive copy (Q6a) and no cache (Q8a).
+- **Rule 1.5.** `survey_fetch.py` is the named exemption: the one survey module that reads the clock, for
+  `fetched_at` and its deadlines.
+
+### 13.11 `survey-fetch`: not ruled; the tool's choices (status note, 2026-12-12; no rule changed)
+
+`survey-fetch` makes these choices where the design note and its rulings are silent. None is an operator ruling; each
+is listed so that it can be ruled.
+
+- The allow-list's form (13.10's "The file") and its field name `terms_of_use`; the allow-list's shape is checked by
+  `survey-fetch`, not by `survey-validate`.
+- The field is a version 2 key (a new specification field is a new contract version; the note names no version).
+- The receipts folder must already exist; the tool does not create it.
+- A row whose URL is refused before any network act (not `https`, not port 443, userinfo, an IP literal, a host not
+  on the allow-list, a URL that is not printable ASCII) gets no receipt: the line says why, and nothing is written.
+  Every refusal after a network act (a DNS answer, robots.txt, the page) is written as a receipt.
+- A host is resolved once per run, and every request of the run to it, robots.txt and redirect hops included, goes
+  to that checked address; a failed lookup is `address-refused`.
+- A relative `Location` is resolved against the URL that returned it; a redirect past the fifth is
+  `redirect-refused`. For `redirect-refused`, `final_url` holds the stripped refused target.
+- `https://<host>/robots.txt` is the one URL the tool makes. A robots.txt redirect to another host, a `Content-Encoding`
+  on it, or any status but 200 and 4xx refuses the host for the run.
+- `--limit` counts rows fetched and robots.txt fetches; redirect hops count with their row.
+- Only status 200 is read; any other is `http-error` with its status. A transport failure with no response is status
+  `0` with `timeout`, `tls-error` or `http-error`, and `content_type` `not-text`.
+- A `not-text` response's body is not read, so its receipt has no `sha256`.
+- A `not-found` receipt has no `context`. `context` is the matched span and 100 characters each side of the text with
+  white space collapsed; where the span cannot be mapped back (a lower-cased final sigma), `found` stays true and
+  `context` is absent.
+- The body is decoded with the `Content-Type` charset where Python knows it, else UTF-8, never sniffed from the page.
+- HTML text: the content of `script`, `style` and `template` is dropped; every tag but common inline ones is a word
+  boundary. Other hidden text is kept (the design note's open point for @technical-validator).
+- The fixed `User-Agent` is `survey-fetch/1`; robots.txt is matched against `survey-fetch`.
+- A stored URL is capped at 2048 characters, a URL taken from a row at 8192, a path shown on standard output at 200.
+- `fetched_at` of a failed fetch is the time the attempt ended.
+- A receipt is written to a temporary file of the tool's own, then hard-linked to its name (which fails if the name
+  exists) and the temporary name removed.
+- The scan before commit (SN-10) runs after every fetch and on its own with `--scan`. It reports the pattern class,
+  never the text, and exits 1; the receipt stays written for a person to review. It reads the fetched fields,
+  `context` and `final_url`. Its patterns are a short fixed list
+  for S-1 (private keys, common token forms, an assigned secret), S-8 (home paths, RFC 1918 addresses, hardware
+  addresses, this machine's home path and host name) and S-5 (the phrases Rule S-5 lists).
+- Exit 0 when every row was handled, whatever the fetches' reasons; 1 on a refusal, a write failure or a scan
+  finding.
