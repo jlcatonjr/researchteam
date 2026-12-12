@@ -151,6 +151,12 @@ def fold(text: str, *, spaces: bool = True) -> str:
 
 
 # --------------------------------------------------------------------------- canonical JSON and hashing (6.1)
+def fold_path(path: str) -> str:
+    """A repository-relative path as the tools compare two names for the same file: NFC, then case-folded, so that two
+    spellings a case-insensitive or normalising file system treats as one name compare equal."""
+    return unicodedata.normalize("NFC", path).casefold()
+
+
 def canonical_json(value) -> bytes:
     """Canonical JSON (6.1): keys sorted, no white space, UTF-8, one trailing line feed."""
     text = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)

@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import os
 import sys
-import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -34,8 +33,8 @@ sys.dont_write_bytecode = True
 from survey_attribution import columns as attribution_columns  # noqa: E402
 from survey_codes import CODES_COLUMNS, coded_outcomes  # noqa: E402
 from survey_core import (  # noqa: E402
-    SurveyUsageError, load_json_strict, parse_args, print_findings, q, read_capped, reason, safe, sha256_bytes,
-    symlink_components, usage_exit,
+    SurveyUsageError, fold_path, load_json_strict, parse_args, print_findings, q, read_capped, reason, safe,
+    sha256_bytes, symlink_components, usage_exit,
 )
 from survey_evidence import check_row_files  # noqa: E402
 from survey_final import csv_bytes, finalise, locate_in_study, study_units  # noqa: E402
@@ -133,10 +132,9 @@ def write_outputs(root: Path, study, items: list, guards: dict, tool: str = TOOL
     - *unrecorded* is ``(path, bytes, own pointer)``: one declared file written with no record of its own (the
       frame-change log, operator ruling B2). It passes the same output checks, its declared pointer allowed; the
       caller guards it with the bytes it read, so a change on disk since then refuses the write."""
-    fold = lambda p: unicodedata.normalize("NFC", p).casefold()  # noqa: E731
-    named = [fold(p) for out_rel, _d, _r in items for p in (out_rel, record_rel(out_rel))]
+    named = [fold_path(p) for out_rel, _d, _r in items for p in (out_rel, record_rel(out_rel))]
     if unrecorded is not None:
-        named.append(fold(unrecorded[0]))
+        named.append(fold_path(unrecorded[0]))
     if len(set(named)) != len(named):
         return refuse("two of the outputs, or an output and a record, are the same path; nothing was written")
     guards = dict(guards)
@@ -245,10 +243,9 @@ def load_final(root: Path, study, final_arg: str, out_rels: list) -> tuple:
         print_findings(errors)
         return None, refuse("a path is not allowed; nothing was written")
     final_rec = record_rel(final.repo_rel)
-    fold = lambda p: unicodedata.normalize("NFC", p).casefold()  # noqa: E731
-    mine = {fold(final.repo_rel), fold(final_rec)}
+    mine = {fold_path(final.repo_rel), fold_path(final_rec)}
     for out_rel in out_rels:
-        if {fold(out_rel), fold(record_rel(out_rel))} & mine:
+        if {fold_path(out_rel), fold_path(record_rel(out_rel))} & mine:
             return None, refuse(f"the output {q(out_rel)} or its record would be the final file {q(final.repo_rel)} or "
                                 "its record; nothing was written")
     links = symlink_components(root, final_rec)
@@ -309,7 +306,7 @@ def overrides_bytes(study, loaded: CurrentFinal) -> bytes | None:
 
 def is_record_name(rel: str) -> bool:
     """Whether a path is named as a provenance record (case and normalisation folded, as a file system may)."""
-    return unicodedata.normalize("NFC", rel).casefold().endswith(SUFFIX)
+    return fold_path(rel).endswith(SUFFIX)
 
 
 def compute_final(study) -> tuple:

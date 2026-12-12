@@ -113,6 +113,7 @@ class Built:
     rows: list = field(default_factory=list)       # the frame's rows, ascending code-point order of unit_id
     dropped: list = field(default_factory=list)    # (unit_id, rule, reason) rows, same order
     passages: list = field(default_factory=list)   # the passage list, in evidence-file order
+    author_of: dict = field(default_factory=dict)  # each unit's author read through the merges (ruling D)
     findings: list = field(default_factory=list)
 
     @property
@@ -134,6 +135,7 @@ def build(spec: dict, final_rows: list, attribution: dict, evidence: list, table
     keys = unit.get("rollup_by", [])
     counted_tiers = set(spec["evidence"]["counted_tiers"])
     author_of, kind_of, out.findings = authors(attribution, persons)
+    out.author_of = author_of
     cells: dict = {}  # cell id -> {"person", "values", "kind", "passages"}
     for uid, att in attribution.items():
         if is_counted(spec, att):
@@ -292,6 +294,21 @@ def allowed_values(spec: dict) -> dict:
     return out
 
 
+def passage_reason(spec: dict, att: dict, cid: str, dropped: set) -> str:
+    """The first of 4.7's not-counted reasons 2 to 4 that applies to a passage, or ``""`` when none does: an exclusion
+    (``excluded-<attribute>-<value>``), its attribution status (``attribution-<status>``), its cell *cid* dropped
+    (``not-on-question``). Reason 1, the tier, belongs to an evidence row; the passage list checks it first. Shared by
+    the passage list and the passage registry (13.6), so the two give the same reason."""
+    excl = excluded_by(spec, att)
+    if excl is not None:
+        return f"excluded-{excl[0]}-{excl[1]}"
+    if att["status"] not in spec["unit"]["attribution"]["counted_statuses"]:
+        return f"attribution-{att['status'] or 'blank'}"
+    if cid in dropped:
+        return NOT_ON_QUESTION
+    return ""
+
+
 # --------------------------------------------------------------------------- the passage list (lines 656-671)
 def passage_list(spec: dict, attribution: dict, evidence: list, dropped: set, author_of: dict | None = None) -> list:
     """One row per evidence row whose ``unit_id`` is an attribution unit, counted or not, in the order of the evidence
@@ -301,24 +318,16 @@ def passage_list(spec: dict, attribution: dict, evidence: list, dropped: set, au
     written)."""
     author_of = author_of or {}
     counted_tiers = set(spec["evidence"]["counted_tiers"])
-    counted_statuses = set(spec["unit"]["attribution"]["counted_statuses"])
     rows = []
     for r in evidence:
         att = attribution.get(r["unit_id"])
         if att is None:
             continue
         cid = cell_id(spec, att, author_of.get(r["unit_id"]))
-        excl = excluded_by(spec, att)
         if r["tier"] not in counted_tiers:
             why = f"tier-{r['tier'] or 'blank'}"
-        elif excl is not None:
-            why = f"excluded-{excl[0]}-{excl[1]}"
-        elif att["status"] not in counted_statuses:
-            why = f"attribution-{att['status'] or 'blank'}"
-        elif cid in dropped:
-            why = NOT_ON_QUESTION
         else:
-            why = ""
+            why = passage_reason(spec, att, cid, dropped)
         rows.append({"unit_id": cid, "passage_id": r["unit_id"], "evidence_id": r["id"],
                      "person_id": att["person_id"], "attribution": att["status"],
                      "counted": "false" if why else "true", "not_counted_reason": why})

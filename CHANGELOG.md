@@ -23,6 +23,21 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   where a study's attribution statuses map to the three values (open under C1); the `survey-explorer`
   projection, which still writes 1.1 tables and still refuses `unit.rollup_by`.
 
+### added (survey contract version 2 in the survey tools)
+
+- **Survey tools implement contract version 2** (`docs/survey-toolkit.md` section 13). A study may declare
+  `"schema_version": "2"`; `"0"` and `"1"` are read exactly as before.
+  - 13.3: in a version 2 study several coded outcomes may share one adjudications file, checked once as a whole;
+    `adjudication-outcome` and `adjudication-duplicate` stay errors.
+  - 13.4: the optional `engine_pin` path, checked (`engine-pin-path`, `engine-pin-missing`, `engine-pin-no-s6`,
+    `engine-pin-uncovered`) and never parsed; a second covering gate is a note. An `unknown-key` in version 1.
+  - 13.6: `survey-frame --registry <path>` writes the passage registry (new module
+    `scripts/survey/survey_passage_registry.py`, rule ids `passage-registry-*`); refused in a version 1 study and
+    an author study.
+  - The generated `study.schema.json` accepts `"2"` and `engine_pin`. The shared invalid fixture
+    `enum--schema-version-2.json` is now `enum--schema-version-3.json`.
+  - Post-steps stay refused (13.5). Tests: `tests/test_survey_v2.py`.
+
 ### changed (survey contract section 9.1: the rules of the explorer projection)
 
 - **`docs/survey-toolkit.md` 9.1** states six rules of the explorer projection that section 9 left unsaid,

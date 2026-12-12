@@ -115,6 +115,8 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/survey/survey_cells.py",
     "scripts/survey/survey_changelog.py",
     "scripts/survey/survey_frame.py",
+    # Contract version 2 (13.6): the passage registry survey-frame writes with --registry.
+    "scripts/survey/survey_passage_registry.py",
     # Step E: the projection to the bibliography explorer's input tables (section 9), explorer contract 1.1.
     "scripts/survey/survey_explorer.py",
     # Step F: sign-off verification (6.2), reaching agentteams only as a child process.
