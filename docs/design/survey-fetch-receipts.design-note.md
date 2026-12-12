@@ -18,6 +18,8 @@ written until this note is ruled.
 | 6 | (a) No archive copies in version 1. |
 | 7 | (a) SN-1 to SN-14 (section 9) are committed and binding on the code. |
 | 8 | (a) No persistent cache; the receipt's `sha256` is the record. |
+| Wider fold | 5.4 is amended for the query-plan runner only. A receipt's `found` stays on rule 1.10's standard fold; the fetch tool does not use the wider fold. |
+| Clock | Separate modules are named as exemptions in the `CLOCK_MODULES` test. For fetch, the network module that needs timestamps and deadlines is the named exemption; other step modules stay clock-free. Rule 1.5's text changes only by naming the exemption, in the implementation PR. |
 
 Sources: `docs/survey-toolkit.md` (rules 1.2-1.10; 4.1; 4.4 "Fetch receipt"; 5.4; 6.1; 7; 13.8; 13.9),
 `scripts/survey/survey_evidence.py` (`receipt_id`, `cites_receipt`, `refind_quotation`, `receipt_problem`,
@@ -64,7 +66,7 @@ The fields are fixed by 4.4. This note adds no field; it states how the writer f
 | `final_url` | the URL after same-host redirects, stripped of userinfo, query and fragment, length-capped | SN-5, SN-12 |
 | `content_type` | always written, from a closed list: `text/html`, `text/plain`, or `not-text` for any other type; never the header as sent | SN-9; main's reader requires the field (`survey_evidence.py`; 4.4 lets only `sha256`, `context`, `wayback` be absent). On a transport failure with no response, `not-text` too (proposed) |
 | `sha256` | SHA-256 of the body bytes as received with `Accept-Encoding: identity` (no content decoding is done, since any other `Content-Encoding` is refused) | absent on failure; SN-7 |
-| `found` | whether the quotation occurs in the decoded text under rule 1.10's fold | the reader re-checks; `found` alone never re-finds. Using 5.4's wider comparison here is an open point (below) |
+| `found` | whether the quotation occurs in the decoded text under rule 1.10's fold | the reader re-checks; `found` alone never re-finds. The wider fold is not used here (ruled, below) |
 | `context` | the whole matched span with at most about 100 characters each side, whitespace collapsed | absent on failure or non-text; scanned before commit (below) |
 | `reason` | a closed list: `ok`, `not-found`, `http-error`, `too-large`, `not-text`, `encoding-refused`, `host-refused`, `address-refused`, `redirect-refused`, `timeout`, `tls-error`, `robots-refused` (proposed) | never exception text (SN-12) |
 | `wayback` | absent in version 1 | Question 6 |
@@ -77,10 +79,9 @@ length-capped, as `final_url` is (SN-12).
 quotation plus its margins. The writer never truncates the matched span (proposed reading of "at most about 100
 characters each side of the quote").
 
-**Open point for the operator: the wider fold in `found`.** 5.4 says "The wider fold is used for nothing else"
-than deciding whether a quotation occurs at its locus. A fetched page set with a long s or ligatures would then be
-`found: false` under rule 1.10's fold alone. Using the wider comparison for `found` needs a 5.4 amendment. The
-query-plan runner note (row S2q) has the same need, so one amendment could serve both.
+**Closed (operator, 2026-12-12): the wider fold in `found`.** 5.4 is amended for the query-plan runner only. A
+receipt's `found` uses rule 1.10's standard fold; a fetched page set with a long s or ligatures may therefore be
+`found: false`.
 
 **`context` is fetched text, and it is committed.** It is the only fetched text that persists (SN-10). Before a
 commit, new receipts are scanned for the S-1, S-8 and S-5 patterns, and each new receipt is listed in the pull
@@ -106,7 +107,7 @@ toward the limits.
 | Point | Proposal |
 |---|---|
 | Which command | `survey-fetch` only. No other survey module imports `urllib.request`, `http.client` or `socket` (SN-1). |
-| Clock | `tests/test_survey_quotecheck.py` bars step G modules from importing `time` and `datetime`. `survey_fetch` is exempt, because `fetched_at` (rule 1.5's exception) and the deadlines need the clock; the test's list is changed to name that one exemption (proposed). |
+| Clock | `tests/test_survey_quotecheck.py` bars step G modules from importing `time` and `datetime`. Ruled (operator, 2026-12-12): the network module that needs timestamps and deadlines is named as an exemption in the `CLOCK_MODULES` test; other step modules stay clock-free; rule 1.5's text changes only by naming the exemption, in the implementation PR. |
 | Opt-in | Without `--network`, a dry run: it prints what it would fetch and exits 0. |
 | What it fetches | Only rows of the evidence file that cite a receipt and have none. Never a URL from the command line or from fetched content, except a same-host `Location` header (SN-8). |
 | Writes | Only new receipt files (SN-11). Never edits the evidence file. |
@@ -210,8 +211,8 @@ the step G design review.**
 
 - **SN-1** Only `survey-fetch` opens sockets, and only with `--network`; without it, a dry run. A test asserts no
   other survey module imports `urllib.request`, `http.client` or `socket`.
-  *(Note, not @security's text: `survey_fetch` is also exempt from the test that bars step G modules from
-  importing `time` and `datetime`, since `fetched_at` and the deadlines need the clock; section 3, "Clock".)*
+  *(Note, not @security's text: the network module is the named exemption in the `CLOCK_MODULES` test,
+  ruled by the operator on 2026-12-12; section 3, "Clock".)*
 - **SN-2** https only, port 443 only; refuse URLs with userinfo; `ssl.create_default_context()` with hostname
   checking and TLS 1.2+; no option turns this off.
 - **SN-3** Resolve the host once; refuse unless every address is global unicast (deny loopback, RFC 1918,
