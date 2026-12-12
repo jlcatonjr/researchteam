@@ -1,6 +1,6 @@
 # Plan P11: restore a frozen `AGENTS.md` after a killed run
 
-**Week:** 2026-W50. **Status:** planned; not started. **Source:** plan P9, step P9.2
+**Week:** 2026-W50. **Status:** done on 2026-12-12 (all rows done; PR 323 merged). **Source:** plan P9, step P9.2
 (`w50-p9-ledger-verification.md`, section 2); open-items list of 2026-11-14, item 2.
 
 ## The defect
