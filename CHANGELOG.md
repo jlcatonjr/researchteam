@@ -5,6 +5,21 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### fixed (a killed `update`/`materialize` no longer loses a frozen `AGENTS.md`, plan W50-P11)
+
+- The frozen root `AGENTS.md` is snapshotted under the git directory (`<git-dir>/researchteam/frozen-agents-md.json`,
+  mode 0600, atomic) before the render. The next run restores it when the file is what the killed render left,
+  removes the snapshot when nothing changed, and otherwise refuses before rendering (a hand edit, a corrupt or
+  symlinked snapshot). SIGTERM and SIGHUP now run the normal restore. Outside git, behaviour is unchanged (in memory only).
+- Automatic restore after a hard kill follows exactly one rule: (A) the recorded rendered hash matches, or (B) with
+  no hash recorded, `AGENTS.md`'s ctime (not its mtime, which `touch` can forge) lies between the run's start less
+  1 s and the snapshot's last heartbeat plus 2 s. Rule B is refused on Windows and when the clock went back. The
+  restore is atomic and keeps the file mode. A snapshot or folder not owned by the user, group- or other-writable,
+  or over 64 MiB is refused; error messages carry no absolute path. `--dry-run` reports what it would do in one
+  line, writes nothing (no snapshot either) and still exits non-zero on a refusal. Remaining risk: an edit saved
+  within about 2 s of a hard kill can be overwritten. Resolve a refusal by deleting the snapshot or writing its
+  `original_b64` back into `AGENTS.md` first.
+
 ### added (bibliography explorer contract 1.2)
 
 - **`templates/bibliography-explorer/CONTRACT.md` 1.2** (operator rulings C1-C5 and C8, 2026-12-11, in
