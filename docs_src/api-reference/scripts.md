@@ -327,6 +327,7 @@ them with `python3 -B -I`.
 | `survey_queryplan.py` | Step G. The query-plan runner: the strict loader of a JSON query plan (nothing in it is executed) and its run over the local text store |
 | `survey_enumerate.py` | Step G. The `survey-enumerate` command: the enumeration log (4.4), its rounds and the stopping rules |
 | `survey_packets.py` | Step G. The `survey-packets` command: blind coding packets for passes A and B (section 8) |
+| `survey_quotecheck.py` | Step G. The `survey-quotecheck` command: quote re-finding at the locus or against the fetch receipt (5.4), with rule 1.10's fold and the wider comparison of 5.4's paragraph of 2026-12-12; offline only |
 | `survey_verify.py` | Step F: sign-off verification through agentteams, reached only as a child process (`sys.executable -I -c` with one fixed snippet, an allowlisted environment and an empty `HOME`); it imports no agentteams code |
 
 ### The identity registry (step B part 2)
@@ -496,6 +497,25 @@ file must pass its checks first. `<dir>` is an existing folder inside the study'
   with the same units left get the same file. The record lists gate S5, every file read (the codebooks among them)
   and the legacy exceptions. A pass with nothing left writes nothing. Refused in an author study.
 - Rule ids: `packets-gate`, `packets-author-study`, `packets-codebook`, `gate-bytes`, and the row checks' own.
+
+### Quote re-finding (step G, offline)
+
+`survey-quotecheck <project>` re-finds each quotation of the evidence file and prints one line per quotation; it
+writes nothing and opens no network connection.
+
+- A `locator` of the form `<work slug>#p<N>` is looked up in `<corpus.text>/<work slug>.jsonl`, and the quotation must
+  be a substring of that locus's text. The corpus must be declared when any row cites a locus.
+- Any other locator is checked against its fetch receipt, if one is in `evidence.receipts`: the receipt's `found`
+  must be `true` and the quotation must occur in its `context`. A row with no receipt to read is reported as needing
+  one; nothing is fetched, and no receipt is written.
+- The comparison uses rule 1.10's fold, and where that does not match, the wider fold of 5.4 (operator ruling,
+  2026-12-12): also the long s made `s`, and `æ`, `œ` and U+FB00 to U+FB06 expanded. Each line says which fold
+  matched. Rule 1.10's fold, and so every receipt id and quotation hash, is unchanged.
+- A suspected column splice (every match crosses a line break in the stored text) is reported beside a quotation
+  that was found; it never makes a quotation found or not found.
+- Exit 1 when a quotation in a counted tier is not re-found in a draft or active study (`quote-not-found`), or a
+  receipt (`receipt-malformed`) or the text store (`corpus-*`) is malformed. In a legacy study, and for a tier that
+  is not counted, a quotation that is not re-found is reported and counted.
 
 ### The explorer projection (step E)
 

@@ -16,6 +16,12 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 - **`survey-packets`** (new module `scripts/survey/survey_packets.py`; contract 6.1, 7, 8): a blind coding packet
   for pass A or B (needs gate S5), JSON Lines named by its own hash. No codes row, note, adjudication, rollup,
   agreement figure or person-level row is ever in it. Rule ids `packets-*`. Tests: `tests/test_survey_packets.py`.
+- **`survey-quotecheck`** (new module `scripts/survey/survey_quotecheck.py`; contract 5.4): re-finds each quotation
+  at its locus in the local text store or in its fetch receipt's context, offline only; a row with no receipt is
+  reported as needing one. **`docs/survey-toolkit.md` 5.4** gains a paragraph (operator ruling, 2026-12-12): a
+  wider comparison fold (long s, `æ`, `œ`, U+FB00 to U+FB06) used only to decide whether a quotation occurs; rule
+  1.10's fold, receipt ids and quotation hashes are unchanged. Tests: `tests/test_survey_quotecheck.py`.
+- Not built in step G: the fetcher and the writing of fetch receipts (no module imports a network library).
 
 ### added (survey contract version 2 in the survey tools)
 

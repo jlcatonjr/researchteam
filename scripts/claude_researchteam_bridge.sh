@@ -117,6 +117,12 @@ Commands:
                 inside the study's folder, as packet-<hash>.jsonl with a provenance record: the units
                 that pass has not coded and their evidence, never another pass, note, adjudication,
                 rollup or agreement figure, and never a person-level row.
+  survey-quotecheck <project>
+                Re-find each quotation of the evidence file at its locus in the local text store, or in
+                the context of its fetch receipt already in the repository; say per quotation whether
+                the match needed the wider fold, and report suspected splices. Fetches nothing: a row
+                with no receipt is reported as needing one. Writes nothing; exit 1 when a counted
+                quotation is not re-found (reported only in a legacy study).
   briefing-ingest <store> <briefing.json> [--as-of DATE]
                 Add one topic's briefing (dated external claims) to a gitignored briefing library;
                 replaces that topic's earlier records and prunes expired ones. Refuses a tracked store.
@@ -450,6 +456,10 @@ case "$cmd" in
   survey-packets)
     shift
     command_survey survey_packets.py "$@"
+    ;;
+  survey-quotecheck)
+    shift
+    command_survey survey_quotecheck.py "$@"
     ;;
   briefing-ingest)
     shift

@@ -126,6 +126,7 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/survey/survey_queryplan.py",
     "scripts/survey/survey_enumerate.py",
     "scripts/survey/survey_packets.py",
+    "scripts/survey/survey_quotecheck.py",
     # OrthodoxLLM Item 1: formerly seeded at init only; now synced.
     ".github/agents/interpretation-advisor.agent.md",       # above-notes (see MERGE_STRATEGIES)
     ".github/agents/references/methodology/_TEMPLATE.methodology.guide.md",

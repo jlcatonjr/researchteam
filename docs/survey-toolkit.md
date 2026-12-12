@@ -9,7 +9,10 @@ Open point 1 (the per-study log's folder and the HALT rule, 6.2) was settled on 
 fixed was changed.
 From here a change to a shape, rule or command is a new version of this contract, not an edit. The survey
 tools of steps A to D (part 1) and F are implemented, first released in researchteam 1.4.0; steps E, G and H
-are not yet (status note of 2026-12-11; no rule is changed by it). The bibliography explorer's contract 1.1
+are not yet (status note of 2026-12-11; no rule is changed by it). Step G's offline parts (`survey-enumerate` with
+the query-plan runner, `survey-packets`, `survey-quotecheck`) are implemented, not yet in a release; the fetcher and
+the writing of fetch receipts are not (status note of 2026-12-12; operator ruling: "Offline parts now; fetch as a
+design note"; no rule is changed by it). The bibliography explorer's contract 1.1
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
@@ -787,6 +790,15 @@ corpus refuses to run when it is not declared; there is no default location.
   span that runs from one column into the other is still a substring of the locus and is re-found. The
   first project found such spans in its first run and repaired each by hand to a single column.
   Whoever writes a quotation reads it at the locus (section 8); the re-finder does not stand in for that.
+
+**The re-finder's wider comparison (operator ruling, 2026-12-12).** This paragraph adds to 5.4 and changes no
+sentence above or in rule 1.10. Rule 1.10's fold stays as it is, because receipt ids and quotation hashes are
+computed with it. To decide only whether a quotation occurs at its locus, the re-finder compares with rule 1.10's
+fold first and, where that does not match, with a wider fold: rule 1.10's fold, then the long s (U+017F) made `s`,
+`æ` made `ae`, `œ` made `oe`, and the Latin presentation-form ligatures U+FB00 to U+FB06 made `ff`, `fi`, `fl`, `ffi`,
+`ffl`, `st` and `st`. It reports, for each quotation, whether the match needed the wider fold. The wider fold is used
+for nothing else. A suspected splice across interleaved columns may be reported beside a quotation that was found;
+a quotation that is not a substring of its locus under one of the two folds is never accepted.
 
 ## 6. Gates and sign-offs
 
