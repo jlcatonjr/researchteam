@@ -106,6 +106,12 @@ Commands:
                 bibliography explorer's input tables at contract 1.1 (persons.csv, evidence.csv,
                 codes.csv in <dir>, each with a provenance record), reading the project's explorer.json
                 there; refuses, writing nothing, where the projection would have to guess.
+  survey-enumerate <project> <enumeration id> [--date <date> (--candidates <file>
+               (--method <text> [--queries <text>] | --closed-list) | --run-plan) [--note <text>]]
+                Without --date, report the enumeration's stopping rule from its log; writes nothing.
+                With --date, record one round in the log (needs gate S0): the candidates come from
+                <file> (one id per line), or, with --run-plan, from running the enumeration's query
+                plan over the local text store. Refuses, writing nothing, a round with no candidates.
   briefing-ingest <store> <briefing.json> [--as-of DATE]
                 Add one topic's briefing (dated external claims) to a gitignored briefing library;
                 replaces that topic's earlier records and prunes expired ones. Refuses a tracked store.
@@ -431,6 +437,10 @@ case "$cmd" in
   survey-explorer)
     shift
     command_survey survey_explorer.py "$@"
+    ;;
+  survey-enumerate)
+    shift
+    command_survey survey_enumerate.py "$@"
     ;;
   briefing-ingest)
     shift

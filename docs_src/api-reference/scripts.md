@@ -323,6 +323,9 @@ them with `python3 -B -I`.
 | `survey_passage_registry.py` | Contract version 2 (13.6). The passage registry's objects, their `passage-registry-*` checks and their bytes; `survey-frame --registry` writes it |
 | `survey_explorer.py` | Step E. The `survey-explorer` command: the projection of a passage or work study's rows to the bibliography explorer's input tables at explorer contract 1.1 (section 9) |
 | `survey_evidence.py` | Step B. The evidence row checks with the rule ids of 4.1, the legacy exceptions, the forbidden vocabulary (5.3), the registry read, the receipt-citation check (5.4) and the re-find seam (`refind_quotation`, step G) |
+| `survey_corpus.py` | Step G. The local text store (5.4): the corpus folders, each work's loci, a work's author, and what was read with its hash; no network |
+| `survey_queryplan.py` | Step G. The query-plan runner: the strict loader of a JSON query plan (nothing in it is executed) and its run over the local text store |
+| `survey_enumerate.py` | Step G. The `survey-enumerate` command: the enumeration log (4.4), its rounds and the stopping rules |
 | `survey_verify.py` | Step F: sign-off verification through agentteams, reached only as a child process (`sys.executable -I -c` with one fixed snippet, an allowlisted environment and an empty `HOME`); it imports no agentteams code |
 
 ### The identity registry (step B part 2)
@@ -442,6 +445,39 @@ exactly as before, and one repository may hold studies of both versions.
   `passage-registry-duplicate`, `passage-registry-field`, `passage-registry-reason`, `passage-registry-code`,
   `passage-registry-evidence`. Refused in an author study, like the frame.
 - Post-steps are still not run (13.5).
+
+### Enumeration and the query-plan runner (step G)
+
+`survey-enumerate <project> <enumeration id>` reports the enumeration's stopping rule from its log and writes
+nothing. With `--date <date>` it records one round (gate S0 must let the stage run, 6.1): with
+`--candidates <file> --method <text> [--queries <text>]` the candidates are the ids in `<file>` (one per line, inside
+the study's folder); with `--candidates <file> --closed-list` they must be exactly the enumeration's `seeds`; with
+`--run-plan` they are what the enumeration's query plan finds in the local text store. `--note <text>` is optional.
+
+- The log (`enumerations[].log`, 4.4) is CSV with every cell quoted and LF endings, columns `enumeration, round,
+  date, method, queries, candidates, new, new_share, new_ids, note`. The tool supplies `round`, `candidates`, `new`,
+  `new_share` (four decimals, rounded half up) and `new_ids` (sorted); the author gives `date`, `method`, `queries`
+  and `note`. The round is appended in the shared guarded write; the log has no provenance record, like the
+  frame-change log. A round with no candidates is refused.
+- Stopping rules, from the log's rows only: `saturation` (the last `rounds_without_new` rows each have `new_share`
+  no greater than `min_new_share`), `exhaustive-corpus` (a row whose `method` is what running the query plan now
+  would write: `query-plan plan-sha256:<plan> corpus-sha256:<corpus>`), `closed-list` (a row recorded with
+  `--closed-list`), `legacy-unrecorded` (always; no round is recorded for it). The two tool-written methods cannot be
+  given with `--method`.
+- The query plan is JSON (`{"kind": "survey-query-plan", "version": "1", "unit": "locus" | "work" | "author",
+  "queries": [{"id": slug, "terms": [string, ...]}]}`), read with a strict loader: unknown keys, repeated keys and
+  NaN are refused, and nothing in it is executed, imported or passed to a shell. A query matches a locus when each
+  of its terms, folded (rule 1.10), occurs in the locus's folded text. The runner reads `corpus.text` (and
+  `corpus.works` for `author`) and nothing else; it refuses a plan gate S0 does not cover, and, where S0 is
+  `CLEARED`, a plan whose bytes are not the ones the cleared manifest lists (`gate-bytes`).
+- Since step G the validator requires gate S0 to cover an enumeration's `query_plan` (`not-covered-s0`).
+- Rule ids: `enumeration-unknown`, `enumeration-log-columns`, `enumeration-log-form`, `enumeration-log-row`,
+  `enumeration-gate`, `enumeration-fact`, `enumeration-method-reserved`, `enumeration-candidates`,
+  `enumeration-candidate-id`, `enumeration-candidate-duplicate`, `enumeration-closed-list`,
+  `enumeration-empty-round`, `enumeration-legacy-unrecorded`; `query-plan-undeclared`, `query-plan-uncovered`,
+  `query-plan-format`, `query-plan-read`, `query-plan-shape`, `query-plan-id-duplicate`, `query-plan-term`;
+  `corpus-undeclared`, `corpus-file`, `corpus-line`, `corpus-locus`, `corpus-locus-duplicate`,
+  `corpus-work-missing`, `corpus-work`; `gate-bytes`.
 
 ### The explorer projection (step E)
 

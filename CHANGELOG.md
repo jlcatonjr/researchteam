@@ -5,6 +5,15 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### added (survey toolkit step G, offline parts)
+
+- **`survey-enumerate`** (new modules `scripts/survey/survey_enumerate.py`, `survey_queryplan.py`,
+  `survey_corpus.py`; contract 4.4, 5.4, 6.1): reports an enumeration's stopping rule from its log, and with
+  `--date` records a round (needs gate S0). `--run-plan` runs the enumeration's JSON query plan over the local text
+  store only; the plan is read with a strict loader and nothing in it is executed. Rule ids `enumeration-*`,
+  `query-plan-*`, `corpus-*`, `gate-bytes`. The validator now requires gate S0 to cover an enumeration's
+  `query_plan` (`not-covered-s0`); no study in the tests or fixtures changes. Tests: `tests/test_survey_enumerate.py`.
+
 ### added (survey contract version 2 in the survey tools)
 
 - **Survey tools implement contract version 2** (`docs/survey-toolkit.md` section 13). A study may declare

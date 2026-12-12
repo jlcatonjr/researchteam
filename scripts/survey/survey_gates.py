@@ -21,8 +21,8 @@ from pathlib import Path
 import survey_ledger
 import survey_verify
 from survey_core import (
-    GATES, MAX_JSON_BYTES, Finding, canonical_json, file_identity, file_sha256, load_json_strict, read_capped,
-    q, reason, sha256_bytes,
+    GATES, MAX_JSON_BYTES, TEXT_SUFFIXES, Finding, canonical_json, file_identity, file_sha256, load_json_strict,
+    read_capped, q, reason, sha256_bytes,
 )
 
 __all__ = ["GATES"]  # re-exported: the commands take the gate list from here or from survey_core
@@ -399,3 +399,30 @@ def require_gate(study, gate: str, ledger=None, verifier=None) -> tuple:
     if st.manifest_sha256:
         record["manifest_sha256"] = st.manifest_sha256
     return decision, record, st
+
+
+def cleared_bytes(study, gate: str, status, items: list) -> list:
+    """For a stage that reads a file its gate clears (step G: the query plan under S0, the codebooks under S5), after
+    :func:`require_gate`: the stage uses exactly the bytes the cleared manifest lists (the note on
+    :func:`require_gate`; @security case 43). *items* is ``[(repo_rel, bytes read)]``. Where the gate is ``CLEARED``,
+    the manifest is built again and must be the one that was checked (``status.manifest_sha256``), and each item's
+    bytes, hashed as a manifest hashes them (6.1), must be its entry. In any other state there is nothing cleared to
+    compare with, and the stage's record carries the state (4.6). Returns findings (``gate-bytes``); any finding
+    refuses the stage."""
+    if status is None or not status.declared or status.state != CLEARED:
+        return []
+    where = f"gate {gate}"
+    try:
+        manifest = build_manifest(study, gate)
+    except ManifestError as exc:
+        return [Finding("gate-bytes", where, f"the manifest cannot be built again: {reason(exc)}")]
+    if sha256_bytes(manifest) != status.manifest_sha256:
+        return [Finding("gate-bytes", where, "a covered file changed after the gate was checked; nothing is run")]
+    entries = {e["path"]: e["sha256"] for e in load_json_strict(manifest, where)[0]["files"]}
+    findings = []
+    for rel, data in items:
+        hashed = data.replace(b"\r\n", b"\n") if rel.endswith(TEXT_SUFFIXES) else data
+        if entries.get(rel) != sha256_bytes(hashed):
+            findings.append(Finding("gate-bytes", rel, f"the bytes read are not the bytes gate {gate}'s cleared "
+                                    "manifest lists for this file; nothing is run"))
+    return findings
