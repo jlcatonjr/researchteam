@@ -7,18 +7,22 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ### added (survey toolkit step G, offline parts)
 
-- **`survey-enumerate`** (new modules `scripts/survey/survey_enumerate.py`, `survey_queryplan.py`,
-  `survey_corpus.py`; contract 4.4, 5.4, 6.1): reports an enumeration's stopping rule from its log, and with
-  `--date` records a round (needs gate S0). `--run-plan` runs the enumeration's JSON query plan over the local text
-  store only; the plan is read with a strict loader and nothing in it is executed. Rule ids `enumeration-*`,
-  `query-plan-*`, `corpus-*`, `gate-bytes`. The validator now requires gate S0 to cover an enumeration's
-  `query_plan` (`not-covered-s0`); no study in the tests or fixtures changes. Tests: `tests/test_survey_enumerate.py`.
+- **`survey-enumerate`** (new module `scripts/survey/survey_enumerate.py`; contract 4.4, 6.1): reports an
+  enumeration's stopping rule from its log, and with `--date` records a round by hand (`--candidates` with
+  `--method` or `--closed-list`; needs gate S0). The query-plan runner is held (operator ruling, 2026-12-12), so an
+  `exhaustive-corpus` stopping rule is reported not met, with the runner named as not available. Rule ids
+  `enumeration-*`. Tests: `tests/test_survey_enumerate.py`.
+- **Gate S0 covers a query plan in version 2 only** (operator ruling, 2026-12-12; `docs/survey-toolkit.md` 13): in
+  a version 2 study the validator requires gate S0 to cover an enumeration's `query_plan` (`not-covered-s0`); version
+  0 and 1 studies are checked exactly as before. `scripts/survey/study.schema.json` is regenerated.
 - **`survey-packets`** (new module `scripts/survey/survey_packets.py`; contract 6.1, 7, 8): a blind coding packet
   for pass A or B (needs gate S5), JSON Lines named by its own hash. No codes row, note, adjudication, rollup,
   agreement figure or person-level row is ever in it. Rule ids `packets-*`. Tests: `tests/test_survey_packets.py`.
 - **`survey-quotecheck`** (new module `scripts/survey/survey_quotecheck.py`; contract 5.4): re-finds each quotation
   at its locus in the local text store or in its fetch receipt's context, offline only; a row with no receipt is
-  reported as needing one. **`docs/survey-toolkit.md` 5.4** gains a paragraph (operator ruling, 2026-12-12): a
+  reported as needing one. It reads the text store through the new module `scripts/survey/survey_corpus.py`
+  (rule ids `corpus-*`); the gate check `cleared_bytes` (`gate-bytes`) is used by `survey-packets`.
+  **`docs/survey-toolkit.md` 5.4** gains a paragraph (operator ruling, 2026-12-12): a
   wider comparison fold (long s, `æ`, `œ`, U+FB00 to U+FB06) used only to decide whether a quotation occurs; rule
   1.10's fold, receipt ids and quotation hashes are unchanged. Tests: `tests/test_survey_quotecheck.py`.
 - Not built in step G: the fetcher and the writing of fetch receipts (no module imports a network library).

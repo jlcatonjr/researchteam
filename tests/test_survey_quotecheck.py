@@ -233,7 +233,7 @@ def test_usage_errors_exit_2(tmp_path):
 NETWORK = {"urllib", "http", "socket", "ssl", "ftplib", "smtplib", "asyncio", "requests", "httpx"}
 
 
-@pytest.mark.parametrize("module", ["survey_quotecheck", "survey_corpus", "survey_queryplan", "survey_enumerate",
+@pytest.mark.parametrize("module", ["survey_quotecheck", "survey_corpus", "survey_enumerate",
                                     "survey_packets"])
 def test_no_step_g_module_imports_a_network_module(module):
     names = set()

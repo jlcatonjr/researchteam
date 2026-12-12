@@ -107,11 +107,11 @@ Commands:
                 codes.csv in <dir>, each with a provenance record), reading the project's explorer.json
                 there; refuses, writing nothing, where the projection would have to guess.
   survey-enumerate <project> <enumeration id> [--date <date> (--candidates <file>
-               (--method <text> [--queries <text>] | --closed-list) | --run-plan) [--note <text>]]
+               (--method <text> [--queries <text>] | --closed-list)) [--note <text>]]
                 Without --date, report the enumeration's stopping rule from its log; writes nothing.
                 With --date, record one round in the log (needs gate S0): the candidates come from
-                <file> (one id per line), or, with --run-plan, from running the enumeration's query
-                plan over the local text store. Refuses, writing nothing, a round with no candidates.
+                <file> (one id per line). exhaustive-corpus is reported not met: the query-plan runner
+                is not available. Refuses, writing nothing, a round with no candidates.
   survey-packets <project> --pass A|B --out <dir>
                 Build a blind coding packet for one pass (needs gate S5) into <dir>, an existing folder
                 inside the study's folder, as packet-<hash>.jsonl with a provenance record: the units

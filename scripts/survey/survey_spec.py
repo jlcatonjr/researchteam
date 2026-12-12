@@ -433,8 +433,8 @@ SEMANTIC_RULES = (
     ("reader-missing", 122, "evidence.format plugin without evidence.reader"),
     ("reader-unexpected", 122, "evidence.reader when evidence.format is not plugin (contract silent; refused)"),
     ("file-missing", 217, "a referenced input file that does not exist, unless status is draft"),
-    ("not-covered-s0", 220, "a plug-in, bucket table, vocabulary file, stop-words file or query plan not covered by "
-                            "gate S0"),
+    ("not-covered-s0", 220, "a plug-in, bucket table, vocabulary file or stop-words file not covered by gate S0; in a "
+                            "version 2 study, also a query plan (operator ruling, 2026-12-12)"),
     ("legacy-exceptions-status", 224, "evidence.legacy_exceptions in a study that is not legacy"),
     ("legacy-exceptions-uncovered", 224, "evidence.legacy_exceptions naming a file that no gate covers"),
     ("post-step-uncovered", 226, "a post_steps file that no gate covers"),
@@ -464,9 +464,7 @@ MAY_BE_ABSENT = (
     re.compile(r"^/outcomes/\d+/source/adjudications$"),
 )
 _COVERS = re.compile(r"^/signoffs/gates/(%s)/covers/\d+$" % "|".join(map(re.escape, GATES)))
-#: The files that gate S0 must cover (section 3, line 220; 5.1, 5.3). The query plan is step G's addition: 6.1
-#: (line 797) has S0 clear "the files [the specification] declares" before enumeration runs, and the query-plan
-#: runner reads the plan as the enumeration stage's input. No study in this repository's tests or fixtures changes.
+#: The files that gate S0 must cover (section 3, line 220; 5.1, 5.3).
 MUST_BE_S0 = (
     re.compile(r"^/evidence/reader/file$"),
     re.compile(r"^/attributes/\d+/bucketer/plugin/file$"),
@@ -474,6 +472,10 @@ MUST_BE_S0 = (
     re.compile(r"^/attributes/\d+/bucketer/table$"),
     re.compile(r"^/vocabulary/forbidden$"),
     re.compile(r"^/identity/stop_words$"),
+)
+#: What gate S0 must also cover in a version 2 study only (operator ruling, 2026-12-12; docs/survey-toolkit.md 13):
+#: a declared query plan, the enumeration stage's input that 6.1 has S0 clear. Versions 0 and 1 are unchanged.
+MUST_BE_S0_V2 = (
     re.compile(r"^/enumerations/\d+/query_plan$"),
 )
 
@@ -790,10 +792,13 @@ def check_files(study: Study) -> list[Finding]:
         if not exists and not draft and not any(p.match(ptr) for p in MAY_BE_ABSENT):
             out.append(Finding("file-missing", where(ptr), f"{q(rp.declared)} does not exist"))
     s0 = study.covered("S0")
+    must = MUST_BE_S0 + (MUST_BE_S0_V2 if spec.get("schema_version") == V2 else ())
     for ptr, rp in study.paths.items():
-        if any(p.match(ptr) for p in MUST_BE_S0) and rp.identity not in s0:
+        if any(p.match(ptr) for p in must) and rp.identity not in s0:
             out.append(Finding("not-covered-s0", where(ptr), f"{q(rp.declared)} must be covered by gate S0 "
-                               "(section 3; 5.1, 5.3; a query plan, 6.1)"))
+                               "(section 3; 5.1, 5.3)" + ("" if any(p.match(ptr) for p in MUST_BE_S0) else
+                                                         "; a query plan, in version 2 (6.1; operator ruling, "
+                                                         "2026-12-12)")))
     any_gate = set().union(*(study.covered(g) for g in spec["signoffs"]["gates"])) if spec["signoffs"]["gates"] \
         else set()
     rp = study.paths.get("/evidence/legacy_exceptions")

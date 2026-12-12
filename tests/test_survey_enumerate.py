@@ -1,8 +1,7 @@
 """Step G: survey-enumerate, the enumeration log and its stopping rules (contract 4.4, lines 451-465; 6.1, line 797),
-and the query-plan runner over the local text store (5.4, lines 770-772). Every repository is built from the invented
-study in a temporary folder."""
+and gate S0's coverage of a query plan in version 2 only (operator ruling, 2026-12-12). Every repository is built from
+the invented study in a temporary folder."""
 import ast
-import json
 import sys
 
 import pytest
@@ -15,7 +14,6 @@ _saved = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
 import survey_enumerate as en  # noqa: E402
 import survey_gates as gates  # noqa: E402
-import survey_queryplan as qp  # noqa: E402
 import survey_spec as sp  # noqa: E402
 sys.dont_write_bytecode = _saved
 
@@ -201,142 +199,87 @@ def test_legacy_unrecorded_is_always_met_and_takes_no_round(tmp_path):
     assert code == 1 and "[enumeration-legacy-unrecorded]" in out
 
 
-# --------------------------------------------------------------------------- the query-plan runner (5.4)
-PLAN = {"kind": "survey-query-plan", "version": "1", "unit": "locus",
-        "queries": [{"id": "slack", "terms": ["Slack"]}, {"id": "lamp-bell", "terms": ["lamp", "BELL"]}]}
-TEXTS = {
-    "logbook-01": [("logbook-01#p1", "Fair wind."), ("logbook-01#p3", "We rang the bell at slack water.")],
-    "minutes-01": [("minutes-01#p2", "The guild resolved to keep the lamp and the bell.")],
-    "register-02": [("register-02#p4", "He kept the light on the north quay.")],
-}
-
-
-def _corpus(root, plan=PLAN, texts=TEXTS, kind="exhaustive-corpus", works=None):
-    base = root / STUDY_REL / "corpus"
-    (base / "text").mkdir(parents=True, exist_ok=True)
-    (base / "works").mkdir(parents=True, exist_ok=True)
-    for slug, lines in texts.items():
-        (base / "text" / f"{slug}.jsonl").write_text(
-            "".join(json.dumps({"locus_id": loc, "text": t}) + "\n" for loc, t in lines), encoding="utf-8")
-    for slug, author in (works or {}).items():
-        (base / "works" / f"{slug}.json").write_text(json.dumps({"author": author}), encoding="utf-8")
-    (root / STUDY_REL / "plans" / "query_plan.json").write_text(json.dumps(plan), encoding="utf-8")
-
+# --------------------------------------------------------------------------- exhaustive-corpus, runner held
+def test_exhaustive_corpus_is_reported_not_met_because_the_runner_is_not_available(tmp_path):
     def mutate(s):
-        s["corpus"] = {"text": "corpus/text", "works": "corpus/works"}
-        s["enumerations"][0]["query_plan"] = "plans/query_plan.json"
-        s["enumerations"][0]["stopping_rule"] = {"kind": kind}
-        s["signoffs"]["gates"]["S0"]["covers"].append("plans/query_plan.json")
+        s["enumerations"][0]["stopping_rule"] = {"kind": "exhaustive-corpus"}
+    root = make_repo(tmp_path, mutate)
+    code, out, _ = _round(root, clear(root, "S0"), "a", "b")
+    assert code == 0, out
+    assert "exhaustive-corpus: not met; the query-plan runner is not available" in out
+    assert "exhaustive-corpus: not met; the query-plan runner is not available" in _enum(root)[1]
+
+
+@pytest.mark.parametrize("method", ["query-plan", "query-plan plan-sha256:x corpus-sha256:y"])
+def test_a_query_plan_method_cannot_be_given_by_hand(tmp_path, method):
+    root = make_repo(tmp_path)
+    code, out, _ = _enum(root, "--date", "d", "--candidates", _cands(root, "a"), "--method", method,
+                         verifier=clear(root, "S0"))
+    assert code == 1 and "[enumeration-method-reserved]" in out and not (root / LOG).exists()
+
+
+# --------------------------------------------------------------------------- R-A: S0 covers a query plan in v2 only
+def _uncovered_plan(root, version):
+    def mutate(s):
+        s["schema_version"] = version
+        s["signoffs"]["gates"]["S0"]["covers"].remove("plans/query_plan.md")
     edit_spec(root, mutate)
+    return sp.load_study("tidebell", root).findings
 
 
-def test_the_runner_records_the_whole_plan_over_the_local_corpus(tmp_path):
+def _main_findings(root, version):
+    """The findings main's validator gives: the same study checked with main's MUST_BE_S0 and no version 2 addition."""
+    saved = sp.MUST_BE_S0_V2
+    sp.MUST_BE_S0_V2 = ()
+    try:
+        return _uncovered_plan(root, version)
+    finally:
+        sp.MUST_BE_S0_V2 = saved
+
+
+def _key(findings):
+    return [(f.rule, f.where, f.message) for f in findings]
+
+
+def test_a_version_1_query_plan_s0_does_not_cover_validates_as_on_main(tmp_path):
     root = make_repo(tmp_path)
-    _corpus(root)
-    v = clear(root, "S0")
-    code, out, _ = _enum(root, "--date", "2026-12-03", "--run-plan", verifier=v)
-    assert code == 0, out
-    row = (root / LOG).read_text(encoding="utf-8").splitlines()[1]
-    assert '"slack;lamp-bell","2","2","1.0000","logbook-01#p3;minutes-01#p2"' in row
-    assert '"query-plan plan-sha256:' in row and " corpus-sha256:" in row
-    assert "exhaustive-corpus: met by round 1" in out
-    # The corpus changes: the round no longer ran the plan over the corpus as it is now.
-    (root / STUDY_REL / "corpus" / "text" / "new-01.jsonl").write_text(
-        json.dumps({"locus_id": "new-01#p1", "text": "slack"}) + "\n", encoding="utf-8")
-    assert "exhaustive-corpus: not met" in _enum(root)[1]
+    found = _uncovered_plan(root, "1")
+    assert _key(found) == _key(_main_findings(make_repo(tmp_path / "main"), "1"))
+    assert not [f for f in found if f.rule == "not-covered-s0"]
+    assert run(survey_validate, "--root", str(root), "tidebell")[0] == 0
 
 
-@pytest.mark.parametrize("unit, expected", [("work", "logbook-01;minutes-01"), ("author", "guild-01;warden-01")])
-def test_the_plan_yields_works_or_authors(tmp_path, unit, expected):
+def test_the_same_spec_at_version_2_reports_not_covered_s0(tmp_path):
     root = make_repo(tmp_path)
-    _corpus(root, dict(PLAN, unit=unit), works={"logbook-01": "warden-01", "minutes-01": "guild-01",
-                                                 "register-02": "warden-02"})
-    code, out, _ = _enum(root, "--date", "d", "--run-plan", verifier=clear(root, "S0"))
-    assert code == 0, out
-    assert f'"{expected}"' in (root / LOG).read_text(encoding="utf-8")
+    found = _uncovered_plan(root, "2")
+    extra = [f for f in found if f not in _main_findings(make_repo(tmp_path / "main"), "2")]
+    assert [(f.rule, f.where.split("#")[1]) for f in extra] == [("not-covered-s0", "/enumerations/0/query_plan")]
+    assert "operator ruling, 2026-12-12" in extra[0].message
 
 
-def test_a_plan_s0_does_not_cover_is_not_run_and_the_validator_says_so(tmp_path):
-    root = make_repo(tmp_path)
-    _corpus(root)
-    edit_spec(root, lambda s: s["signoffs"]["gates"]["S0"]["covers"].remove("plans/query_plan.json"))
-    study = sp.load_study("tidebell", root)
-    assert [f.where.split("#")[1] for f in study.findings if f.rule == "not-covered-s0"] == [
-        "/enumerations/0/query_plan"]
-
-
-def test_the_invented_study_still_validates_with_the_query_plan_in_s0s_set(tmp_path):
+def test_the_invented_study_still_validates(tmp_path):
     root = make_repo(tmp_path)
     assert run(survey_validate, "--root", str(root), "tidebell")[0] == 0
-    assert any(p.match("/enumerations/0/query_plan") for p in sp.MUST_BE_S0)
+    assert not any(p.match("/enumerations/0/query_plan") for p in sp.MUST_BE_S0)
 
 
-def test_a_markdown_plan_is_not_run(tmp_path):
-    root = make_repo(tmp_path)  # the invented study's plan is plans/query_plan.md, a document for people
-    edit_spec(root, lambda s: s.update(corpus={"text": "rows"}))
-    code, out, _ = _enum(root, "--date", "d", "--run-plan", verifier=clear(root, "S0"))
-    assert code == 1 and "[query-plan-format]" in out and not (root / LOG).exists()
-
-
-@pytest.mark.parametrize("text, rule", [
-    ('{"kind": "survey-query-plan", "version": "1", "unit": "locus", "queries": [], "extra": 1}', "query-plan-shape"),
-    ('{"kind": "survey-query-plan", "version": "1", "unit": "locus", "unit": "work", "queries": []}',
-     "query-plan-shape"),
-    ('{"kind": "survey-query-plan", "version": "1", "unit": "locus", "queries": [{"id": "a", "terms": [NaN]}]}',
-     "query-plan-shape"),
-    ('{"kind": "survey-query-plan", "version": "1", "unit": "sentence", "queries": [{"id": "a", "terms": ["x"]}]}',
-     "query-plan-shape"),
-    ('{"kind": "survey-query-plan", "version": "1", "unit": "locus", "queries": [{"id": "a", "terms": ["x"]},'
-     ' {"id": "a", "terms": ["y"]}]}', "query-plan-id-duplicate"),
-    ('{"kind": "survey-query-plan", "version": "1", "unit": "locus", "queries": [{"id": "a", "terms": [" - "]}]}',
-     "query-plan-term"),
-    ('{"kind": "survey-query-plan", "version": "1", "unit": "locus", "queries": [{"id": "a", "terms": ["x"],'
-     ' "run": "rm -rf /"}]}', "query-plan-shape"),
-])
-def test_the_strict_loader_refuses_anything_but_the_declared_shape(text, rule):
-    plan, findings = qp.load_plan(text.encode("utf-8"), "plan.json")
-    assert plan is None and rule in {f.rule for f in findings}
-
-
-@pytest.mark.parametrize("line, rule", [("not json", "corpus-line"), ('{"locus_id": "other-01#p1", "text": "x"}',
-                                                                      "corpus-locus"),
-                                        ('{"locus_id": "logbook-01#p1"}', "corpus-line")])
-def test_a_malformed_text_store_refuses_the_run(tmp_path, line, rule):
+def test_cleared_bytes_holds_a_stage_to_the_bytes_the_gate_cleared(tmp_path):
     root = make_repo(tmp_path)
-    _corpus(root)
-    (root / STUDY_REL / "corpus" / "text" / "logbook-01.jsonl").write_text(line + "\n", encoding="utf-8")
-    v = clear(root, "S0")
-    before = tree(root)
-    code, out, _ = _enum(root, "--date", "d", "--run-plan", verifier=v)
-    assert code == 1 and f"[{rule}]" in out and tree(root) == before
-
-
-def test_the_runner_refuses_without_a_declared_corpus(tmp_path):
-    root = make_repo(tmp_path)
-    _corpus(root)
-    edit_spec(root, lambda s: s.pop("corpus"))
-    code, out, _ = _enum(root, "--date", "d", "--run-plan", verifier=clear(root, "S0"))
-    assert code == 1 and "[corpus-undeclared]" in out
-
-
-def test_the_plan_run_is_exactly_the_cleared_bytes(tmp_path):
-    root = make_repo(tmp_path)
-    _corpus(root)
     v = clear(root, "S0")
     study = sp.load_study("tidebell", root)
     decision, _rec, status = gates.require_gate(study, "S0", verifier=v)
     assert decision == "runs" and status.state == "CLEARED"
-    rel = f"{STUDY_REL}/plans/query_plan.json"
+    rel = f"{STUDY_REL}/tables/harbour.csv"
     data = (root / rel).read_bytes()
     assert gates.cleared_bytes(study, "S0", status, [(rel, data)]) == []
-    assert [f.rule for f in gates.cleared_bytes(study, "S0", status, [(rel, data + b" ")])] == ["gate-bytes"]
-    (root / rel).write_bytes(data + b" ")  # swapped after the check
+    assert [f.rule for f in gates.cleared_bytes(study, "S0", status, [(rel, data + b"x")])] == ["gate-bytes"]
+    (root / rel).write_bytes(data + b"x")  # swapped after the check
     assert [f.rule for f in gates.cleared_bytes(study, "S0", status, [(rel, data)])] == ["gate-bytes"]
 
 
 # --------------------------------------------------------------------------- the command line and the modules
-@pytest.mark.parametrize("args", [["--date", "d"], ["--date", "d", "--run-plan", "--method", "m"],
-                                  ["--candidates", "c", "--method", "m"], ["--run-plan", "--closed-list", "--date", "d"],
+@pytest.mark.parametrize("args", [["--date", "d"], ["--date", "d", "--run-plan"],
+                                  ["--candidates", "c", "--method", "m"], ["--closed-list", "--date", "d"],
                                   ["--date", "d", "--candidates", "c"]])
 def test_usage_errors_exit_2(tmp_path, args):
     root = make_repo(tmp_path)
@@ -363,7 +306,7 @@ def imported(path) -> set:
     return names
 
 
-@pytest.mark.parametrize("module", ["survey_enumerate", "survey_queryplan", "survey_corpus"])
+@pytest.mark.parametrize("module", ["survey_enumerate", "survey_corpus"])
 def test_the_step_g_modules_import_no_network_and_no_clock_module(module):
     names = imported(SURVEY / f"{module}.py")
     assert not names & NETWORK and not names & CLOCK, names

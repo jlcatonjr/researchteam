@@ -402,7 +402,7 @@ def require_gate(study, gate: str, ledger=None, verifier=None) -> tuple:
 
 
 def cleared_bytes(study, gate: str, status, items: list) -> list:
-    """For a stage that reads a file its gate clears (step G: the query plan under S0, the codebooks under S5), after
+    """For a stage that reads a file its gate clears (step G: the codebooks under S5), after
     :func:`require_gate`: the stage uses exactly the bytes the cleared manifest lists (the note on
     :func:`require_gate`; @security case 43). *items* is ``[(repo_rel, bytes read)]``. Where the gate is ``CLEARED``,
     the manifest is built again and must be the one that was checked (``status.manifest_sha256``), and each item's

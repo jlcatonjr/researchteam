@@ -1,6 +1,5 @@
 """``survey-enumerate <project> <enumeration id>`` and, to record a round, ``--date <date>`` with one of
-``--candidates <file> --method <text> [--queries <text>]``, ``--candidates <file> --closed-list`` or ``--run-plan``,
-and ``--note <text>`` (contract section 7, line 939; 4.4, lines 451-465; 6.1, line 797): record an enumeration round
+``--candidates <file> --method <text> [--queries <text>]`` or ``--candidates <file> --closed-list``, and ``--note <text>`` (contract section 7, line 939; 4.4, lines 451-465; 6.1, line 797): record an enumeration round
 in the enumeration's log and report the stopping rule.
 
 - **The log** is the file the enumeration's ``log`` names (line 456): CSV, every cell quoted, lines ending in LF, the
@@ -16,14 +15,12 @@ in the enumeration's log and report the stopping rule.
 - **Gate S0** must let the stage run (6.1, line 797: enumeration refuses without it; ``require_gate``). Reporting
   without recording reads no gate and writes nothing.
 - **The stopping rule** is computed from the log's rows only (line 457), and printed: ``saturation`` from the last
-  ``rounds_without_new`` rows' ``new_share``; ``exhaustive-corpus`` from a row whose ``method`` is the one running the
-  query plan now would write; ``closed-list`` from a row recorded with ``--closed-list``; ``legacy-unrecorded``
+  ``rounds_without_new`` rows' ``new_share``; ``exhaustive-corpus`` is reported not met, because the query-plan
+  runner that alone could record a round meeting it is not available (held, operator ruling 2026-12-12); ``closed-list`` from a row recorded with ``--closed-list``; ``legacy-unrecorded``
   always (line 465).
-- ``--run-plan`` runs the enumeration's query plan over the local text store (``survey_queryplan``) and records its
-  candidates as the round; ``method`` is then ``query-plan plan-sha256:<plan> corpus-sha256:<corpus>`` and
-  ``queries`` the plan's query ids. ``--closed-list`` records a round whose candidates are exactly the enumeration's
-  ``seeds``, with ``method`` ``closed-list``. Neither method may be given by hand (``enumeration-method-reserved``):
-  a stopping rule cannot be met by assertion (line 457).
+- ``--closed-list`` records a round whose candidates are exactly the enumeration's
+  ``seeds``, with ``method`` ``closed-list``. Neither ``closed-list`` nor a ``method`` beginning ``query-plan`` may be
+  given by hand (``enumeration-method-reserved``): a stopping rule cannot be met by assertion (line 457).
 
 Exit 0 when the round is written (or when only reporting), 1 when refused, 2 on a usage error.
 """
@@ -48,9 +45,8 @@ from survey_core import (  # noqa: E402
 )
 from survey_final import locate_in_study  # noqa: E402
 from survey_finalize import write_outputs  # noqa: E402
-from survey_gates import REFUSES, cleared_bytes, require_gate  # noqa: E402
+from survey_gates import REFUSES, require_gate  # noqa: E402
 from survey_provenance import MAX_INPUT_BYTES  # noqa: E402
-from survey_queryplan import load_plan, plan_method, read_plan, run_plan  # noqa: E402
 from survey_spec import load_study  # noqa: E402
 
 PROG = "survey_enumerate.py"
@@ -60,7 +56,7 @@ COLUMNS = ("enumeration", "round", "date", "method", "queries", "candidates", "n
 CLOSED_LIST = "closed-list"
 QUERY_PLAN = "query-plan"
 VALUE_FLAGS = ("--date", "--candidates", "--method", "--queries", "--note")
-SWITCHES = ("--closed-list", "--run-plan")
+SWITCHES = ("--closed-list",)
 
 
 def refuse(msg: str) -> int:
@@ -72,7 +68,7 @@ def parse(argv: list) -> tuple:
     """``(root, project, enumeration id, round)``: *round* is None (report only) or the flags given."""
     args = list(argv)
     usage = (f"usage: {PROG} [--root DIR] <project> <enumeration id> [--date <date> (--candidates <file> "
-             "(--method <text> [--queries <text>] | --closed-list) | --run-plan) [--note <text>]]")
+             "(--method <text> [--queries <text>] | --closed-list)) [--note <text>]]")
     found = {}
     for flag in VALUE_FLAGS:
         if flag not in args:
@@ -91,11 +87,10 @@ def parse(argv: list) -> tuple:
     root, project, extra = parse_args(args, PROG, ("enumeration id",))
     if not found:
         return root, project, extra[0], None
-    plan, closed, cands = "--run-plan" in found, "--closed-list" in found, "--candidates" in found
+    closed, cands = "--closed-list" in found, "--candidates" in found
     ok = "--date" in found and (
-        (plan and not (cands or closed or "--method" in found or "--queries" in found))
-        or (cands and closed and not ("--method" in found or "--queries" in found))
-        or (cands and not closed and not plan and "--method" in found))
+        (cands and closed and not ("--method" in found or "--queries" in found))
+        or (cands and not closed and "--method" in found))
     if not ok:
         raise SurveyUsageError(usage)
     return root, project, extra[0], found
@@ -176,9 +171,8 @@ def known_ids(rows: list) -> set:
 
 
 # --------------------------------------------------------------------------- the stopping rule (lines 460-465)
-def stopping_rule(enumeration: dict, rows: list, plan_method_now: str | None, why_no_plan: str) -> tuple:
-    """``(met, explanation)``, from the log's rows only (line 457), and for ``exhaustive-corpus`` the ``method`` a
-    run of the plan would write now (None, with *why_no_plan*, when the plan or the corpus cannot be read)."""
+def stopping_rule(enumeration: dict, rows: list) -> tuple:
+    """``(met, explanation)``, from the log's rows only (line 457)."""
     rule = enumeration["stopping_rule"]
     kind = rule["kind"]
     if kind == "legacy-unrecorded":
@@ -192,12 +186,9 @@ def stopping_rule(enumeration: dict, rows: list, plan_method_now: str | None, wh
                      f"than {rule['min_new_share']}; {len(rows)} round(s) recorded, the last {min(k, len(rows))}: "
                      f"{shares}")
     if kind == "exhaustive-corpus":
-        if plan_method_now is None:
-            return False, f"exhaustive-corpus: not met; the query plan cannot be run now ({why_no_plan})"
-        hit = [r["round"] for r in rows if r["method"] == plan_method_now]
-        return bool(hit), ("exhaustive-corpus: " + (f"met by round {hit[0]}, which ran the whole query plan, as it "
-                           "is now, over the corpus as it is now" if hit else "not met; no round ran the query plan "
-                           "as it is now over the corpus as it is now (line 463)"))
+        return False, ("exhaustive-corpus: not met; the query-plan runner is not available (held, operator ruling "
+                       "2026-12-12), so no round can be recorded that ran the whole query plan over the corpus "
+                       "(line 463)")
     hit = [r["round"] for r in rows if r["method"] == CLOSED_LIST]
     return bool(hit), ("closed-list: " + (f"met by round {hit[0]}, which went through the whole list" if hit else
                        "not met; no round went through the whole list (line 464)"))
@@ -252,7 +243,7 @@ def check_facts(found: dict) -> list:
     method = found.get("--method", "")
     if method == CLOSED_LIST or method.startswith(QUERY_PLAN):
         out.append(Finding("enumeration-method-reserved", "--method", f"{q(method)} is written by the tool only "
-                           "(--closed-list, --run-plan): a stopping rule is not met by assertion (line 457)"))
+                           "(--closed-list; a query-plan round only by the runner, which is not available): a stopping rule is not met by assertion (line 457)"))
     return out
 
 
@@ -302,7 +293,7 @@ def main(argv=None, verifier=None) -> int:
         print_findings(facts)
         return refuse("the round's facts are not usable; nothing was written")
     # The gate before anything is read or run (6.1, line 797; the note on require_gate).
-    decision, gate_record, status = require_gate(study, GATE, verifier=verifier)
+    decision, gate_record, _status = require_gate(study, GATE, verifier=verifier)
     if decision == REFUSES:
         print_findings([Finding("enumeration-gate", f"gate {GATE}", f"gate {GATE} is {gate_record['state']} "
                                 f"({gate_record.get('enforce') or 'not declared'}); the enumeration stage refuses "
@@ -311,27 +302,20 @@ def main(argv=None, verifier=None) -> int:
     guards = {study.spec_rel: sha256_bytes(study.spec_bytes),
               log_rp.repo_rel: sha256_bytes(log_data) if log_data is not None else None}
     queries, note = found.get("--queries", ""), found.get("--note", "")
-    if "--run-plan" in found:
-        ran = run_plan_round(study, index, status)
-        if ran[0] is None:
-            return ran[1]
-        candidates, method, queries, read = ran
-        guards.update(read)
-    else:
-        rel, data, candidates, cand_findings = read_candidates(study, found["--candidates"])
-        if cand_findings:
-            print_findings(cand_findings)
-            return refuse("the candidates file is not usable; nothing was written")
-        guards[rel] = sha256_bytes(data)
-        method = found.get("--method", "")
-        if "--closed-list" in found:
-            seeds = enumeration.get("seeds")
-            if not seeds or sorted(set(seeds)) != candidates:
-                print_findings([Finding("enumeration-closed-list", rel, "a closed-list round's candidates are "
-                                        "exactly the enumeration's seeds, the declared list (line 464)" +
-                                        ("" if seeds else "; the enumeration declares no seeds"))])
-                return refuse("nothing was written")
-            method = CLOSED_LIST
+    rel, data, candidates, cand_findings = read_candidates(study, found["--candidates"])
+    if cand_findings:
+        print_findings(cand_findings)
+        return refuse("the candidates file is not usable; nothing was written")
+    guards[rel] = sha256_bytes(data)
+    method = found.get("--method", "")
+    if "--closed-list" in found:
+        seeds = enumeration.get("seeds")
+        if not seeds or sorted(set(seeds)) != candidates:
+            print_findings([Finding("enumeration-closed-list", rel, "a closed-list round's candidates are "
+                                    "exactly the enumeration's seeds, the declared list (line 464)" +
+                                    ("" if seeds else "; the enumeration declares no seeds"))])
+            return refuse("nothing was written")
+        method = CLOSED_LIST
     if not candidates:
         print_findings([Finding("enumeration-empty-round", "candidates", "a round with no candidates is refused and "
                                 "not logged: it found nothing, so it cannot count towards a stopping rule (line 458)")])
@@ -354,54 +338,8 @@ def main(argv=None, verifier=None) -> int:
     return code
 
 
-def run_plan_round(study, index: int, status) -> tuple:
-    """``(candidates, method, queries, guards)``, or ``(None, exit code)`` with the refusal printed."""
-    s0 = study.covered(GATE)
-    plan_rp = study.paths.get(f"/enumerations/{index}/query_plan")
-    if plan_rp is not None and plan_rp.identity not in s0:
-        print_findings([Finding("query-plan-uncovered", f"{study.spec_rel}#/enumerations/{index}/query_plan",
-                                f"{q(plan_rp.declared)} is not covered by gate S0, which clears the files the "
-                                "specification declares (6.1, line 797); the runner does not run it")])
-        return None, refuse("nothing was written")
-    rp, data, errs = read_plan(study, index)
-    if errs:
-        print_findings(errs)
-        return None, refuse("the query plan cannot be read; nothing was written")
-    errs = cleared_bytes(study, GATE, status, [(rp.repo_rel, data)])
-    if errs:
-        print_findings(errs)
-        return None, refuse("nothing was written")
-    plan, errs = load_plan(data, rp.repo_rel)
-    if errs:
-        print_findings(errs)
-        return None, refuse("the query plan is malformed; nothing was run or written")
-    ran = run_plan(study, plan)
-    if ran.findings:
-        print_findings(ran.findings)
-        return None, refuse("the text store cannot be read (5.4); nothing was written")
-    guards = {rp.repo_rel: sha256_bytes(data)}
-    guards.update(ran.corpus.read)
-    return ran.candidates, plan_method(data, ran.corpus.digest()), ";".join(i for i, _t in plan.queries), guards
-
-
-def plan_method_now(study, index: int) -> tuple:
-    """The ``method`` running the plan now would write, or ``(None, why)``: read-only, no gate (reporting)."""
-    rp, data, errs = read_plan(study, index)
-    if not errs:
-        plan, errs = load_plan(data, rp.repo_rel)
-    if not errs:
-        ran = run_plan(study, plan)
-        errs = ran.findings
-    if errs:
-        return None, f"[{errs[0].rule}] {errs[0].message}"
-    return plan_method(data, ran.corpus.digest()), ""
-
-
 def report_rule(study, index: int, enumeration: dict, rows: list) -> bool:
-    method, why = (None, "")
-    if enumeration["stopping_rule"]["kind"] == "exhaustive-corpus":
-        method, why = plan_method_now(study, index)
-    met, text = stopping_rule(enumeration, rows, method, why)
+    met, text = stopping_rule(enumeration, rows)
     print(safe(f"stopping rule {text}"))
     return met
 

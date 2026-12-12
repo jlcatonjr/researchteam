@@ -9,10 +9,11 @@ Open point 1 (the per-study log's folder and the HALT rule, 6.2) was settled on 
 fixed was changed.
 From here a change to a shape, rule or command is a new version of this contract, not an edit. The survey
 tools of steps A to D (part 1) and F are implemented, first released in researchteam 1.4.0; steps E, G and H
-are not yet (status note of 2026-12-11; no rule is changed by it). Step G's offline parts (`survey-enumerate` with
-the query-plan runner, `survey-packets`, `survey-quotecheck`) are implemented, not yet in a release; the fetcher and
-the writing of fetch receipts are not (status note of 2026-12-12; operator ruling: "Offline parts now; fetch as a
-design note"; no rule is changed by it). The bibliography explorer's contract 1.1
+are not yet (status note of 2026-12-11; no rule is changed by it). Step G's offline parts `survey-enumerate` (rounds
+recorded by hand and `--closed-list`), `survey-packets` and `survey-quotecheck` are implemented, not yet in a release;
+the query-plan runner is held, and the fetcher and the writing of fetch receipts are not written (status note of
+2026-12-12; operator rulings: "Offline parts now; fetch as a design note", and the runner held; no rule is changed by
+it). The bibliography explorer's contract 1.1
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
@@ -958,8 +959,9 @@ Bridge commands, each taking a project:
 
 A later version may add commands. The explorer projection (section 9) and the query-plan runner
 get theirs when those tools are written. (Status, 2026-12-11: the projection is written, as
-`survey-explorer`, for explorer contract 1.1. Status, 2026-12-12: the query-plan runner is written, offline only, and
-is reached through `survey-enumerate --run-plan`; it has no command of its own. No rule is changed by these notes.)
+`survey-explorer`, for explorer contract 1.1. Status, 2026-12-12: the query-plan runner is not written; it is held by operator
+ruling, and until it is, `survey-enumerate` reports an `exhaustive-corpus` stopping rule as not met. No rule is
+changed by these notes.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
 request: an unsigned gate is the normal state while work is being prepared. A malformed manifest or
@@ -1179,7 +1181,7 @@ S6 signing and must be taken before any study with another missing value uses th
 
 ## 13. Version 2
 
-**Status: text of 2026-12-11. The survey tools implement 13.1 to 13.4 and 13.6, not yet in a release; 13.5's
+**Status: text of 2026-12-11. The survey tools implement 13.1 to 13.4, 13.6 and 13.8, not yet in a release; 13.5's
 refusal is unchanged (status note; no rule changed).** Operator rulings of 2026-12-11 (recorded in
 `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`, fourth and fifth progress entries, and in
 `docs/design/survey-explorer-contract-1.2.design-note.md`, section "Rulings", C7). Each change below is a
@@ -1194,6 +1196,7 @@ What version 2 changes:
 | 1 | A passage-registry output, written by `survey-frame` (13.6) | 2, 4.6, 4.7, 7 | 2026-12-11 (C7) |
 | 2 | Several outcomes may share one adjudications file, guarded (13.3) | 4.2 | 2026-12-11 (S1a) |
 | 3 | A declared, checkable analysis-engine pin, taking up open point 5 (13.4) | 3, 6.1, 11 | 2026-12-11 (S7a) |
+| 4 | Gate S0 must cover a declared query plan (13.8) | 3, 6.1 | 2026-12-12 |
 
 The passage registry is the change that makes this a new version: it is a new survey output, which under
 the rule at the head of this document is not an edit to version 1.
@@ -1413,3 +1416,11 @@ from. It does not say that a code is right or that a passage is correctly attrib
 - Gaps 3 to 7 and 9 of issue #243. None is taken into version 2.
 - How the consuming team's page build checks the registry's version (by major number, as the explorer does,
   or exactly). Its contract is its own; this text fixes only what researchteam writes.
+
+### 13.8 A declared query plan is covered by gate S0 (change to section 3 and 6.1)
+
+**Operator ruling, 2026-12-12.** In a version 2 study, gate S0's `covers` must list the file each
+`enumerations[].query_plan` names (judged on resolved paths, rule 1.6); where it does not, the validator reports
+`not-covered-s0`, the rule section 3 already uses for the other files S0 must cover. 6.1 has S0 clear the files the
+specification declares before enumeration runs, and the query plan is that stage's input. Versions 0 and 1 are
+unchanged: their query plan is not part of this check.

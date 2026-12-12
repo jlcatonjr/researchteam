@@ -121,9 +121,9 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/survey/survey_explorer.py",
     # Step F: sign-off verification (6.2), reaching agentteams only as a child process.
     "scripts/survey/survey_verify.py",
-    # Step G, offline parts (operator ruling, 2026-12-12): the text store, the query-plan runner and survey-enumerate.
+    # Step G, offline parts (operator ruling, 2026-12-12): the text store (read by survey-quotecheck),
+    # survey-enumerate (rounds recorded by hand; the query-plan runner is held), packets and quotecheck.
     "scripts/survey/survey_corpus.py",
-    "scripts/survey/survey_queryplan.py",
     "scripts/survey/survey_enumerate.py",
     "scripts/survey/survey_packets.py",
     "scripts/survey/survey_quotecheck.py",
