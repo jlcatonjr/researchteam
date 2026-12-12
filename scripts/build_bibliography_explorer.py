@@ -436,6 +436,9 @@ def _evidence(x: Export, vocab: dict, persons: dict, sources: dict) -> tuple[lis
         if not counted and not row["not_counted_reason"]:
             x.error(f"{where}: a row that is not counted needs a not_counted_reason")
             ok = False
+        elif counted and row["not_counted_reason"]:
+            x.error(f"{where}: a counted row has no not_counted_reason")
+            ok = False
         source_id = row["source_id"]
         if source_id:
             if source_id not in sources or sources[source_id]["origin"] == "evidence-citation":
@@ -538,7 +541,9 @@ def _passages(x: Export, evidence: list) -> list | None:
             x.error(f"{where}: unknown evidence id {row['evidence_id']!r}")
             ok = False
         elif row["person_id"] != ev["person_id"]:
-            x.error(f"{where}: person {row['person_id']!r} is not the evidence row's ({ev['person_id']!r})")
+            x.error(f"{where}: person {row['person_id']!r} is not the evidence row's ({ev['person_id']!r}); "
+                    "the survey projection writes a merged id under the person it was merged into, so pass a "
+                    "survey passage list from a study with merges through the projection, not copied by hand")
             ok = False
         if row["evidence_id"] in seen:
             x.error(f"{where}: the evidence id {row['evidence_id']!r} is given twice")

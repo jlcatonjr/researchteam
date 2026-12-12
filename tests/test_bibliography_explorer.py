@@ -293,15 +293,29 @@ def test_attribution_and_counted_are_carried_and_uncounted_rows_do_not_establish
     origin = next(a for a in ada["attributes"] if a["kind"] == "origin")
     assert origin["established"] is False       # its only row, ev-003, is not counted
     # "Counted implies secure" is not adopted: a counted spurious row and an uncounted secure row are valid.
-    add_columns(inputs / "evidence.csv", {})
     edit(inputs / "evidence.csv", ",secure,true,", ",spurious,true,")
     assert export(inputs)[1].errors == []
+
+
+def test_an_uncounted_secure_row_is_valid(inputs):
+    """C4: "counted implies secure" is not adopted, so a secure row may be not counted."""
+    add_columns(inputs / "evidence.csv", {
+        "attribution": {"ev-001": "secure"}, "counted": {"ev-001": "false"},
+        "not_counted_reason": {"ev-001": "tier-3"}})
+    doc, run, _ = export(inputs)
+    assert run.errors == []
+    ev = {e["id"]: e for e in doc["evidence"]}
+    assert (ev["ev-001"]["attribution"], ev["ev-001"]["counted"], ev["ev-001"]["not_counted_reason"]) == \
+        ("secure", False, "tier-3")
 
 
 @pytest.mark.parametrize("cells, message", [
     ({"attribution": {"ev-001": "probable"}}, "is not one of secure, disputed, spurious"),
     ({"counted": {"ev-001": "no"}}, "counted must be empty, 'true' or 'false'"),
     ({"counted": {"ev-001": "false"}}, "needs a not_counted_reason"),
+    ({"counted": {"ev-001": "true"}, "not_counted_reason": {"ev-001": "tier-3"}},
+     "a counted row has no not_counted_reason"),
+    ({"not_counted_reason": {"ev-001": "tier-3"}}, "a counted row has no not_counted_reason"),
 ])
 def test_bad_attribution_or_counted_fails_closed(inputs, cells, message):
     add_columns(inputs / "evidence.csv", cells)
@@ -334,6 +348,20 @@ def test_split_codes_and_rollup_rule(inputs):
                     encoding="utf-8")
     doc, run, _ = export(inputs)
     assert doc is None and any("with split 'practice=gift'" in e for e in run.errors)
+
+
+def test_a_code_without_split_beside_split_codes_of_the_same_key_is_valid(inputs):
+    """C2: an absent split is a split value of its own, so the unsplit code and a split code are two rows."""
+    path = inputs / "codes.csv"
+    add_columns(path, {"split": {}})
+    path.write_text(path.read_text(encoding="utf-8")
+                    + "ada-wickmere,is-master,Held guild office,mixed,true,,ev-004,practice=gift\n",
+                    encoding="utf-8")
+    doc, run, _ = export(inputs)
+    assert run.errors == []
+    ada = next(p for p in doc["persons"] if p["id"] == "ada-wickmere")
+    assert [(c.get("split"), c["value_label"]) for c in ada["codes"] if c["key"] == "is-master"] == \
+        [(None, "Yes"), ("practice=gift", "mixed")]
 
 
 PASSAGE_HEADER = "unit_id,passage_id,evidence_id,person_id,attribution,counted,not_counted_reason\n"
@@ -523,7 +551,15 @@ def test_component_never_parses_markup_or_touches_the_url():
     assert re.findall(r"^import .*$", source, flags=re.M) == []
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
+def _node_has_structured_clone() -> bool:
+    if shutil.which("node") is None:
+        return False
+    r = subprocess.run(["node", "-e", "process.exit(typeof structuredClone === 'function' ? 0 : 1)"],
+                       capture_output=True, timeout=30)
+    return r.returncode == 0
+
+
+@pytest.mark.skipif(not _node_has_structured_clone(), reason="Node is not installed or has no structuredClone")
 def test_the_component_test_passes_in_node():
     """Contract 1.2 (C1-C5, C8) in the component: the version check and the new fields, with a DOM shim."""
     r = subprocess.run(["node", str(TEMPLATE / "tests" / "component.test.mjs")], capture_output=True, text=True,

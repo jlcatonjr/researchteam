@@ -281,7 +281,11 @@ into runs so the component can set titles in italics without interpreting markup
   "not_counted_reason"?: string }           // present exactly when counted is false
 ```
 
-One per row of `passages.csv`, in file order. The component shows, under each piece of evidence, the
+One per row of `passages.csv`, in file order. A passage's `person_id` must equal its evidence row's
+(operator ruling, 2026-12-12): the survey projection writes a merged id under the person it was merged
+into, for evidence and for passages alike, so the two always agree when both come from the projection. A
+raw survey passage list from a study with merges must therefore go through the projection; copied by hand,
+it still names the merged id and is refused. The component shows, under each piece of evidence, the
 passages that name it, with their attribution and whether they are counted. A passage browser and a
 codebook display are not part of 1.2.
 
@@ -317,12 +321,12 @@ file with only the thirteen required columns is valid.
 |---|---|---|
 | `evidence.csv` | `attribution` | empty, or exactly `secure`, `disputed` or `spurious` |
 | `evidence.csv` | `counted` | empty (counted), `true` or `false` |
-| `evidence.csv` | `not_counted_reason` | non-empty when `counted` is `false`; carried only then |
+| `evidence.csv` | `not_counted_reason` | non-empty when `counted` is `false`, empty otherwise (operator ruling, 2026-12-12) |
 | `codes.csv` | `split` | empty, or any text; part of the code's identity |
 | `codes.csv` | `rollup_rule` | empty, or any text |
 | `passages.csv` | `unit_id`, `passage_id` | non-empty text |
 | `passages.csv` | `evidence_id` | an `evidence.csv` id, at most one row each |
-| `passages.csv` | `person_id` | the `person_id` of that evidence row |
+| `passages.csv` | `person_id` | the `person_id` of that evidence row (operator ruling, 2026-12-12; see 2.7) |
 | `passages.csv` | `attribution` | exactly `secure`, `disputed` or `spurious` |
 | `passages.csv` | `counted` | exactly `true` or `false` |
 | `passages.csv` | `not_counted_reason` | non-empty when `counted` is `false`, empty when `true` |
@@ -378,8 +382,9 @@ Errors (no output):
   advisory group without a caveat;
 - an `attribution` outside `secure`, `disputed`, `spurious`; a `counted` other than empty, `true` or
   `false` in `evidence.csv`, or other than `true` or `false` in `passages.csv`; a `counted` of `false`
-  without a `not_counted_reason`; in `passages.csv`, a reason on a counted row, an `evidence_id` that
-  does not resolve or is given twice, or a `person_id` that differs from the evidence row's;
+  without a `not_counted_reason`; a `not_counted_reason` on a counted row, in either file; in
+  `passages.csv`, an `evidence_id` that does not resolve or is given twice, or a `person_id` that
+  differs from the evidence row's (the sources of each 1.2 error are listed in section 8);
 - a `by` link without a role, or given twice; a `doi` that does not start with `10.` once a leading
   `https://doi.org/` or `doi:` is removed; a `.bib` entry of an unsupported type; a `.bib` entry that cannot be
   parsed or decoded;
@@ -438,11 +443,28 @@ Additive; nothing in 1.1 is removed or changes meaning for a 1.1 input. Operator
   (true when absent) and `not_counted_reason` (required when `counted` is false; C4). A row that is not
   counted does not count toward `established`. "Counted implies secure" is not a rule.
 - `codes.csv` may carry `split` (a code is unique per person, key and split; a person counts once per
-  split value; C2) and `rollup_rule` (shown beside a code such as `mixed`, which is a real code counted
+  split value; C2; a code with no `split` beside codes with a `split` under the same key is allowed, the
+  absent split being a value of its own, so they are different rows) and `rollup_rule` (shown beside a code such as `mixed`, which is a real code counted
   under its own label; C3).
 - A new optional input `passages.csv` with the survey passage list's seven columns unchanged (C5),
   written to the file as `passages` (2.7) and shown under each piece of evidence.
-- New errors: those listed in section 4 for the columns above.
+- New errors (section 4), each with its source:
+  - an `attribution` outside the three values: ruling C1;
+  - in `evidence.csv`, a `counted` other than empty, `true` or `false`, or a `counted` of `false`
+    without a `not_counted_reason`: ruling C4;
+  - in `evidence.csv`, a `not_counted_reason` on a counted row: operator ruling of 2026-12-12 (until
+    then the reason was dropped without notice);
+  - a code given twice for one person with the same `split`: ruling C2;
+  - in `passages.csv`, a missing or unknown column, or an `evidence_id` that does not resolve: ruling C5
+    (the seven columns unchanged, each passage naming a piece of evidence);
+  - in `passages.csv`, an `attribution` outside the three values: ruling C1;
+  - in `passages.csv`, a `counted` other than `true` or `false`, or a `counted` of `false` without a
+    reason: follows the survey passage list, `docs/survey-toolkit.md` 4.7;
+  - in `passages.csv`, a duplicate `evidence_id`, or a reason on a counted row: follows the survey
+    passage list, `docs/survey-toolkit.md` 4.7 (not a ruling);
+  - in `passages.csv`, a `person_id` that differs from the evidence row's: operator ruling of
+    2026-12-12 (see 2.7);
+  - the component's refusal of a newer minor version: ruling C8.
 - The exporter writes `schema_version` `1.2` whether or not any new column or file is present.
 - **The component refuses a file whose minor version is newer than its own** (C8), with a message shown
   in the page, as it now also does for another major version. A 1.2 component opens 1.0, 1.1 and 1.2
@@ -451,7 +473,9 @@ Additive; nothing in 1.1 is removed or changes meaning for a 1.1 input. Operator
 Compatibility: a 1.1 input (no new column, no `passages.csv`) exports unchanged apart from the version
 string: every evidence row is counted, so `established` is unchanged, and no new field is written. A 1.1
 component opening a 1.2 file does not refuse it (it checks only the major version) and does not show the
-new fields; take the exporter and the component from the same commit.
+new fields; take the exporter and the component from the same commit. A 1.1 project directory that
+already holds a file named `passages.csv` is now read: the exporter checks it as section 3 describes and
+refuses the export if it does not match.
 
 Not in 1.2: the passage browser and the codebook display (1.3, ruling C6), and the passage registry
 (a survey output, ruling C7). Open: where a study's attribution statuses are mapped to the three values
