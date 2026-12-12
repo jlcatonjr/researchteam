@@ -1,8 +1,8 @@
 # Design note: the survey query-plan format and runner
 
 **Status:** ruled design (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`, row S2q). Written
-as a draft for the operator's rulings; the questions in section 11 are now ruled, and the open points for the operator
-in section 10 are not. Revised after @security's design review of 4fdebdd (CONDITIONAL PASS; its conditions
+as a draft for the operator's rulings; the questions in section 11 are now ruled, and so are the three points for the
+operator in section 10. Revised after @security's design review of 4fdebdd (CONDITIONAL PASS; its conditions
 are in section 3). **Ruled on 2026-12-12, see "Rulings" below.** Where the text of a choice and that section
 differ, the section holds.
 
@@ -25,6 +25,16 @@ Every question in section 11 was ruled as recommended.
 
 Also ruled: OrthodoxLLM is told of the two-pattern rewrite (`\w*` to `\w{0,64}`, section 3.1) and of the S0
 re-signing it needs only once the runner merges.
+
+Section 10's open points, ruled the same day:
+
+| Point | Ruling |
+|---|---|
+| Contract 5.4's "used for nothing else" | 5.4 is amended to allow the runner's separate wider-fold counts only (Q6 B stands). A receipt's `found` stays on the standard fold. |
+| Clock and the time limit | A separate launcher module: the timer lives in a small launcher module, named as an exemption in the `CLOCK_MODULES` test. The matching module and all other step modules stay clock-free. Rule 1.5's text is not changed beyond naming the exemption. |
+| Zero-hit runs | Follow 4.4: refused, no run record, no log row; counts printed only. |
+
+The 5.4 amendment and the `CLOCK_MODULES` exemption are made in the runner's implementation PR, not in this note.
 
 The runner was held by operator ruling of 2026-12-12 ("Hold the runner; design note first"). This note is that
 design. Whether the hold is now lifted, and when the runner is built, is the operator's call; the rulings above do not
@@ -412,11 +422,14 @@ All on invented data in `tests/` (rule 1.8); nothing from OrthodoxLLM is copied 
 - Whether a version 3 contract should move the plan format into the specification's schema.
 - Open fact: whether OrthodoxLLM's fold and rule 1.10's fold agree on its corpus (for example Greek final sigma,
   which lower-casing leaves as `ς`). Checkable by folding its text store both ways and comparing; not done here.
-- Open point for the operator: 5.4's "used for nothing else" must be amended to let the runner use the wider fold
-  (ruling Q6 B); the fetch design note needs the same amendment.
-- Open point for the operator: how the wall-clock limit's timer is reconciled with rule 1.5 and the `CLOCK_MODULES`
-  test: a stated exemption for the parent process, or a separate launcher module outside the test's scope.
-- Open point for the operator: whether a refused zero-hit run (4.4) should leave any record of its counts.
+- Point for the operator: 5.4's "used for nothing else" must be amended to let the runner use the wider fold
+  (ruling Q6 B); the fetch design note needs the same amendment. **Ruled 2026-12-12:** amended to allow the runner's
+  separate wider-fold counts only; a receipt's `found` stays on the standard fold. Made in the implementation PR.
+- Point for the operator: how the wall-clock limit's timer is reconciled with rule 1.5 and the `CLOCK_MODULES`
+  test. **Ruled 2026-12-12:** a separate launcher module, named as an exemption in the `CLOCK_MODULES` test; all
+  other step modules stay clock-free. Made in the implementation PR.
+- Point for the operator: whether a refused zero-hit run (4.4) should leave any record of its counts. **Ruled
+  2026-12-12:** no; refused, no run record, no log row, counts printed only.
 - Open fact: run time of 25 patterns over OrthodoxLLM's store under P1 B; not measured.
 
 ## 11. Questions for the operator
