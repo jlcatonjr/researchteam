@@ -37,8 +37,9 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   - Ruled by the operator on 2026-12-11: the version marker and how a study moves, the engine-pin field and
     its checks, and the registry's unit, version placement and field list. Also ruled that day: the one-pass
     check of a shared adjudications file and the registry's schema id and version, flag name, writing rule and
-    rule ids. One point is still marked PROPOSED: whether the attribution file's `basis` and `note` columns
-    enter the registry, held until the consuming team answers. No
+    rule ids. The attribution file's `basis` and `note` columns
+    enter the registry as optional `attribution_basis` and `attribution_note` (ruled after the consuming team's
+    comments), so no point is left PROPOSED. No
     tool, schema or test implements version 2 yet.
 
 ### added (survey toolkit step E: the explorer projection)

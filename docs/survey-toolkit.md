@@ -15,8 +15,8 @@ planned for the minor release after it (operator ruling, 2026-11-23).
 
 **Version 2: draft text, 2026-12-11, no tool yet.** Section 13 records version 2 (operator rulings,
 2026-12-11) as changes against the numbered sections of version 1. Sections 1 to 12 are version 1's text and
-still govern every study whose `schema_version` is `"1"` or `"0"`. Where section 13 marks a point
-"PROPOSED", it awaits the operator's ruling and binds nothing.
+still govern every study whose `schema_version` is `"1"` or `"0"`. Every point of section 13 is ruled
+(2026-12-11); none is marked "PROPOSED" any longer.
 
 A *position survey* answers a question of the form "what did the people in this frame hold about X, and
 on what evidence". The toolkit is the reusable part of running one: a study specification, the row
@@ -1170,8 +1170,8 @@ S6 signing and must be taken before any study with another missing value uses th
 `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`, fourth and fifth progress entries, and in
 `docs/design/survey-explorer-contract-1.2.design-note.md`, section "Rulings", C7). Each change below is a
 delta against a numbered section of version 1; what this section does not change, version 2 takes from
-sections 1 to 12 as written. A point marked **PROPOSED** is this text's own proposal and awaits the operator's
-ruling.
+sections 1 to 12 as written. Every point below is ruled (operator, 2026-12-11); the last, the registry's two attribution fields, after
+the consuming team's comments on the draft.
 
 What version 2 changes:
 
@@ -1335,6 +1335,8 @@ built:** the whole list. Every value comes from a file
 | `counted` | boolean | yes | JSON `true` or `false`: the passage is one of its cell's counted passages (4.7) and the cell is in the frame | attribution status, `unit.exclude_from_rollup`, the dropped list |
 | `not_counted_reason` | string | when `counted` is false | the first that applies of reasons 2 to 4 of 4.7 (`excluded-<attribute>-<value>`, `attribution-<status>`, `not-on-question`); absent when `counted` is true | as for the passage list |
 | `codes` | object | yes | `{ outcome key: final code }` for each outcome whose source is `codes` and that has a `final` row for the passage, the code as written (level code, NA code or `missing` value); `{}` when there is none | final codes file (4.2), rows whose `unit_id` is the passage |
+| `attribution_basis` | string | no | as given; absent when the cell is empty | attribution file, `basis` (4.3) |
+| `attribution_note` | string | no | as given; absent when the cell is empty | attribution file, `note` (4.3) |
 | `evidence_ids` | array of strings | yes | the ids of the evidence rows whose `unit_id` is the passage, in the order of the evidence file; `[]` when there is none | evidence file, `id` and `unit_id` (4.1) |
 
 Notes on the fields:
@@ -1347,10 +1349,9 @@ Notes on the fields:
   row (4.1), and a passage may have several or none; a reader reaches them through `evidence_ids`. No survey
   file records a language or a label. A field with no source needs a new input first, which is a further
   version.
-- **PROPOSED** (the one point of this section still not ruled, held until the consuming team answers; both
-  columns have a source): the attribution file's own
-  `basis` and `note` columns are left out; they could be added as
-  optional `attribution_basis` and `attribution_note` if the reader needs them.
+- `attribution_basis` and `attribution_note` carry the attribution file's own `basis` and `note` columns
+  (ruled by the operator on 2026-12-11, after the consuming team asked for them). They are about the
+  attribution, not about any evidence row.
 
 **How it is written.** **Ruled (operator, 2026-12-11):** byte-stable under rule 1.5.
 
