@@ -19,9 +19,24 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 - **`explorer.js`** shows the new fields and refuses a file whose minor version is newer than its own, with a
   message in the page. A Node component test (`templates/bibliography-explorer/tests/component.test.mjs`,
   run by pytest where Node is installed) covers the version check and the new fields.
-- Not in this change: the passage browser and codebook display (1.3, ruling C6); the passage registry (C7);
-  where a study's attribution statuses map to the three values (open under C1); the `survey-explorer`
-  projection, which still writes 1.1 tables and still refuses `unit.rollup_by`.
+- Not in this change: the passage browser and codebook display (1.3, ruling C6); the passage registry (C7).
+
+### changed (`survey-explorer` at explorer contract 1.2; operator rulings of 2026-12-12)
+
+- **`scripts/survey/survey_explorer.py`** projects to explorer contract 1.2 (`docs/survey-toolkit.md` 9.1, rules
+  7 to 11). A study that declares `unit.rollup_by` is no longer refused: each rollup row is a code with `split`
+  (`key=value`, several keys joined with `;` in declared order) and the evidence of that split's passages only.
+  `codes.csv` gains `split` and `rollup_rule` (the outcome's rule, on every row). `evidence.csv` gains `counted`
+  and `not_counted_reason` (from the passage list; empty on person-level rows) and, when `explorer.json` declares
+  `attribution_map`, `attribution`; with the map it also writes `passages.csv`, the passage list with merged ids
+  read as their person. An unmapped status, or a map value outside the three, refuses and writes nothing.
+- **Explorer contract 1.2: `explorer.json` may carry `attribution_map`** (`{ <study status>: "secure" |
+  "disputed" | "spurious" }`, operator ruling of 2026-12-12, which settles where C1's map is declared).
+  `scripts/build_bibliography_explorer.py` accepts it and refuses a non-object or a value outside the three;
+  it does not otherwise read it. `FILES.sha256` updated; the example's data file is unchanged.
+- For a study without `rollup_by` and without a map, the output changes only by the new columns: `codes.csv`
+  gains `split` (empty) and `rollup_rule`; `evidence.csv` gains `counted` and `not_counted_reason`. No
+  `attribution` column and no `passages.csv` are written.
 
 ### added (survey contract version 2 in the survey tools)
 

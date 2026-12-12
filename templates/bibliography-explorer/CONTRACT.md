@@ -296,7 +296,7 @@ A list inside a CSV cell is separated by `;`.
 
 | File | Required | Columns or shape |
 |---|---|---|
-| `explorer.json` | yes | `{ "title", "notice"?, "vocab": {…2.1…}, "periods": [ …2.2… ] }` |
+| `explorer.json` | yes | `{ "title", "notice"?, "vocab": {…2.1…}, "periods": [ …2.2… ], "attribution_map"?: { <status>: "secure" \| "disputed" \| "spurious" } }` |
 | `persons.csv` | yes | `id, kind, display_name, sort_name, aliases, period_id, period_year, year_basis` |
 | `evidence.csv` | yes | `id, person_id, attribute_kind, value, tier, source_id, citation, locator, quote, url, access, via, audit`, plus optionally any of `basis, reporter, note` (1.1) and `attribution, counted, not_counted_reason` (1.2) |
 | the `.bib` file | no | passed by path (`--bib`); a source id of `bibliography` origin is its BibTeX key |
@@ -331,8 +331,13 @@ file with only the thirteen required columns is valid.
 | `passages.csv` | `counted` | exactly `true` or `false` |
 | `passages.csv` | `not_counted_reason` | non-empty when `counted` is `false`, empty when `true` |
 
-A study whose attribution statuses are not these three must map them before the explorer reads them. This
-contract does not say where that map is declared. A row whose tier does not establish (for example a "not established"
+A study whose attribution statuses are not these three must map them before the explorer reads them. The map
+is declared in `explorer.json` as `attribution_map` (operator ruling, 2026-12-12): an object whose keys are
+the study's own statuses, as the study writes them, and whose every value is exactly `secure`, `disputed` or
+`spurious`. The exporter checks it (an object, each value one of the three) and does not otherwise read it:
+the survey projection (`scripts/survey/survey_explorer.py`) applies it before writing `evidence.csv` and
+`passages.csv`, and refuses a status the map does not hold. It is an input-side map, not a vocabulary: it is
+not written to the explorer file. A row whose tier does not establish (for example a "not established"
 tier that records what was searched) is kept and shown like any other.
 
 **How an evidence row finds its source:**
@@ -380,7 +385,8 @@ Errors (no output):
   a summary without `deemed_by` or `basis`;
 - a code marked established with no evidence, or given twice for one person with the same `split`; an
   advisory group without a caveat;
-- an `attribution` outside `secure`, `disputed`, `spurious`; a `counted` other than empty, `true` or
+- an `attribution` outside `secure`, `disputed`, `spurious`; an `attribution_map` in `explorer.json` that
+  is not an object, or with a value outside those three; a `counted` other than empty, `true` or
   `false` in `evidence.csv`, or other than `true` or `false` in `passages.csv`; a `counted` of `false`
   without a `not_counted_reason`; a `not_counted_reason` on a counted row, in either file; in
   `passages.csv`, an `evidence_id` that does not resolve or is given twice, or a `person_id` that
@@ -464,6 +470,8 @@ Additive; nothing in 1.1 is removed or changes meaning for a 1.1 input. Operator
     passage list, `docs/survey-toolkit.md` 4.7 (not a ruling);
   - in `passages.csv`, a `person_id` that differs from the evidence row's: operator ruling of
     2026-12-12 (see 2.7);
+  - in `explorer.json`, an `attribution_map` that is not an object, or a value of it outside the three:
+    operator ruling of 2026-12-12 (the map is declared there; section 3);
   - the component's refusal of a newer minor version: ruling C8.
 - The exporter writes `schema_version` `1.2` whether or not any new column or file is present.
 - **The component refuses a file whose minor version is newer than its own** (C8), with a message shown
@@ -477,6 +485,9 @@ new fields; take the exporter and the component from the same commit. A 1.1 proj
 already holds a file named `passages.csv` is now read: the exporter checks it as section 3 describes and
 refuses the export if it does not match.
 
+- `explorer.json` may carry `attribution_map`, a study's attribution statuses mapped to the three values
+  (operator ruling, 2026-12-12, which settles where ruling C1's map is declared; section 3). The exporter
+  checks it and does not otherwise read it.
+
 Not in 1.2: the passage browser and the codebook display (1.3, ruling C6), and the passage registry
-(a survey output, ruling C7). Open: where a study's attribution statuses are mapped to the three values
-(ruling C1 leaves it open), so a survey passage list whose statuses are not these three is refused.
+(a survey output, ruling C7).

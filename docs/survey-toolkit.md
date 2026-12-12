@@ -987,9 +987,9 @@ The explorer displays people, evidence and sources; the toolkit produces them. T
   written by hand; `established` is false for the outcome's `missing` value.
 - **Persons:** display names come from the registry, which is also what writes the explorer's
   `persons.csv`.
-- **Passages:** the passage list of 4.7 is what a later explorer contract (1.2, not yet written) is to
-  read in order to show, under a cell, the passages behind it and why any was not counted. Until that
-  contract exists the list is an output with no reader in researchteam, and its columns are fixed here.
+- **Passages:** the passage list of 4.7 is what explorer contract 1.2 reads as `passages.csv` to show, under
+  each piece of evidence, the passages behind it and why any was not counted. Its columns are fixed here;
+  the projection writes it as 9.1, rule 11 says.
 
 The projection is toolkit code: it is written in researchteam with the row tools (section 10, step 5),
 not in each project.
@@ -1022,9 +1022,33 @@ implements them for explorer contract 1.1. They add to this section and change n
 6. **The records list gate S5**, the gate of the final codes and the rollup. As for the rollup, the gate's
    state is recorded and not enforced.
 
+The operator ruled five more on 2026-12-12, which `survey-explorer` implements for explorer contract 1.2.
+They change rule 5's last sentence only in that 1.2's `codes.csv` has `split` and `rollup_rule`.
+
+7. **Split rows (operator ruling, 2026-12-12).** A study that declares `unit.rollup_by` is projected: each
+   rollup row gives one code per outcome, with `split` written as `key=value`; several keys are joined with
+   `;` in the order `unit.rollup_by` declares them. A study without `rollup_by` writes an empty `split`.
+8. **`rollup_rule` (operator ruling, 2026-12-12)** holds the outcome's declared rollup rule name and is
+   written on every rolled-up code row of that outcome, not only on `mixed`.
+9. **A split row's evidence (operator ruling, 2026-12-12)** is rule 5 restricted to that person's counted
+   passages with that split value.
+10. **The attribution map (operator ruling, 2026-12-12).** The study's own statuses (4.3 `status`) are mapped
+    to the explorer's `secure`, `disputed`, `spurious` by `attribution_map` in the project's `explorer.json`
+    (`{ <status>: <one of the three> }`; explorer contract section 3). A status a written row would carry that
+    the map does not hold, or a value outside the three, is refused (`explorer-attribution-unmapped`,
+    `explorer-attribution-map`). The map is required wherever `attribution` is written; identity is not
+    assumed, even for a study whose statuses are already the three values. Without the map no `attribution`
+    is written: `evidence.csv` has no `attribution` column and `passages.csv` is not written.
+11. **Passages, `counted` and merged ids (operator ruling, 2026-12-12).** With the map, the projection writes
+    `passages.csv`: the passage list of 4.7 (its seven columns, as `survey-frame` builds it), with a merged
+    `person_id` written as the person it was merged into, as rule 4 does for evidence, and `attribution`
+    mapped. `evidence.csv` carries `counted` and `not_counted_reason` from the same passage list
+    (`passage_reason`), and `attribution` through the map; a person-level row, which the passage list does
+    not list, leaves the three empty. A passage whose author differs from its evidence row's person is
+    refused (`explorer-passage-person`), as the explorer would refuse it.
+
 Among its other refusals (the command's own description lists them all), the projection refuses, and writes
-nothing, for a study that declares `unit.rollup_by` (explorer 1.1 allows
-one code per person and key; explorer 1.2 adds the split), for an author study, and for an evidence row that
+nothing, for an author study, and for an evidence row that
 the explorer would reject (an empty value; neither `source_id` nor `citation`). It also refuses a rollup that
 is not current, a registry person with no `author_kind` (`explorer-person-kind`), and an established code
 with no evidence (`explorer-code-evidence`).

@@ -211,10 +211,21 @@ def _split(cell: str) -> list[str]:
 def _config(x: Export) -> tuple[dict, dict, list]:
     cfg = x.json("explorer.json", required=True)
     empty = {k: [] for k in VOCABS}
-    if cfg is None or not x.keys(cfg, {"title", "vocab", "periods"}, {"notice"}, "explorer.json"):
+    if cfg is None or not x.keys(cfg, {"title", "vocab", "periods"}, {"notice", "attribution_map"}, "explorer.json"):
         return {"title": ""}, empty, []
     x.text(cfg["title"], "explorer.json title")
     x.text(cfg.get("notice"), "explorer.json notice", required=False)
+    # 1.2, operator ruling 2026-12-12: a study's attribution statuses mapped to the three values. Checked here and
+    # otherwise not read: the survey projection applies it before the explorer sees any row.
+    if "attribution_map" in cfg:
+        amap = cfg["attribution_map"]
+        if not isinstance(amap, dict):
+            x.error("explorer.json attribution_map: must be an object")
+        else:
+            for status, value in sorted(amap.items()):
+                if value not in ATTRIBUTIONS:
+                    x.error(f"explorer.json attribution_map[{status!r}]: {value!r} is not one of "
+                            f"{', '.join(ATTRIBUTIONS)}")
     vocab = dict(empty)
     if x.keys(cfg["vocab"], set(VOCABS), set(), "explorer.json vocab"):
         for name, (required, optional) in VOCABS.items():
