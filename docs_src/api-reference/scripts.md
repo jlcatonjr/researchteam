@@ -474,9 +474,12 @@ which must also be exactly what the rollup gives from the study's inputs.
 - It refuses, writing nothing: in an author study; for a plug-in evidence format or identity source; for an evidence
   row the explorer refuses but the survey allows (an empty `value`, or neither `source_id` nor `citation`); for a
   registry person with no `author_kind`; for an established code with no evidence; for an `attribution_map` with a
-  value outside the three, or one that does not map a status a passage carries; for a bucket table or frame that
-  `survey-frame` would refuse (the passage list is built with the frame); and for a passage whose author is not its
-  evidence row's person. An existing output with other bytes is refused.
+  value outside the three, one that does not map every status the study declares or a passage carries, or one with a
+  key that is not a declared status; for a `passages.csv` or its provenance record left in `<dir>` when there is no
+  `attribution_map` (remove the stale file; the command never deletes it); for a split value that contains `;` or `=`;
+  for a bucket table that cannot be read or a cell that breaks the frame's checks (the passage list is built with the
+  frame); and for a passage whose author is not its evidence row's person. An existing output with other bytes is
+  refused.
 
 ### The batch merge (step B part 2b)
 
