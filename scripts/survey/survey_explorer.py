@@ -56,7 +56,6 @@ from __future__ import annotations
 
 import os
 import sys
-import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -66,7 +65,7 @@ sys.dont_write_bytecode = True
 
 from survey_cells import cell_period, frame_outcomes, is_counted, quoted_csv  # noqa: E402
 from survey_core import (  # noqa: E402
-    Finding, SurveyUsageError, load_json_strict, parse_args, print_findings, q, read_capped, reason, safe,
+    Finding, SurveyUsageError, fold_path, load_json_strict, parse_args, print_findings, q, read_capped, reason, safe,
     sha256_bytes, symlink_components, usage_exit,
 )
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, REGISTRY_COLUMNS  # noqa: E402
@@ -296,8 +295,7 @@ def main(argv=None) -> int:
     out_rels = [f"{folder.repo_rel}/{name}" for name in ("persons.csv", "evidence.csv", "codes.csv")]
     config_rel = f"{folder.repo_rel}/{CONFIG}"
     rollup_rel, rollup_rec = rollup_rp.repo_rel, record_rel(rollup_rp.repo_rel)
-    fold = lambda p: unicodedata.normalize("NFC", p).casefold()  # noqa: E731  (as load_final compares paths)
-    if fold(rollup_rel) in {fold(p) for p in out_rels + [config_rel]}:
+    if fold_path(rollup_rel) in {fold_path(p) for p in out_rels + [config_rel]}:
         return refuse(f"the rollup file {q(rollup_rel)} would be an output or explorer.json; nothing was written")
     for rel in (rollup_rec, config_rel):
         links = symlink_components(root, rel)
