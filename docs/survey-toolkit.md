@@ -9,11 +9,15 @@ Open point 1 (the per-study log's folder and the HALT rule, 6.2) was settled on 
 fixed was changed.
 From here a change to a shape, rule or command is a new version of this contract, not an edit. The survey
 tools of steps A to D (part 1) and F are implemented, first released in researchteam 1.4.0; steps E, G and H
-are not yet (status note of 2026-12-11; no rule is changed by it). The bibliography explorer's contract 1.1
+are not yet (status note of 2026-12-11; no rule is changed by it). Step G's offline parts `survey-enumerate` (rounds
+recorded by hand and `--closed-list`), `survey-packets` and `survey-quotecheck` are implemented, not yet in a release;
+the query-plan runner is held, and the fetcher and the writing of fetch receipts are not written (status note of
+2026-12-12; operator rulings: "Offline parts now; fetch as a design note", and the runner held; no rule is changed by
+it). The bibliography explorer's contract 1.1
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
-**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4 and 13.6, not yet in a release; 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
+**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4, 13.6 and 13.8, not yet in a release; 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
 2026-12-11) as changes against the numbered sections of version 1. Sections 1 to 12 are version 1's text and
 still govern every study whose `schema_version` is `"1"` or `"0"`. Every point of section 13 is ruled
 (2026-12-11); none is marked "PROPOSED" any longer.
@@ -464,6 +468,12 @@ candidates is refused and not logged: it found nothing, so it cannot count towar
 | `closed-list` | one round is recorded that went through the whole list |
 | `legacy-unrecorded` | always, and it is allowed only in a `legacy` study: it records that no log was kept |
 
+(Status note, 2026-12-12; no rule changed.) The enumeration log is not signed. `survey-enumerate` checks its form
+and its arithmetic, refuses a `closed-list` row unless the enumeration declares `seeds`, its `candidates` is the
+number of distinct seeds and every id in its `new_ids` is a seed, and refuses any row whose `method` begins
+`query-plan`. A hand edit that keeps that form is not detected: the log is not tamper-evident, and what it records
+is only as trustworthy as the repository's history of the file.
+
 **Frame-change log** (`frame_rules.change_log`; JSON Lines), one entry per change to the frame:
 
 ```
@@ -788,6 +798,15 @@ corpus refuses to run when it is not declared; there is no default location.
   first project found such spans in its first run and repaired each by hand to a single column.
   Whoever writes a quotation reads it at the locus (section 8); the re-finder does not stand in for that.
 
+**The re-finder's wider comparison.** This paragraph adds to 5.4 and changes no
+sentence above or in rule 1.10. Rule 1.10's fold stays as it is, because receipt ids and quotation hashes are
+computed with it. To decide only whether a quotation occurs at its locus, the re-finder compares with rule 1.10's
+fold first and, where that does not match, with a wider fold: rule 1.10's fold, then the long s (U+017F) made `s`
+(operator ruling, 2026-12-12: the long s is a separate comparison fold), and, not ruled (the tool's choice), `æ` made `ae`, `œ` made `oe`, and the Latin presentation-form ligatures U+FB00 to U+FB06 made `ff`, `fi`, `fl`, `ffi`,
+`ffl`, `st` and `st`. It reports, for each quotation, whether the match needed the wider fold. The wider fold is used
+for nothing else. A suspected splice across interleaved columns may be reported beside a quotation that was found;
+a quotation that is not a substring of its locus under one of the two folds is never accepted.
+
 ## 6. Gates and sign-offs
 
 ### 6.1 Gates
@@ -946,7 +965,10 @@ Bridge commands, each taking a project:
 
 A later version may add commands. The explorer projection (section 9) and the query-plan runner
 get theirs when those tools are written. (Status, 2026-12-11: the projection is written, as
-`survey-explorer`, for explorer contract 1.1; the query-plan runner is not.)
+`survey-explorer`, for explorer contract 1.1. Status, 2026-12-12: the query-plan runner is not written; it is held by operator
+ruling, and until it is, `survey-enumerate` reports an `exhaustive-corpus` stopping rule as not met. A future
+query-plan runner must refuse a `query_plan` in a study below version 2, or gate S0 must be required to cover the
+query plan in every version, since 13.8 checks that cover in version 2 only. No rule is changed by these notes.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
 request: an unsigned gate is the normal state while work is being prepared. A malformed manifest or
@@ -983,13 +1005,14 @@ The explorer displays people, evidence and sources; the toolkit produces them. T
   them as they are; they are never folded into `via` or `audit`. A project must take the explorer's
   exporter and component at 1.1 or later before it projects rows that have a `reported` basis: a 1.0
   exporter refuses the columns, and showing a reported statement without saying so would misstate it.
-- **Codes:** the explorer's `codes.csv` is one row per person and code key. It is generated from the rollup, never
+- **Codes:** the explorer's `codes.csv` is one row per person and code key, and, for a study that declares
+  `unit.rollup_by`, per split (9.1, rule 7). It is generated from the rollup, never
   written by hand; `established` is false for the outcome's `missing` value.
 - **Persons:** display names come from the registry, which is also what writes the explorer's
   `persons.csv`.
-- **Passages:** the passage list of 4.7 is what a later explorer contract (1.2, not yet written) is to
-  read in order to show, under a cell, the passages behind it and why any was not counted. Until that
-  contract exists the list is an output with no reader in researchteam, and its columns are fixed here.
+- **Passages:** the passage list of 4.7 is what explorer contract 1.2 reads as `passages.csv` to show, under
+  each piece of evidence, the passages behind it and why any was not counted. Its columns are fixed here;
+  the projection writes it as 9.1, rule 11 says.
 
 The projection is toolkit code: it is written in researchteam with the row tools (section 10, step 5),
 not in each project.
@@ -1022,9 +1045,44 @@ implements them for explorer contract 1.1. They add to this section and change n
 6. **The records list gate S5**, the gate of the final codes and the rollup. As for the rollup, the gate's
    state is recorded and not enforced.
 
+The operator ruled five more on 2026-12-12, which `survey-explorer` implements for explorer contract 1.2.
+They change rule 5's last sentence only in that 1.2's `codes.csv` has `split` and `rollup_rule`.
+
+7. **Split rows (operator ruling, 2026-12-12).** A study that declares `unit.rollup_by` is projected: each
+   rollup row gives one code per outcome, with `split` written as `key=value`; several keys are joined with
+   `;` in the order `unit.rollup_by` declares them. A study without `rollup_by` writes an empty `split`.
+8. **`rollup_rule` (operator ruling, 2026-12-12)** holds the outcome's declared rollup rule name and is
+   written on every rolled-up code row of that outcome, not only on `mixed`.
+9. **A split row's evidence (operator ruling, 2026-12-12)** is rule 5 restricted to that person's counted
+   passages with that split value.
+10. **The attribution map (operator ruling, 2026-12-12).** The study's own statuses (4.3 `status`) are mapped
+    to the explorer's `secure`, `disputed`, `spurious` by `attribution_map` in the project's `explorer.json`
+    (`{ <status>: <one of the three> }`; explorer contract section 3). A stray entry is an error in both tools:
+    a value outside the three is refused (`explorer-attribution-map`), and the map must cover the study's
+    attribution statuses: a declared status (`unit.attribution.statuses`) or a status a written row would
+    carry that the map does not hold is refused (`explorer-attribution-unmapped`), and so is a key that is not
+    a declared status (`explorer-attribution-map-key`).
+    Not ruled; the tool's choice: the map is required wherever `attribution` is written, and identity is not
+    assumed, even for a study whose statuses are already the three values. Not ruled; the tool's choice:
+    without the map no `attribution` is written (`evidence.csv` has no `attribution` column and
+    `passages.csv` is not written), and if a `passages.csv` or its provenance record from an earlier run is
+    in the output folder, the run is refused before any write (`explorer-passages-stale`): the stale file must
+    be removed by the user, and the tool never deletes it.
+11. **Passages, `counted` and merged ids (operator ruling, 2026-12-12).** With the map, the projection writes
+    `passages.csv`: the passage list of 4.7 (its seven columns, as `survey-frame` builds it), with a merged
+    `person_id` written as the person it was merged into, as rule 4 does for evidence, and `attribution`
+    mapped. `evidence.csv` carries `counted` and `not_counted_reason` from the same passage list
+    (`passage_reason`), and `attribution` through the map. The person check is kept, with the projection
+    mapping merged ids. Not ruled; the tool's choice: a person-level row, which the passage list does not
+    list, leaves the three empty; a passage whose author differs from its evidence row's person is refused
+    (`explorer-passage-person`), as the explorer would refuse it; and the frame's refusals (a bucket table
+    that cannot be read, a cell that breaks the frame's checks) apply even without a map, since the passage
+    list is built with the frame. Not ruled by the operator; the tool's fail-closed choice: a split value
+    (rule 7) that contains `;` or `=` is refused before any write (`explorer-split-value`), since the split
+    string could not be read back unambiguously.
+
 Among its other refusals (the command's own description lists them all), the projection refuses, and writes
-nothing, for a study that declares `unit.rollup_by` (explorer 1.1 allows
-one code per person and key; explorer 1.2 adds the split), for an author study, and for an evidence row that
+nothing, for an author study, and for an evidence row that
 the explorer would reject (an empty value; neither `source_id` nor `citation`). It also refuses a rollup that
 is not current, a registry person with no `author_kind` (`explorer-person-kind`), and an established code
 with no evidence (`explorer-code-evidence`).
@@ -1094,8 +1152,9 @@ compared with the text before it merged; its signed gates stay valid.
 Still open:
 
 2. **An author study's frame.** Version 1 fixes the frame of a passage or work study only (4.7).
-3. **Explorer contract 1.2.** The reader of the passage list (section 9). Version 2 does not change this
-   point: its passage registry (13.6) is a separate output, not the passage list, and is not an explorer input.
+3. **Explorer contract 1.2.** Settled on 2026-12-12: explorer contract 1.2 reads the passage list as
+   `passages.csv` (9.1, rules 7 to 11). What remains open here is only what 9.1 marks "not ruled; the
+   tool's choice". The passage registry (13.6) stays a separate output and is not an explorer input.
 4. **A counted unit with no final code.** The frame writes an empty cell for it, as for "not applicable"
    (4.7). Whether that should stop the build, or be reported apart, is open: a study coded in rounds
    builds frames while some units are not yet coded.
@@ -1166,13 +1225,13 @@ S6 signing and must be taken before any study with another missing value uses th
 
 ## 13. Version 2
 
-**Status: text of 2026-12-11. The survey tools implement 13.1 to 13.4 and 13.6, not yet in a release; 13.5's
+**Status: text of 2026-12-11. The survey tools implement 13.1 to 13.4, 13.6 and 13.8, not yet in a release; 13.5's
 refusal is unchanged (status note; no rule changed).** Operator rulings of 2026-12-11 (recorded in
 `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`, fourth and fifth progress entries, and in
 `docs/design/survey-explorer-contract-1.2.design-note.md`, section "Rulings", C7). Each change below is a
 delta against a numbered section of version 1; what this section does not change, version 2 takes from
-sections 1 to 12 as written. Every point below is ruled (operator, 2026-12-11); the last, the registry's two attribution fields, after
-the consuming team's comments on the draft.
+sections 1 to 12 as written. Every point below is ruled by the operator: points 1 to 3 on 2026-12-11 (the registry's two attribution fields
+after the consuming team's comments on the draft), point 4 on 2026-12-12.
 
 What version 2 changes:
 
@@ -1181,6 +1240,7 @@ What version 2 changes:
 | 1 | A passage-registry output, written by `survey-frame` (13.6) | 2, 4.6, 4.7, 7 | 2026-12-11 (C7) |
 | 2 | Several outcomes may share one adjudications file, guarded (13.3) | 4.2 | 2026-12-11 (S1a) |
 | 3 | A declared, checkable analysis-engine pin, taking up open point 5 (13.4) | 3, 6.1, 11 | 2026-12-11 (S7a) |
+| 4 | Gate S0 must cover a declared query plan (13.8) | 3, 6.1 | 2026-12-12 |
 
 The passage registry is the change that makes this a new version: it is a new survey output, which under
 the rule at the head of this document is not an edit to version 1.
@@ -1400,3 +1460,44 @@ from. It does not say that a code is right or that a passage is correctly attrib
 - Gaps 3 to 7 and 9 of issue #243. None is taken into version 2.
 - How the consuming team's page build checks the registry's version (by major number, as the explorer does,
   or exactly). Its contract is its own; this text fixes only what researchteam writes.
+
+### 13.8 A declared query plan is covered by gate S0 (change to section 3 and 6.1)
+
+**Operator ruling, 2026-12-12.** In a version 2 study, gate S0's `covers` must list the file each
+`enumerations[].query_plan` names (judged on resolved paths, rule 1.6); where it does not, the validator reports
+`not-covered-s0`, the rule section 3 already uses for the other files S0 must cover. 6.1 has S0 clear the files the
+specification declares before enumeration runs, and the query plan is that stage's input. Versions 0 and 1 are
+unchanged: their query plan is not part of this check.
+
+### 13.9 Step G's offline tools: not ruled; the tool's choices (status note, 2026-12-12; no rule changed)
+
+`survey-enumerate`, `survey-packets` and `survey-quotecheck` make these choices where the contract is silent.
+None is an operator ruling; each is listed so that it can be ruled.
+
+- `survey-enumerate`: a `method` beginning `query-plan` is reserved for the held runner and refused, by hand and in
+  the log.
+- `survey-enumerate`: an `exhaustive-corpus` stopping rule is always reported not met while the runner is held.
+- `survey-enumerate`: `new_share` is rounded half up to four decimals.
+- `survey-enumerate`: `--date` is free text; it is checked only to be non-empty and one line.
+- `survey-enumerate`: the candidates file must lie inside the study's folder (the rule decision D2 sets for
+  outputs, applied to this input).
+- `survey-enumerate`: the log must be byte for byte in the form the tool writes (every cell quoted, LF, nothing
+  else); any other form is refused.
+- The validator: version 2's S0 check of a query plan (13.8) reports the existing id `not-covered-s0`.
+- `survey-packets`: a packet's file name is a hash of its bytes.
+- `survey-packets`: each evidence row in a packet carries every column of 4.1 but `unit_id`, so `note`, `audit` and
+  `reporter` are included.
+- `survey-packets`: `--out` must name a folder that already exists.
+- `survey-packets`: a pass with nothing left to code writes nothing and exits 0.
+- `survey-packets`: an author study is refused.
+- `survey-quotecheck`: a row in a counted tier with no receipt to read fails the run (`quote-not-found`, exit 1) in
+  a `draft` or `active` study (fail closed).
+- `survey-quotecheck`: a receipt re-finds a quotation only when its `found` is `true` and the quotation occurs in
+  its `context`.
+- `survey-quotecheck`: the fetched page cached in an ignored folder is not read.
+- `survey-quotecheck`: a splice is flagged only when every match crosses a line break in the stored text.
+- `survey-quotecheck`: a locus whose work file is missing counts as not re-found.
+- `survey-quotecheck`: evidence in a plug-in format is refused.
+- The text store: a blank line and a `locus_id` given twice in one file are errors; a line ending in CR LF is read as
+  LF.
+- The wider comparison's ligatures: `æ`, `œ` and U+FB00 to U+FB06 (the long s alone is ruled, 2026-12-12).

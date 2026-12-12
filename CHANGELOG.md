@@ -5,6 +5,45 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### added (survey toolkit step G, offline parts)
+
+- **`survey-enumerate`** (new module `scripts/survey/survey_enumerate.py`; contract 4.4, 6.1): reports an
+  enumeration's stopping rule from its log, and with `--date` records a round by hand (`--candidates` with
+  `--method` or `--closed-list`; needs gate S0). The query-plan runner is held (operator ruling, 2026-12-12), so an
+  `exhaustive-corpus` stopping rule is reported not met, with the runner named as not available. Rule ids
+  `enumeration-*`. Tests: `tests/test_survey_enumerate.py`.
+- **Gate S0 covers a query plan in version 2 only** (operator ruling, 2026-12-12; `docs/survey-toolkit.md` 13.8): in
+  a version 2 study the validator requires gate S0 to cover an enumeration's `query_plan` (`not-covered-s0`); version
+  0 and 1 studies are checked exactly as before. `scripts/survey/study.schema.json` is regenerated.
+- **`survey-packets`** (new module `scripts/survey/survey_packets.py`; contract 6.1, 7, 8): a blind coding packet
+  for pass A or B (needs gate S5), JSON Lines named by its own hash. No codes row, note, adjudication, rollup,
+  agreement figure or person-level row is ever in it. Rule ids `packets-*`. Tests: `tests/test_survey_packets.py`.
+- **`survey-quotecheck`** (new module `scripts/survey/survey_quotecheck.py`; contract 5.4): re-finds each quotation
+  at its locus in the local text store or in its fetch receipt's context, offline only; a row with no receipt to read is
+  marked as needing one, and in a counted tier of a `draft` or `active` study that is a `quote-not-found` error
+  and the run exits 1 (not ruled; the tool's choice: fail closed). It reads the text store through the new module `scripts/survey/survey_corpus.py`
+  (rule ids `corpus-*`); the gate check `cleared_bytes` (`gate-bytes`) is used by `survey-packets`.
+  **`docs/survey-toolkit.md` 5.4** gains a paragraph: a wider comparison fold used only to decide whether a quotation occurs; rule
+  1.10's fold, receipt ids and quotation hashes are unchanged. The long s as a separate comparison fold is the
+  operator's ruling (2026-12-12); the ligatures `æ`, `œ` and U+FB00 to U+FB06 are not ruled (the tool's choice).
+  Tests: `tests/test_survey_quotecheck.py`.
+- Not built in step G: the fetcher and the writing of fetch receipts (no module imports a network library).
+
+### fixed (a killed `update`/`materialize` no longer loses a frozen `AGENTS.md`, plan W50-P11)
+
+- The frozen root `AGENTS.md` is snapshotted under the git directory (`<git-dir>/researchteam/frozen-agents-md.json`,
+  mode 0600, atomic) before the render. The next run restores it when the file is what the killed render left,
+  removes the snapshot when nothing changed, and otherwise refuses before rendering (a hand edit, a corrupt or
+  symlinked snapshot). SIGTERM and SIGHUP now run the normal restore. Outside git, behaviour is unchanged (in memory only).
+- Automatic restore after a hard kill follows exactly one rule: (A) the recorded rendered hash matches, or (B) with
+  no hash recorded, `AGENTS.md`'s ctime (not its mtime, which `touch` can forge) lies between the run's start less
+  1 s and the snapshot's last heartbeat plus 2 s. Rule B is refused on Windows and when the clock went back. The
+  restore is atomic and keeps the file mode. A snapshot or folder not owned by the user, group- or other-writable,
+  or over 64 MiB is refused; error messages carry no absolute path. `--dry-run` reports what it would do in one
+  line, writes nothing (no snapshot either) and still exits non-zero on a refusal. Remaining risk: an edit saved
+  within about 2 s of a hard kill can be overwritten. Resolve a refusal by deleting the snapshot or writing its
+  `original_b64` back into `AGENTS.md` first.
+
 ### added (bibliography explorer contract 1.2)
 
 - **`templates/bibliography-explorer/CONTRACT.md` 1.2** (operator rulings C1-C5 and C8, 2026-12-11, in
@@ -19,9 +58,39 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 - **`explorer.js`** shows the new fields and refuses a file whose minor version is newer than its own, with a
   message in the page. A Node component test (`templates/bibliography-explorer/tests/component.test.mjs`,
   run by pytest where Node is installed) covers the version check and the new fields.
-- Not in this change: the passage browser and codebook display (1.3, ruling C6); the passage registry (C7);
-  where a study's attribution statuses map to the three values (open under C1); the `survey-explorer`
-  projection, which still writes 1.1 tables and still refuses `unit.rollup_by`.
+- Not in this change: the passage browser and codebook display (1.3, ruling C6); the passage registry (C7).
+
+### changed (`survey-explorer` at explorer contract 1.2; operator rulings of 2026-12-12)
+
+- **`scripts/survey/survey_explorer.py`** projects to explorer contract 1.2 (`docs/survey-toolkit.md` 9.1, rules
+  7 to 11). A study that declares `unit.rollup_by` is no longer refused: each rollup row is a code with `split`
+  (`key=value`, several keys joined with `;` in declared order) and the evidence of that split's passages only.
+  `codes.csv` gains `split` and `rollup_rule` (the outcome's rule, on every row). `evidence.csv` gains `counted`
+  and `not_counted_reason` (from the passage list; empty on person-level rows) and, when `explorer.json` declares
+  `attribution_map`, `attribution`; with the map it also writes `passages.csv`, the passage list with merged ids
+  read as their person. An unmapped status, or a map value outside the three, refuses and writes nothing.
+- **Explorer contract 1.2: `explorer.json` may carry `attribution_map`** (`{ <study status>: "secure" |
+  "disputed" | "spurious" }`, operator ruling of 2026-12-12, which settles where C1's map is declared).
+  `scripts/build_bibliography_explorer.py` accepts it and refuses a non-object or a value outside the three;
+  it does not otherwise read it. `FILES.sha256` updated; the example's data file is unchanged.
+- For a study without `rollup_by` and without a map, `codes.csv` gains `split` (empty) and `rollup_rule`, and
+  `evidence.csv` gains `counted` and `not_counted_reason`; no `attribution` column and no `passages.csv` are
+  written. This is more than new columns:
+  - The explorer's exporter (contract 1.2, already on `main`) does not let a row with `counted` `false`
+    establish a value, and the projection now writes that cell. In the invented study, guild-01's `duty`
+    "lamp and bell" (ev-005) goes from established true to false, with `counted` false and reason
+    `attribution-doubtful`.
+  - Tables already on disk from the previous version are refused on re-run, because their bytes differ (an
+    existing output is never overwritten); the user removes them first.
+  - The command now builds the passage list with the frame even without a map, so it also refuses where the
+    frame's own checks do (a bucket table that cannot be read, a cell that breaks the frame's checks). It
+    does not take on `survey-frame`'s other refusals (post-steps, the frame-change log, the passage registry).
+- Not ruled; the tool's choices (`docs/survey-toolkit.md` 9.1, rules 10 and 11): without a map, a
+  `passages.csv` or its record left in `--out` refuses the run before any write (`explorer-passages-stale`;
+  the user removes it, the tool never deletes it); a split value containing `;` or `=` is refused
+  (`explorer-split-value`). The map is also checked against the declared `unit.attribution.statuses`: a
+  declared status it does not hold, or a key that is not one, is refused (`explorer-attribution-unmapped`,
+  `explorer-attribution-map-key`).
 
 ### added (survey contract version 2 in the survey tools)
 

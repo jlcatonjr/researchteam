@@ -7,9 +7,11 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 from ._manifest import (
@@ -23,6 +25,7 @@ from ._manifest import (
 )
 from ._drift import NOTES_HEADING_RE, clean, comparable_body, is_safe_ref, pinned_ref
 from ._fetch import fetch_raw, fetch_raw_bytes
+from . import _frozen_snapshot as _snap
 
 
 def _split_fence(text: str) -> tuple[str, str, str] | None:
@@ -631,11 +634,12 @@ def _notes_customised(root: Path, rel: str, ref: str, source: str) -> str | None
 
 # --- frozen surfaces (brief.json frozen_surfaces; the shared agentteams contract, see _frozen) ---------------------
 _FROZEN: frozenset[str] = frozenset()   # the validated frozen set of the current run (set by _frozen_begin)
+_SNAP: "_snap.Snapshot | None" = None  # the durable AGENTS.md snapshot of the current run (W50-P11)
 
 
-def _frozen_begin(root: Path) -> tuple[frozenset[str], dict[str, str], bytes | None]:
+def _frozen_begin(root: Path, dry_run: bool = False) -> tuple[frozenset[str], dict[str, str], bytes | None]:
     """Validate ``frozen_surfaces``, refuse an unverified unfreeze, and snapshot every frozen path."""
-    global _FROZEN
+    global _FROZEN, _SNAP
     from ._frozen import (AGENTS_MD, FrozenSurfacesError, at_head, load, owned_paths, recorded, snapshot,
                           verify_unfreeze)
 
@@ -661,8 +665,31 @@ def _frozen_begin(root: Path) -> tuple[frozenset[str], dict[str, str], bytes | N
     if frozen:
         print(f"[researchteam] Frozen surfaces (brief.json): {', '.join(sorted(frozen))}. researchteam will not "
               f"write {', '.join(owned_paths(frozen))}.")
-    agents_md = (root / AGENTS_MD).read_bytes() if (AGENTS_MD in owned_paths(frozen) and (root / AGENTS_MD).is_file()) else None
+    _SNAP = None
+    agents_md_frozen = AGENTS_MD in owned_paths(frozen)
+    gitdir = _snap.git_dir(root)  # None outside git / git missing: in-memory restore only, as before (silent)
+    if gitdir is not None:
+        snap = _snap.Snapshot(gitdir)
+        try:
+            # An interrupted run's snapshot: restore, clean up, or refuse (or, no longer frozen, report and leave).
+            note = snap.recover(root, dry_run=dry_run, frozen=agents_md_frozen)
+        except _snap.SnapshotRefusal as exc:
+            sys.exit(f"[researchteam] Refusing to run: {_snap.refusal_message(exc, dry_run)}")
+        if note:
+            print(note, file=sys.stderr)
+    agents_md = (root / AGENTS_MD).read_bytes() if (agents_md_frozen and (root / AGENTS_MD).is_file()) else None
     before = snapshot(root, frozen)
+    # The durable snapshot and its heartbeat start last, so nothing after them can fail before the caller holds the
+    # state that makes _frozen_end run. A dry run writes no snapshot; the in-memory copy still guards it.
+    if gitdir is not None and agents_md is not None and not dry_run:
+        try:
+            snap.begin(agents_md)
+            _SNAP = snap
+        except BaseException as exc:
+            snap.abort()  # stop the heartbeat, remove the just-written snapshot (nothing was rendered yet)
+            if isinstance(exc, _snap.SnapshotRefusal):
+                sys.exit(f"[researchteam] Refusing to run: {_snap.refusal_message(exc, dry_run)}")
+            raise
     _FROZEN = frozen  # only once the snapshot exists, so a failed start never leaves it set
     return frozen, before, agents_md
 
@@ -674,18 +701,32 @@ def _frozen_end(root: Path, state: tuple[frozenset[str], dict[str, str], bytes |
     Runs on EVERY exit of update/materialize (from a ``finally``): a body that failed half-way gets the same check
     and restore, and only a successful run records the honoured set.
     """
-    global _FROZEN
+    global _FROZEN, _SNAP
     from ._frozen import AGENTS_MD, changed_since, record
 
     frozen, before, agents_md = state
     _FROZEN = frozenset()
+    snap, _SNAP = _SNAP, None
+    if snap is not None:
+        snap.stop()
     changed = changed_since(root, frozen, before)
     if AGENTS_MD in changed and agents_md is not None:
         # An unfrozen surface's render (Goose owns AGENTS.md; Codex adds a block) wrote the frozen root file:
         # put back the exact bytes it had before this run, then re-check.
-        (root / AGENTS_MD).write_bytes(agents_md)
-        print(f"[researchteam] {AGENTS_MD} is frozen; an unfrozen render wrote it, so its earlier content was restored.")
+        if snap is not None:
+            # Best effort: the rendered hash only sharpens recovery after a kill in the next line. Failing to
+            # record it must never stop the restore (the snapshot stays until the restore succeeds).
+            target = root / AGENTS_MD
+            try:
+                snap.note_rendered(target.read_bytes() if target.is_file() else None)
+            except (OSError, _snap.SnapshotRefusal):
+                pass
+        _snap.write_atomic(root / AGENTS_MD, agents_md)
+        print(f"[researchteam] {AGENTS_MD} is frozen; an unfrozen render wrote it, so its earlier content was restored.",
+              file=sys.stderr)
         changed = changed_since(root, frozen, before)
+    if snap is not None:
+        snap.finish()  # AGENTS.md now holds the snapshot's bytes again
     if changed:
         sys.exit(
             "[researchteam] FAILED CLOSED: files under frozen surfaces changed during this run:\n  "
@@ -703,13 +744,37 @@ def _is_frozen(rel: str) -> bool:
 
 def _guarded(root: Path, dry_run: bool, body) -> None:
     """Run ``body(frozen)`` inside the frozen-surfaces guard; :func:`_frozen_end` runs whatever happens."""
-    state = _frozen_begin(root)
-    ok = False
+    global _SNAP, _FROZEN
+    # SIGTERM and SIGHUP (where the platform has it) -> SystemExit for the duration of the guard, so the finally
+    # (the restore) runs. Main thread only: signal.signal raises elsewhere. SIGINT already raises KeyboardInterrupt;
+    # SIGKILL cannot be caught.
+    previous: dict = {}
     try:
-        body(state[0])
-        ok = True
+        # Installed inside the try, so a signal between two installs still restores whichever were installed.
+        if threading.current_thread() is threading.main_thread():
+            def _on_term(signum, frame):
+                raise SystemExit(128 + signum)
+            for sig in (signal.SIGTERM, getattr(signal, "SIGHUP", None)):
+                if sig is not None:
+                    previous[sig] = signal.signal(sig, _on_term)
+        try:
+            state = _frozen_begin(root, dry_run=dry_run)
+        except BaseException:
+            # A signal after the snapshot started but before the state reached us: nothing was rendered yet, so
+            # stop the heartbeat and remove the snapshot.
+            snap, _SNAP, _FROZEN = _SNAP, None, frozenset()
+            if snap is not None:
+                snap.abort()
+            raise
+        ok = False
+        try:
+            body(state[0])
+            ok = True
+        finally:
+            _frozen_end(root, state, dry_run=dry_run, succeeded=ok)
     finally:
-        _frozen_end(root, state, dry_run=dry_run, succeeded=ok)
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
 
 
 def _codex_allowed(frozen: frozenset[str], codex: bool) -> bool:

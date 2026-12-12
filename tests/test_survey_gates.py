@@ -10,7 +10,7 @@ import sys
 import pytest
 
 from survey_support import (
-    FAKE_PEM, LEDGER, ROOT, STUDY_REL, build_ledger, edit_spec, make_repo, rules, run, survey_gates as gates,
+    FAKE_PEM, LEDGER, ROOT, STUDY_REL, build_ledger, clear, edit_spec, make_repo, rules, run, survey_gates as gates,
     survey_ledger as ledger_mod, survey_manifest, survey_spec as sp, survey_status, survey_validate, tree,
 )
 from survey_support import survey_core as core
@@ -754,3 +754,17 @@ def test_a_specification_reached_through_a_link_inside_the_repository_loads(tmp_
     assert study.spec["id"] == "tidebell-survey"
     assert _sha(gates.build_manifest(study, "S0")) == EXAMPLE_S0_SHA256  # the bytes, not the link, are hashed
     assert run(survey_validate, "--root", str(root), "tidebell")[0] == 0
+
+
+def test_cleared_bytes_holds_a_stage_to_the_bytes_the_gate_cleared(tmp_path):
+    root = make_repo(tmp_path)
+    v = clear(root, "S0")
+    study = sp.load_study("tidebell", root)
+    decision, _rec, status = gates.require_gate(study, "S0", verifier=v)
+    assert decision == "runs" and status.state == "CLEARED"
+    rel = f"{STUDY_REL}/tables/harbour.csv"
+    data = (root / rel).read_bytes()
+    assert gates.cleared_bytes(study, "S0", status, [(rel, data)]) == []
+    assert [f.rule for f in gates.cleared_bytes(study, "S0", status, [(rel, data + b"x")])] == ["gate-bytes"]
+    (root / rel).write_bytes(data + b"x")  # swapped after the check
+    assert [f.rule for f in gates.cleared_bytes(study, "S0", status, [(rel, data)])] == ["gate-bytes"]
