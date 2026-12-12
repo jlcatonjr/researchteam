@@ -78,6 +78,12 @@ python3 scripts/build_bibliography_explorer.py templates/bibliography-explorer/e
 for the initial view. The component does not read or write the URL; a host that wants links to a view
 keeps them itself with `onNavigate` and `show`.
 
+`mount` refuses a file of another schema, another major version or a newer minor version than its own
+(contract 1.2, section 8): it shows the reason in the element (`.bibx-refused`, `role="alert"`) and throws.
+`versionProblem(data)` returns that reason, or `null`, without touching the page.
+
+The component test runs in Node with a DOM shim: `node templates/bibliography-explorer/tests/component.test.mjs`.
+
 ## Styling
 
 All rules are scoped under `.bibx` and take their colours from custom properties, whose defaults derive
