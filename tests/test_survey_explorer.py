@@ -151,6 +151,9 @@ def test_end_to_end_the_explorer_exporter_accepts_the_tables(tmp_path):
     assert [c["value_label"] for c in persons["warden-02"]["codes"]] == ["Tolerates"]
     ev3 = next(e for e in doc["evidence"] if e["id"] == "ev-003")
     assert ev3["basis"] == "reported" and ev3["reporter"] == "harbour clerk"
+    # guild-01's only passage (p-003) is "doubtful", so ev-005 is not counted and its value is not established.
+    duty = next(v for v in persons["guild-01"]["attributes"] if v["kind"] == "duty")
+    assert duty["value"] == "lamp and bell" and duty["established"] is False
     out = root / "explorer-data.json"
     assert exporter.main([str(root / EXP), "--out", str(out), "--report", str(root / "report.txt")]) == 0
     assert json.loads(out.read_text(encoding="utf-8"))["meta"]["counts"]["evidence"] == 5
@@ -617,3 +620,48 @@ def test_a_split_study_without_a_map_projects_without_attribution_or_passages(tm
     assert (root / EXP / "codes.csv").read_bytes() == SPLIT_CODES
     assert (root / EXP / "evidence.csv").read_bytes() == EVIDENCE
     assert not (root / EXP / "passages.csv").exists()
+
+
+def test_a_declared_status_the_map_does_not_hold_is_refused(tmp_path):
+    """The map covers the study's declared statuses, not only those the passages carry."""
+    def lost(s):
+        s["unit"]["attribution"]["statuses"] = list(s["unit"]["attribution"]["statuses"]) + ["lost"]
+    root = _repo(tmp_path, lost, config=CONFIG_MAP, split=True)
+    out = _refused(root, needle="without a guess")
+    assert "[explorer-attribution-unmapped]" in out and "lost" in out
+
+
+def test_a_map_key_that_is_not_a_declared_status_is_refused(tmp_path):
+    root = _repo(tmp_path, config=dict(CONFIG, attribution_map=dict(MAP, frim="secure")), split=True)
+    out = _refused(root, needle="without a guess")
+    assert "[explorer-attribution-map-key]" in out and "frim" in out
+
+
+@pytest.mark.parametrize("name", ["passages.csv", "passages.csv.provenance.json"])
+def test_a_stale_passages_file_without_a_map_is_refused_and_kept(tmp_path, name):
+    """Not ruled; the tool's choice: without a map, a passages.csv (or its record) from an earlier run refuses the
+    run before any write; the tool never deletes it."""
+    root = _repo(tmp_path, split=True)
+    rel = name if name == "passages.csv" else survey_explorer.record_rel(f"{EXP}/passages.csv").rsplit("/", 1)[1]
+    (root / EXP / rel).write_bytes(b"stale\n")
+    out = _refused(root, needle="remove it first")
+    assert "[explorer-passages-stale]" in out and (root / EXP / rel).read_bytes() == b"stale\n"
+
+
+@pytest.mark.parametrize("value", ["a;b", "a=b"])
+def test_project_codes_refuses_an_ambiguous_split_value(value):
+    rows = [_final("p-001", "for", "ev-001")]
+    out, findings = survey_explorer.project_codes(
+        _split_spec("genre"), [{"person_id": "warden-01", "genre": value, "slack_bell": "for"}],
+        rows, SPLIT_ATTRIBUTION, {u: "warden-01" for u in SPLIT_ATTRIBUTION}, {"warden-01"})
+    assert out == [] and [f.rule for f in findings] == ["explorer-split-value"]
+
+
+def test_a_passage_person_mismatch_writes_nothing(tmp_path, monkeypatch):
+    """explorer-passage-person through the command: refused, and the tree is unchanged."""
+    root = _repo(tmp_path, config=CONFIG_MAP, split=True)
+    real = survey_explorer.project_passages
+    monkeypatch.setattr(survey_explorer, "project_passages",
+                        lambda passages, persons, amap, _ev: real(passages, persons, amap, {}))
+    out = _refused(root, needle="without a guess")
+    assert "[explorer-passage-person]" in out

@@ -34,9 +34,24 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   "disputed" | "spurious" }`, operator ruling of 2026-12-12, which settles where C1's map is declared).
   `scripts/build_bibliography_explorer.py` accepts it and refuses a non-object or a value outside the three;
   it does not otherwise read it. `FILES.sha256` updated; the example's data file is unchanged.
-- For a study without `rollup_by` and without a map, the output changes only by the new columns: `codes.csv`
-  gains `split` (empty) and `rollup_rule`; `evidence.csv` gains `counted` and `not_counted_reason`. No
-  `attribution` column and no `passages.csv` are written.
+- For a study without `rollup_by` and without a map, `codes.csv` gains `split` (empty) and `rollup_rule`, and
+  `evidence.csv` gains `counted` and `not_counted_reason`; no `attribution` column and no `passages.csv` are
+  written. This is more than new columns:
+  - The explorer's exporter (contract 1.2, already on `main`) does not let a row with `counted` `false`
+    establish a value, and the projection now writes that cell. In the invented study, guild-01's `duty`
+    "lamp and bell" (ev-005) goes from established true to false, with `counted` false and reason
+    `attribution-doubtful`.
+  - Tables already on disk from the previous version are refused on re-run, because their bytes differ (an
+    existing output is never overwritten); the user removes them first.
+  - The command now builds the passage list with the frame even without a map, so it also refuses where the
+    frame's own checks do (a bucket table that cannot be read, a cell that breaks the frame's checks). It
+    does not take on `survey-frame`'s other refusals (post-steps, the frame-change log, the passage registry).
+- Not ruled; the tool's choices (`docs/survey-toolkit.md` 9.1, rules 10 and 11): without a map, a
+  `passages.csv` or its record left in `--out` refuses the run before any write (`explorer-passages-stale`;
+  the user removes it, the tool never deletes it); a split value containing `;` or `=` is refused
+  (`explorer-split-value`). The map is also checked against the declared `unit.attribution.statuses`: a
+  declared status it does not hold, or a key that is not one, is refused (`explorer-attribution-unmapped`,
+  `explorer-attribution-map-key`).
 
 ### added (survey contract version 2 in the survey tools)
 

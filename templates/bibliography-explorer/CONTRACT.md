@@ -336,7 +336,10 @@ is declared in `explorer.json` as `attribution_map` (operator ruling, 2026-12-12
 the study's own statuses, as the study writes them, and whose every value is exactly `secure`, `disputed` or
 `spurious`. The exporter checks it (an object, each value one of the three) and does not otherwise read it:
 the survey projection (`scripts/survey/survey_explorer.py`) applies it before writing `evidence.csv` and
-`passages.csv`, and refuses a status the map does not hold. It is an input-side map, not a vocabulary: it is
+`passages.csv`, and refuses a declared or written status the map does not hold, or a key that is not a
+declared status. Without the map it writes no `passages.csv`, and (not ruled; the tool's choice) it refuses,
+before any write, a run whose output folder still holds a `passages.csv` or its record: the user removes the
+stale file; the projection never deletes it. It is an input-side map, not a vocabulary: it is
 not written to the explorer file. A row whose tier does not establish (for example a "not established"
 tier that records what was searched) is kept and shown like any other.
 

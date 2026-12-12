@@ -2,7 +2,8 @@
 section 10, step 5; section 7, lines 938-939): project a passage or work study's rows to the bibliography explorer's
 input tables at explorer contract 1.2 (``templates/bibliography-explorer/CONTRACT.md``, sections 3 and 8), each
 with a provenance record beside it (4.6). The 1.2 columns and ``passages.csv`` follow the operator's rulings of
-2026-12-12 (section 9.1, rules 7 to 11).
+2026-12-12 (section 9.1, rules 7 to 11) where those rule; the points marked "not ruled; the tool's choice" below are
+this tool's own fail-closed choices, not rulings.
 
 What it writes into ``--out`` (a folder inside the study's folder), and from what:
 
@@ -11,9 +12,10 @@ What it writes into ``--out`` (a folder inside the study's folder), and from wha
   (line 968); a row's ``downgraded_from`` is appended to its ``audit`` as ``downgraded from: <value>`` (lines
   969-970). A ``person_id`` that the overrides file merged into another person is written as that person, as the
   rollup and the frame read it (operator ruling D, 2026-11-25): the registry holds no row for a merged id.
-  Then ``attribution`` (only when ``explorer.json`` declares ``attribution_map``), ``counted`` and
-  ``not_counted_reason``: for a row on an attribution unit, the passage list's values (4.7, ``passage_reason``), the
-  status mapped through ``attribution_map``; for a person-level row, empty (the passage list does not list it).
+  Then ``attribution``, ``counted`` and ``not_counted_reason``: for a row on an attribution unit, the passage
+  list's values (4.7, ``passage_reason``), the status mapped through ``attribution_map`` (ruled). Not ruled; the
+  tool's choice: the ``attribution`` column is written only when ``explorer.json`` declares ``attribution_map``,
+  and a person-level row (which the passage list does not list) leaves the three cells empty.
 - ``persons.csv``: one row per registry row (lines 978-979): ``id`` and ``display_name`` from the registry; ``kind``
   the person's ``author_kind`` in the attribution file (4.3); ``period_id`` the explorer period whose ``label`` is the
   survey period's label (``periods.labels``), the period worked out by the frame's rule (4.7, lines 623-633) over the
@@ -28,9 +30,9 @@ What it writes into ``--out`` (a folder inside the study's folder), and from wha
   ``key=value`` joined with ``;`` in declared order (empty without ``rollup_by``), and the evidence restricted to the
   passages with those values; ``rollup_rule`` the outcome's declared rollup rule, on every row. ``<outcome>__types``
   has no explorer column and is not carried.
-- ``passages.csv``, only when ``explorer.json`` declares ``attribution_map``: the passage list of 4.7, as
-  ``survey-frame`` builds it, its seven columns in its order, with ``person_id`` read through the merges and
-  ``attribution`` mapped to the explorer's three values.
+- ``passages.csv``: the passage list of 4.7, as ``survey-frame`` builds it, its seven columns in its order, with
+  ``person_id`` read through the merges and ``attribution`` mapped to the explorer's three values (ruled). Not
+  ruled; the tool's choice: it is written only when ``explorer.json`` declares ``attribution_map``.
 
 ``explorer.json`` is not written. It holds the explorer's vocabularies, labels and periods, which the survey contract
 does not give, so it stays the project's file. It is read from ``--out`` (where the exporter reads it) and listed
@@ -53,10 +55,18 @@ Refuses, and writes nothing, where the projection could only guess, or where the
 - an evidence row the explorer must refuse that the survey allows: an empty ``value``, or neither ``source_id`` nor
   ``citation`` (explorer contract section 4);
 - an established code with no evidence;
-- an ``attribution_map`` that is not an object of the three values, or one that does not map a status the output
-  would carry (``explorer-attribution-map``, ``explorer-attribution-unmapped``);
-- a bucket table that cannot be read, or a frame that breaks its checks (the passage list is built with the frame);
-- a passage whose ``person_id``, read through the merges, is not its evidence row's (``explorer-passage-person``).
+- an ``attribution_map`` that is not an object of the three values (``explorer-attribution-map``), one that does
+  not map a declared status (``unit.attribution.statuses``) or a status the output would carry
+  (``explorer-attribution-unmapped``), or one with a key that is not a declared status
+  (``explorer-attribution-map-key``);
+- a bucket table that cannot be read, or a frame that breaks its checks, with or without a map (not ruled; the
+  tool's choice: the passage list is built with the frame);
+- a passage whose ``person_id``, read through the merges, is not its evidence row's (``explorer-passage-person``;
+  not ruled; the tool's choice);
+- no ``attribution_map`` while ``passages.csv`` or its record is in ``--out`` (``explorer-passages-stale``; not
+  ruled; the tool's choice): the user removes the stale file, the tool never deletes it;
+- a split value containing ``;`` or ``=`` (``explorer-split-value``; not ruled; the tool's choice): the split
+  string would be ambiguous.
 
 The records list gate S5 (the stage rests on the final codes and the rollup, whose records list S5), every file
 read and the legacy exceptions. An existing output is never appended to: identical bytes are "unchanged", anything
@@ -163,16 +173,28 @@ def project_evidence(evidence: list, persons: dict, passages: dict | None = None
     return rows, findings
 
 
-def attribution_map(config: dict, where: str) -> tuple:
+def attribution_map(config: dict, where: str, statuses: list | None = None) -> tuple:
     """``(map or None, findings)``: ``explorer.json``'s ``attribution_map`` (9.1, rule 10), an object from a study
-    status to one of the explorer's three values. None when the key is absent."""
+    status to one of the explorer's three values. None when the key is absent. With *statuses* (the study's declared
+    ``unit.attribution.statuses``), the map must hold every one of them (the ruling: "the study's attribution
+    statuses") and no key that is not one of them (a typo would otherwise pass unseen)."""
     if MAP_KEY not in config:
         return None, []
     amap = config[MAP_KEY]
     if not isinstance(amap, dict) or any(v not in ATTRIBUTIONS for v in amap.values()):
         return None, [Finding("explorer-attribution-map", where, f"{MAP_KEY} must be an object whose every value is "
                               f"one of {', '.join(ATTRIBUTIONS)}")]
-    return amap, []
+    findings = []
+    if statuses is not None:
+        for status in statuses:
+            if status not in amap:
+                findings.append(Finding("explorer-attribution-unmapped", where, f"the declared status {q(status)} has "
+                                        f"no entry in {MAP_KEY}; the projection does not guess its explorer value"))
+        for key in amap:
+            if key not in statuses:
+                findings.append(Finding("explorer-attribution-map-key", where, f"{MAP_KEY} maps {q(key)}, which is "
+                                        "not one of the study's declared statuses (unit.attribution.statuses)"))
+    return (None if findings else amap), findings
 
 
 def project_passages(passages: list, persons: dict, amap: dict, evidence_person: dict) -> tuple:
@@ -295,6 +317,13 @@ def project_codes(spec: dict, rollup: list, final_rows: list, attribution: dict,
                                     "this person"))
             continue
         values = tuple(r[k] for k in keys)
+        bad = [v for v in values if ";" in v or "=" in v]
+        if bad:
+            # Not ruled by the operator; the tool's fail-closed choice: the split string could not be read back.
+            findings.append(Finding("explorer-split-value", f"rollup person {q(pid)}", f"the split value(s) "
+                                    f"{', '.join(map(q, bad))} contain ';' or '=', which the split string uses to "
+                                    "join key=value pairs; the split would be ambiguous"))
+            continue
         split = ";".join(f"{k}={v}" for k, v in zip(keys, values))
         for key, o in outcomes.items():
             value = r[key]
@@ -406,7 +435,19 @@ def main(argv=None) -> int:
     if errs or not isinstance(config, dict):
         print_findings(errs)
         return refuse(f"{q(config_rel)} is not a JSON object; nothing was written")
-    amap, findings = attribution_map(config, config_rel)
+    declared = (spec["unit"].get("attribution") or {}).get("statuses")
+    amap, findings = attribution_map(config, config_rel, declared)
+    if MAP_KEY not in config:
+        # Not ruled by the operator; the tool's choice: a passages.csv left from a run with a map would be read by
+        # the exporter beside tables that no longer match it. The user removes it; the tool never deletes it.
+        stale = [rel for rel in (out_rels[3], record_rel(out_rels[3]))
+                 if os.path.lexists(root.joinpath(*rel.split("/")))]
+        if stale:
+            print_findings([Finding("explorer-passages-stale", rel, f"explorer.json declares no {MAP_KEY}, so this run "
+                                    "writes no passages.csv; the stale file must be removed by the user (the tool "
+                                    "never deletes it)") for rel in stale])
+            return refuse("a passages.csv or its record from an earlier run is in the output folder; remove it first; "
+                          "nothing was written")
     findings += check_tiers(spec, config, config_rel)
     periods, unplaced, period_findings = explorer_periods(spec, config, config_rel)
     findings += period_findings

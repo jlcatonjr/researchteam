@@ -983,7 +983,8 @@ The explorer displays people, evidence and sources; the toolkit produces them. T
   them as they are; they are never folded into `via` or `audit`. A project must take the explorer's
   exporter and component at 1.1 or later before it projects rows that have a `reported` basis: a 1.0
   exporter refuses the columns, and showing a reported statement without saying so would misstate it.
-- **Codes:** the explorer's `codes.csv` is one row per person and code key. It is generated from the rollup, never
+- **Codes:** the explorer's `codes.csv` is one row per person and code key, and, for a study that declares
+  `unit.rollup_by`, per split (9.1, rule 7). It is generated from the rollup, never
   written by hand; `established` is false for the outcome's `missing` value.
 - **Persons:** display names come from the registry, which is also what writes the explorer's
   `persons.csv`.
@@ -1034,18 +1035,29 @@ They change rule 5's last sentence only in that 1.2's `codes.csv` has `split` an
    passages with that split value.
 10. **The attribution map (operator ruling, 2026-12-12).** The study's own statuses (4.3 `status`) are mapped
     to the explorer's `secure`, `disputed`, `spurious` by `attribution_map` in the project's `explorer.json`
-    (`{ <status>: <one of the three> }`; explorer contract section 3). A status a written row would carry that
-    the map does not hold, or a value outside the three, is refused (`explorer-attribution-unmapped`,
-    `explorer-attribution-map`). The map is required wherever `attribution` is written; identity is not
-    assumed, even for a study whose statuses are already the three values. Without the map no `attribution`
-    is written: `evidence.csv` has no `attribution` column and `passages.csv` is not written.
+    (`{ <status>: <one of the three> }`; explorer contract section 3). A stray entry is an error in both tools:
+    a value outside the three is refused (`explorer-attribution-map`), and the map must cover the study's
+    attribution statuses: a declared status (`unit.attribution.statuses`) or a status a written row would
+    carry that the map does not hold is refused (`explorer-attribution-unmapped`), and so is a key that is not
+    a declared status (`explorer-attribution-map-key`).
+    Not ruled; the tool's choice: the map is required wherever `attribution` is written, and identity is not
+    assumed, even for a study whose statuses are already the three values. Not ruled; the tool's choice:
+    without the map no `attribution` is written (`evidence.csv` has no `attribution` column and
+    `passages.csv` is not written), and if a `passages.csv` or its provenance record from an earlier run is
+    in the output folder, the run is refused before any write (`explorer-passages-stale`): the stale file must
+    be removed by the user, and the tool never deletes it.
 11. **Passages, `counted` and merged ids (operator ruling, 2026-12-12).** With the map, the projection writes
     `passages.csv`: the passage list of 4.7 (its seven columns, as `survey-frame` builds it), with a merged
     `person_id` written as the person it was merged into, as rule 4 does for evidence, and `attribution`
     mapped. `evidence.csv` carries `counted` and `not_counted_reason` from the same passage list
-    (`passage_reason`), and `attribution` through the map; a person-level row, which the passage list does
-    not list, leaves the three empty. A passage whose author differs from its evidence row's person is
-    refused (`explorer-passage-person`), as the explorer would refuse it.
+    (`passage_reason`), and `attribution` through the map. The person check is kept, with the projection
+    mapping merged ids. Not ruled; the tool's choice: a person-level row, which the passage list does not
+    list, leaves the three empty; a passage whose author differs from its evidence row's person is refused
+    (`explorer-passage-person`), as the explorer would refuse it; and the frame's refusals (a bucket table
+    that cannot be read, a cell that breaks the frame's checks) apply even without a map, since the passage
+    list is built with the frame. Not ruled by the operator; the tool's fail-closed choice: a split value
+    (rule 7) that contains `;` or `=` is refused before any write (`explorer-split-value`), since the split
+    string could not be read back unambiguously.
 
 Among its other refusals (the command's own description lists them all), the projection refuses, and writes
 nothing, for an author study, and for an evidence row that
@@ -1118,8 +1130,9 @@ compared with the text before it merged; its signed gates stay valid.
 Still open:
 
 2. **An author study's frame.** Version 1 fixes the frame of a passage or work study only (4.7).
-3. **Explorer contract 1.2.** The reader of the passage list (section 9). Version 2 does not change this
-   point: its passage registry (13.6) is a separate output, not the passage list, and is not an explorer input.
+3. **Explorer contract 1.2.** Settled on 2026-12-12: explorer contract 1.2 reads the passage list as
+   `passages.csv` (9.1, rules 7 to 11). What remains open here is only what 9.1 marks "not ruled; the
+   tool's choice". The passage registry (13.6) stays a separate output and is not an explorer input.
 4. **A counted unit with no final code.** The frame writes an empty cell for it, as for "not applicable"
    (4.7). Whether that should stop the build, or be reported apart, is open: a study coded in rounds
    builds frames while some units are not yet coded.
