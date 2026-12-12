@@ -1619,7 +1619,10 @@ summary is shorter.
   (Implementation, @security's confirming read of 2026-12-12: each removed stretch is replaced by a separator,
   U+FFFC, and the quotation is looked for in each stretch between separators, so it is never found across removed
   text; a child's own `visibility:visible` shows it again, as in CSS; a start tag that closes an open `p` in HTML
-  closes it here too; `display:none` and `visibility` are matched as whole declarations only.)
+  closes it here too, but only when no element between that `p` and the tag is skipped, hidden by its own attributes,
+  a formatting element (`a`, `b`, `big`, `code`, `em`, `font`, `i`, `nobr`, `s`, `small`, `strike`, `strong`, `tt`,
+  `u`) or an HTML scope element (`applet`, `button`, `caption`, `html`, `marquee`, `object`, `table`, `td`, `th`,
+  `template`; SVG and MathML are not modelled); otherwise the `p` stays open, erring toward hiding; `display:none` and `visibility` are matched as whole declarations only.)
 - **The deadline (SN-7).** The 30 s deadline is enforced at the socket: before every receive and send, the time left
   is checked and the wait is at most 10 s or the time left, so the status line, headers, 1xx responses, chunk framing
   and trailers are all inside it.

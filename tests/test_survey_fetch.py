@@ -1116,6 +1116,30 @@ def test_a_hidden_p_is_closed_by_the_next_block_element():
     assert "shown words" in text and "more" in text and "hidden words" not in text
 
 
+@pytest.mark.parametrize("page", ["<p hidden>a<template><div>X</div></template>", "<p hidden>a<noscript><div>X</div>",
+                                  "<p>a<b hidden><div>X</div>", "<p>a<button hidden><div>X</div>",
+                                  "<p hidden>a<b><div>X</div>", "<p hidden>a<object><div>X</div>"])
+def test_a_p_is_not_closed_across_a_skipped_hidden_formatting_or_scope_element(page):
+    assert "X" not in sf.html_text(page)
+
+
+def test_a_receipt_is_written_when_the_temporary_name_cannot_be_removed(tmp_path, monkeypatch):
+    folder = tmp_path / "r"
+    folder.mkdir()
+    fd = os.open(folder, os.O_RDONLY)
+
+    def refuse(*_a, **_k):
+        raise PermissionError("no")
+
+    try:
+        monkeypatch.setattr(sf.os, "unlink", refuse)
+        assert sf.write_receipt(fd, "0123456789abcdef01234567", b"{}\n") is True
+        monkeypatch.undo()
+        assert (folder / "0123456789abcdef01234567.json").read_bytes() == b"{}\n"
+    finally:
+        os.close(fd)
+
+
 @pytest.mark.parametrize("style,hidden", [("xdisplay:none", False), ("data-display: none", False),
                                           ("display:none", True), ("color:red; DISPLAY : none !important", True),
                                           ("display:nonee", False), ("visibility:hiddenx", False),

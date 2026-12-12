@@ -418,6 +418,11 @@ _INLINE = {"a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em", 
 _CLOSES_P = {"address", "article", "aside", "blockquote", "details", "dialog", "div", "dl", "fieldset", "figcaption",
              "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "main", "menu",
              "nav", "ol", "p", "pre", "section", "table", "ul"}
+#: Elements between an open ``p`` and a closing start tag that stop the ``p`` being closed: the skipped elements, the
+#: formatting elements a browser rebuilds, and the scope elements (HTML; SVG and MathML are not modelled).
+_KEEPS_P_OPEN = _SKIPPED | {"a", "b", "big", "code", "em", "font", "i", "nobr", "s", "small", "strike", "strong", "tt",
+                            "u"} | {"applet", "button", "caption", "html", "marquee", "object", "table", "td", "th",
+                                    "template"}
 #: Put where hidden text was removed. Text is searched one stretch between separators at a time, so a quotation can
 #: never be found across hidden text (a removed "NOT" cannot join its neighbours).
 SEPARATOR = "￼"
@@ -473,11 +478,8 @@ class _TextOf(html.parser.HTMLParser):
             self.parts.append(" ")
 
     def handle_starttag(self, tag, attrs):
-        if tag in _CLOSES_P:  # a browser closes an open p here
-            for i in range(len(self._stack) - 1, -1, -1):
-                if self._stack[i][0] == "p":
-                    del self._stack[i:]
-                    break
+        if tag in _CLOSES_P:
+            self._close_p()
         self._boundary(tag)
         if tag in _VOID:
             return
@@ -485,7 +487,17 @@ class _TextOf(html.parser.HTMLParser):
         hides, visibility = style_of(attrs)
         hard = hard or hides or tag in _SKIPPED
         vis = vis if visibility is None else visibility == "hidden"
-        self._stack.append((tag, hard, vis))
+        self._stack.append((tag, hard, vis, hides or visibility == "hidden"))
+
+    def _close_p(self) -> None:
+        """Close the nearest open ``p``, as a browser does, only when every element above it is plain: none is skipped,
+        hidden by its own attributes, a formatting element (a browser rebuilds those) or a scope element. Otherwise the
+        stack is left as it is, which errs toward hiding (@security, 2026-12-12)."""
+        for i in range(len(self._stack) - 1, -1, -1):
+            if self._stack[i][0] == "p":
+                if all(t not in _KEEPS_P_OPEN and not own for t, _h, _v, own in self._stack[i + 1:]):
+                    del self._stack[i:]
+                return
 
     def handle_startendtag(self, tag, attrs):
         self._boundary(tag)
@@ -826,7 +838,10 @@ def write_receipt(dir_fd: int, rid: str, data: bytes) -> bool:
             return False
         return True
     finally:
-        os.unlink(tmp, dir_fd=dir_fd)
+        try:
+            os.unlink(tmp, dir_fd=dir_fd)
+        except OSError:
+            pass  # a linked receipt exists and is reported and scanned; only the temporary name is left behind
 
 
 # --------------------------------------------------------------------------- the scan before commit (SN-10)
