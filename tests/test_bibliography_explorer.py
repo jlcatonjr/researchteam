@@ -523,6 +523,24 @@ def test_component_never_parses_markup_or_touches_the_url():
     assert re.findall(r"^import .*$", source, flags=re.M) == []
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
+def test_the_component_test_passes_in_node():
+    """Contract 1.2 (C1-C5, C8) in the component: the version check and the new fields, with a DOM shim."""
+    r = subprocess.run(["node", str(TEMPLATE / "tests" / "component.test.mjs")], capture_output=True, text=True,
+                       timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_component_refuses_a_newer_minor_version_and_shows_the_1_2_fields():
+    """A static check that runs without Node: the minor version is checked, and the 1.2 fields are read."""
+    source = (TEMPLATE / "explorer.js").read_text(encoding="utf-8")
+    assert "const SCHEMA_MINOR = 2;" in source and "Number(m[2]) > SCHEMA_MINOR" in source
+    assert 'role: "alert"' in source
+    for shown in ("ev.attribution", "ev.counted === false", "ev.not_counted_reason", "c.split", "c.rollup_rule",
+                  "data.passages"):
+        assert shown in source, shown
+
+
 def test_example_data_is_marked_invented_and_uses_reserved_addresses():
     data = json.loads((EXAMPLE / "explorer-data.json").read_text(encoding="utf-8"))
     assert "invented" in data["meta"]["notice"].lower()

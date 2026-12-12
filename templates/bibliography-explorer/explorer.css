@@ -85,3 +85,4 @@
   .bibx-dl { grid-template-columns: 1fr; }
   .bibx-dl dd { margin-bottom: 0.3rem; }
 }
+.bibx-refused { border: 1px solid var(--bibx-line); border-radius: var(--bibx-radius); padding: 0.5rem 0.75rem; font-weight: 600; }
