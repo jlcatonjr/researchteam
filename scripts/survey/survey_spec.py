@@ -26,6 +26,11 @@ PLUGIN_ATTR = "^[A-Za-z_][A-Za-z0-9_]*$"
 PERIOD_NUMBER = "^[1-9][0-9]*$"
 MIXED = "mixed"  # the reserved output code (4.2)
 DEFAULT_MISSING = "NE"
+#: The contract versions a study may declare (13.1): "0" and "1" are read under sections 1 to 12, "2" with section 13.
+SCHEMA_VERSIONS = ("1", "0", "2")
+V2 = "2"
+#: Top-level keys that only a version 2 study may hold (13.1): in a version 1 study each is an unknown key (section 3).
+V2_ONLY_KEYS = ("engine_pin",)
 
 
 # --------------------------------------------------------------------------- the shape DSL
@@ -141,7 +146,7 @@ DEFS = {
 }
 
 STUDY = Obj({
-    "schema_version": R(Str(enum=("1", "0"))),
+    "schema_version": R(Str(enum=SCHEMA_VERSIONS)),
     "id": R(Str(pattern=SLUG)),
     "title": R(NONEMPTY),
     "question": R(NONEMPTY),
@@ -222,6 +227,7 @@ STUDY = Obj({
         "post_steps": O(Arr(PathStr())),
     })),
     "analysis": O(AnyObject()),
+    "engine_pin": O(PathStr()),  # version 2 only (13.4); an unknown key in a version 1 study (13.1)
     "signoffs": R(Obj({
         "ledger": R(STR),
         "gates": R(MapOf(Ref("Gate"), key_enum=GATES)),
@@ -678,6 +684,7 @@ def load_study(project: str, repo_root: Path) -> Study:
         return study
     shape, declared = [], []
     check_shape(STUDY, spec, "", shape, declared)
+    shape += version_refusals(spec, declared)
     study.findings += [Finding(f.rule, f"{spec_rel}#{f.where or '/'}", f.message) for f in shape]
     if shape:
         return study
@@ -690,6 +697,25 @@ def load_study(project: str, repo_root: Path) -> Study:
     study.findings += [Finding(f.rule, f"{spec_rel}#{f.where}", f.message) for f in check_semantics(spec)]
     study.findings += check_files(study)
     return study
+
+
+def is_v2(spec: dict) -> bool:
+    """Whether a (shape-valid) specification declares contract version 2 (13.1)."""
+    return spec.get("schema_version") == V2
+
+
+def version_refusals(spec, declared: list) -> list[Finding]:
+    """What version 2 adds, refused in a study of another version (13.1): each version 2 key is an unknown key, as
+    section 3 makes any key it does not name. Its path is dropped from *declared*, so nothing resolves it."""
+    if not isinstance(spec, dict) or spec.get("schema_version") == V2:
+        return []
+    out = []
+    for key in V2_ONLY_KEYS:
+        if key in spec:
+            out.append(Finding("unknown-key", f"/{key}", f"{q(key)} is not a field in a study whose schema_version is "
+                               f"{q(spec.get('schema_version'))}; it is a version 2 field (13.1)"))
+            declared[:] = [(ptr, v) for ptr, v in declared if ptr != f"/{key}"]
+    return out
 
 
 def check_files(study: Study) -> list[Finding]:
