@@ -19,7 +19,7 @@ if str(HERE) not in sys.path:
 sys.dont_write_bytecode = True
 
 from survey_spec import (  # noqa: E402
-    DEFS, SEMANTIC_RULES, STUDY, V2, V2_ONLY_KEYS, AnyObject, AnyOf, Arr, ByKind, Int, MapOf, Null, Num, Obj, Ref, Str,
+    DEFS, SEMANTIC_RULES, STUDY, V2, V2_ONLY_KEYS, V2_RULES, AnyObject, AnyOf, Arr, ByKind, Int, MapOf, Null, Num, Obj, Ref, Str,
 )
 
 SCHEMA_FILE = HERE / "study.schema.json"
@@ -92,6 +92,7 @@ def to_schema(node) -> dict:
 
 def generate() -> dict:
     checks = "; ".join(f"{rid} ({desc})" for rid, _line, desc in SEMANTIC_RULES)
+    checks += "; and in a version 2 study only: " + "; ".join(f"{rid} ({desc})" for rid, _sec, desc in V2_RULES)
     schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "Survey study specification (study.json), contract versions 1 and 2",

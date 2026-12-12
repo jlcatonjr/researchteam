@@ -209,3 +209,96 @@ def test_a_failing_shared_file_refuses_every_outcome_and_writes_nothing(tmp_path
     before = tree(root)
     code, out, _ = run(survey_finalize, "--root", str(root), "tidebell", "--out", "out/final.csv")
     assert code == 1 and "adjudication-duplicate" in out and tree(root) == before
+
+
+# --------------------------------------------------------------------------- 13.4 a declared engine pin
+PIN = "analysis/engine.lock"
+
+
+def _pin_repo(tmp_path, *, pin=PIN, covers=("S6",), status=None, write=True, content=b"\xff\x00 not parsed {\n"):
+    def mutate(s):
+        s["schema_version"] = "2"
+        s["engine_pin"] = pin
+        if status is not None:
+            s["status"] = status
+        for gate in covers:
+            s["signoffs"]["gates"][gate]["covers"].append(PIN)
+    root = make_repo(tmp_path, mutate)
+    if write:
+        (root / STUDY_REL / PIN).write_bytes(content)
+    return root
+
+
+def _pin_run(root):
+    before = tree(root)
+    code, out, _ = run(survey_validate, "--root", str(root), "tidebell")
+    assert tree(root) == before  # the validator writes nothing
+    return code, out
+
+
+def test_an_engine_pin_covered_by_s6_is_clean_and_never_parsed(tmp_path):
+    root = _pin_repo(tmp_path)
+    study = sp.load_study("tidebell", root)
+    assert study.findings == [] and study.notes == []
+    code, out = _pin_run(root)
+    assert code == 0 and "NOTE" not in out, out
+
+
+def test_coverage_of_the_pin_is_judged_on_resolved_paths(tmp_path):
+    root = _pin_repo(tmp_path, pin=f"repo:{STUDY_REL}/{PIN}")
+    assert _validate(root) == []
+
+
+def test_without_engine_pin_nothing_is_checked(tmp_path):
+    root = make_repo(tmp_path, lambda s: (_v2(s), s["signoffs"]["gates"].pop("S6")))
+    assert _validate(root) == []
+
+
+@pytest.mark.parametrize("pin", ["/abs/engine.lock", "../engine.lock", "analysis//engine.lock", "repo:"])
+def test_engine_pin_path(tmp_path, pin):
+    root = _pin_repo(tmp_path, pin=pin)
+    assert rules(_validate(root)) == {"engine-pin-path"}
+    code, out = _pin_run(root)
+    assert code == 1 and "[engine-pin-path]" in out
+
+
+def test_engine_pin_missing(tmp_path):
+    root = _pin_repo(tmp_path, covers=(), write=False)
+    assert rules(_validate(root)) == {"engine-pin-missing", "engine-pin-uncovered"}
+    code, out = _pin_run(root)
+    assert code == 1 and "[engine-pin-missing]" in out
+
+
+def test_engine_pin_missing_is_allowed_in_a_draft(tmp_path):
+    root = _pin_repo(tmp_path, status="draft", write=False)
+    assert _validate(root) == []
+
+
+def test_engine_pin_no_s6(tmp_path):
+    root = _pin_repo(tmp_path, covers=())
+    edit_spec(root, lambda s: s["signoffs"]["gates"].pop("S6"))
+    assert rules(_validate(root)) == {"engine-pin-no-s6"}
+    code, out = _pin_run(root)
+    assert code == 1 and "[engine-pin-no-s6]" in out
+
+
+def test_engine_pin_uncovered(tmp_path):
+    root = _pin_repo(tmp_path, covers=("S5",))
+    assert rules(_validate(root)) == {"engine-pin-uncovered"}
+    code, out = _pin_run(root)
+    assert code == 1 and "[engine-pin-uncovered]" in out
+
+
+def test_a_second_gate_covering_the_pin_is_a_note_not_an_error(tmp_path):
+    root = _pin_repo(tmp_path, covers=("S6", "S0"))
+    study = sp.load_study("tidebell", root)
+    assert study.findings == [] and [n.rule for n in study.notes] == [sp.ENGINE_PIN_OTHER_GATE]
+    code, out = _pin_run(root)
+    assert code == 0 and "NOTE [engine-pin-other-gate]" in out and "S0" in out
+
+
+def test_the_schema_names_the_version_2_checks():
+    for rid, _sec, _desc in sp.V2_RULES:
+        assert rid in schema.generate()["description"]
+    assert {r for r, _s, _d in sp.V2_RULES} == {"engine-pin-path", "engine-pin-missing", "engine-pin-no-s6",
+                                                  "engine-pin-uncovered"}
