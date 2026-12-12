@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bibtex_chicago as bc  # noqa: E402
 
 SCHEMA = "researchteam.bibliography-explorer"
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 EXPORTER_ID = "researchteam-bibliography-explorer-exporter-v1"
 ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 URL_RX = re.compile(r"^https?://\S+$")
@@ -50,9 +50,14 @@ CSV_COLUMNS = {
     "links.csv": ["person_id", "source_id", "role", "basis"],
     "codes.csv": ["person_id", "key", "label", "value_label", "established", "basis", "evidence_ids"],
     "source_attributes.csv": ["source_id", "label", "value"],
+    "passages.csv": ["unit_id", "passage_id", "evidence_id", "person_id", "attribution", "counted",
+                     "not_counted_reason"],
 }
-# Columns a file may carry besides its required ones (contract 1.1). An absent one reads as empty cells.
-CSV_OPTIONAL = {"evidence.csv": ["basis", "reporter", "note"]}
+# Columns a file may carry besides its required ones (contract 1.1 and 1.2). An absent one reads as empty cells.
+CSV_OPTIONAL = {"evidence.csv": ["basis", "reporter", "note", "attribution", "counted", "not_counted_reason"],
+                "codes.csv": ["split", "rollup_rule"]}
+# Contract 1.2, ruling C1: the closed set of attribution values.
+ATTRIBUTIONS = ("secure", "disputed", "spurious")
 VOCABS = {
     "attribute_kinds": ({"id", "label", "order", "multi"}, set()),
     "tiers": ({"id", "label", "establishes"}, {"description"}),
@@ -421,6 +426,19 @@ def _evidence(x: Export, vocab: dict, persons: dict, sources: dict) -> tuple[lis
         if row["reporter"] and not row["basis"]:
             x.error(f"{where}: a reporter is given without a basis")
             ok = False
+        if row["attribution"] and row["attribution"] not in ATTRIBUTIONS:
+            x.error(f"{where}: attribution {row['attribution']!r} is not one of {', '.join(ATTRIBUTIONS)}")
+            ok = False
+        if row["counted"] not in ("", "true", "false"):
+            x.error(f"{where}: counted must be empty, 'true' or 'false'")
+            ok = False
+        counted = row["counted"] != "false"
+        if not counted and not row["not_counted_reason"]:
+            x.error(f"{where}: a row that is not counted needs a not_counted_reason")
+            ok = False
+        elif counted and row["not_counted_reason"]:
+            x.error(f"{where}: a counted row has no not_counted_reason")
+            ok = False
         source_id = row["source_id"]
         if source_id:
             if source_id not in sources or sources[source_id]["origin"] == "evidence-citation":
@@ -448,7 +466,9 @@ def _evidence(x: Export, vocab: dict, persons: dict, sources: dict) -> tuple[lis
             cited_as=row["citation"] if row["source_id"] else "",
             locator=row["locator"], quote=row["quote"], url=row["url"], access=row["access"],
             via=row["via"], audit=row["audit"], basis=row["basis"], reporter=row["reporter"],
-            note=row["note"]))
+            note=row["note"], attribution=row["attribution"]))
+        if not counted:
+            evidence[-1].update(counted=False, not_counted_reason=row["not_counted_reason"])
         key = (row["person_id"], row["attribute_kind"], row["value"])
         value = values.get(key)
         if value is None:
@@ -456,7 +476,7 @@ def _evidence(x: Export, vocab: dict, persons: dict, sources: dict) -> tuple[lis
                                    "evidence_ids": [], "established": False}
             persons[row["person_id"]]["attributes"].append(value)
         value["evidence_ids"].append(row["id"])
-        value["established"] = value["established"] or tiers[row["tier"]]["establishes"] is True
+        value["established"] = value["established"] or (counted and tiers[row["tier"]]["establishes"] is True)
     order = {k: v.get("order", 0) for k, v in kinds.items()}
     for person in persons.values():
         person["attributes"].sort(key=lambda a: order.get(a["kind"], 0))   # stable: file order within a kind
@@ -487,10 +507,11 @@ def _codes(x: Export, persons: dict, owner: dict) -> None:
             x.error(f"{where}: unknown person {row['person_id']!r}")
             continue
         ok = all([x.text(row[c], f"{where} {c}") for c in ("key", "label", "value_label")])
-        if (row["person_id"], row["key"]) in seen:
-            x.error(f"{where}: the code {row['key']!r} is given twice for this person")
+        if (row["person_id"], row["key"], row["split"]) in seen:
+            x.error(f"{where}: the code {row['key']!r} is given twice for this person"
+                    + (f" with split {row['split']!r}" if row["split"] else ""))
             ok = False
-        seen.add((row["person_id"], row["key"]))
+        seen.add((row["person_id"], row["key"], row["split"]))
         if row["established"] not in ("true", "false"):
             x.error(f"{where}: established must be 'true' or 'false'")
             continue
@@ -502,7 +523,49 @@ def _codes(x: Export, persons: dict, owner: dict) -> None:
         if ok:
             persons[row["person_id"]].setdefault("codes", []).append(_put(
                 {"key": row["key"], "label": row["label"], "value_label": row["value_label"],
-                 "established": established, "evidence_ids": ids}, basis=row["basis"]))
+                 "established": established, "evidence_ids": ids}, basis=row["basis"], split=row["split"],
+                rollup_rule=row["rollup_rule"]))
+
+
+def _passages(x: Export, evidence: list) -> list | None:
+    """Contract 1.2, section 2.7: passages.csv, the survey passage list read unchanged. None when absent."""
+    if not (x.dir / "passages.csv").is_file():
+        return None
+    by_id = {e["id"]: e for e in evidence}
+    out, seen = [], set()
+    for row in x.csv("passages.csv"):
+        where = f"passages.csv row {row['_row']}"
+        ok = all([x.text(row[c], f"{where} {c}") for c in ("unit_id", "passage_id")])
+        ev = by_id.get(row["evidence_id"])
+        if ev is None:
+            x.error(f"{where}: unknown evidence id {row['evidence_id']!r}")
+            ok = False
+        elif row["person_id"] != ev["person_id"]:
+            x.error(f"{where}: person {row['person_id']!r} is not the evidence row's ({ev['person_id']!r}); "
+                    "the survey projection writes a merged id under the person it was merged into, so pass a "
+                    "survey passage list from a study with merges through the projection, not copied by hand")
+            ok = False
+        if row["evidence_id"] in seen:
+            x.error(f"{where}: the evidence id {row['evidence_id']!r} is given twice")
+            ok = False
+        seen.add(row["evidence_id"])
+        if row["attribution"] not in ATTRIBUTIONS:
+            x.error(f"{where}: attribution {row['attribution']!r} is not one of {', '.join(ATTRIBUTIONS)}")
+            ok = False
+        if row["counted"] not in ("true", "false"):
+            x.error(f"{where}: counted must be 'true' or 'false'")
+            ok = False
+        elif row["counted"] == "false" and not row["not_counted_reason"]:
+            x.error(f"{where}: a passage that is not counted needs a not_counted_reason")
+            ok = False
+        elif row["counted"] == "true" and row["not_counted_reason"]:
+            x.error(f"{where}: a counted passage has no not_counted_reason")
+            ok = False
+        if ok:
+            out.append(_put({k: row[k] for k in ("unit_id", "passage_id", "evidence_id", "person_id",
+                                                  "attribution")} | {"counted": row["counted"] == "true"},
+                            not_counted_reason=row["not_counted_reason"]))
+    return out
 
 
 def _bios(x: Export, persons: dict, owner: dict) -> None:
@@ -729,6 +792,7 @@ def build(input_dir: Path, bib: Path | None = None, literature: Path | None = No
     _summaries(x, sources, literature)
     _source_attributes(x, sources)
     links = _links(x, vocab, persons, sources, evidence)
+    passages = _passages(x, evidence)
     if x.errors:
         return None, x, made
     meta = _put({
@@ -736,10 +800,14 @@ def build(input_dir: Path, bib: Path | None = None, literature: Path | None = No
         "inputs": [{"name": n, "sha256": h} for n, h in sorted(x.inputs.items())],
         "counts": {"persons": len(persons), "sources": len(sources), "evidence": len(evidence),
                    "links": len(links)}}, notice=cfg.get("notice"))
+    if passages is not None:
+        meta["counts"]["passages"] = len(passages)
     doc = {"schema": SCHEMA, "schema_version": SCHEMA_VERSION, "meta": meta, "vocab": vocab,
            "periods": sorted(periods, key=lambda p: (not p["established"], p["order"])),
            "persons": list(persons.values()), "evidence": evidence,
            "sources": list(sources.values()), "links": links}
+    if passages is not None:
+        doc["passages"] = passages
     return doc, x, made
 
 

@@ -20,6 +20,24 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   within about 2 s of a hard kill can be overwritten. Resolve a refusal by deleting the snapshot or writing its
   `original_b64` back into `AGENTS.md` first.
 
+### added (bibliography explorer contract 1.2)
+
+- **`templates/bibliography-explorer/CONTRACT.md` 1.2** (operator rulings C1-C5 and C8, 2026-12-11, in
+  `docs/design/survey-explorer-contract-1.2.design-note.md`). Additive over 1.1: optional `evidence.csv`
+  columns `attribution` (exactly `secure`, `disputed` or `spurious`), `counted` (true when absent) and
+  `not_counted_reason` (required when `counted` is false; a row not counted does not establish a value);
+  optional `codes.csv` columns `split` (a code is unique per person, key and split) and `rollup_rule`
+  (`mixed` is a real code counted under its own label); a new optional input `passages.csv` with the survey
+  passage list's seven columns, written as `passages`.
+- **`scripts/build_bibliography_explorer.py`** checks and carries them and writes `schema_version` `1.2`. For
+  an unchanged 1.1 input the only change in the written file is `schema_version` (`1.1` to `1.2`).
+- **`explorer.js`** shows the new fields and refuses a file whose minor version is newer than its own, with a
+  message in the page. A Node component test (`templates/bibliography-explorer/tests/component.test.mjs`,
+  run by pytest where Node is installed) covers the version check and the new fields.
+- Not in this change: the passage browser and codebook display (1.3, ruling C6); the passage registry (C7);
+  where a study's attribution statuses map to the three values (open under C1); the `survey-explorer`
+  projection, which still writes 1.1 tables and still refuses `unit.rollup_by`.
+
 ### added (survey contract version 2 in the survey tools)
 
 - **Survey tools implement contract version 2** (`docs/survey-toolkit.md` section 13). A study may declare
