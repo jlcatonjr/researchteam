@@ -321,7 +321,7 @@ them with `python3 -B -I`.
 | `survey_changelog.py` | Step D. The frame-change log (4.4): its entries' shape, the frame's hash, the check that the frame is the last entry's, and the entry a changed frame needs |
 | `survey_frame.py` | Step D. The `survey-frame` command |
 | `survey_passage_registry.py` | Contract version 2 (13.6). The passage registry's objects, their `passage-registry-*` checks and their bytes; `survey-frame --registry` writes it |
-| `survey_explorer.py` | Step E. The `survey-explorer` command: the projection of a passage or work study's rows to the bibliography explorer's input tables at explorer contract 1.1 (section 9) |
+| `survey_explorer.py` | Step E. The `survey-explorer` command: the projection of a passage or work study's rows to the bibliography explorer's input tables at explorer contract 1.2 (section 9, 9.1) |
 | `survey_evidence.py` | Step B. The evidence row checks with the rule ids of 4.1, the legacy exceptions, the forbidden vocabulary (5.3), the registry read, the receipt-citation check (5.4) and the re-find seam (`refind_quotation`, step G) |
 | `survey_corpus.py` | Step G. The local text store (5.4) as `survey-quotecheck` reads it: the `corpus.text` folder, each work's loci, and what was read with its hash; no network |
 | `survey_enumerate.py` | Step G. The `survey-enumerate` command: the enumeration log (4.4), its rounds and the stopping rules |
@@ -513,29 +513,40 @@ writes nothing and opens no network connection.
 ### The explorer projection (step E)
 
 `survey-explorer <project> <final file> --rollup <rollup file> --out <dir>` writes the bibliography explorer's input
-tables `persons.csv`, `evidence.csv` and `codes.csv` (explorer contract 1.1, section 3) into `<dir>`, a folder inside
+tables `persons.csv`, `evidence.csv`, `codes.csv` and, with an `attribution_map`, `passages.csv` (explorer contract
+1.2, section 3; survey contract 9.1, rules 7 to 11, operator rulings of 2026-12-12) into `<dir>`, a folder inside
 the study's folder, each with a provenance record listing gate S5, every file read and the legacy exceptions. Its
 inputs are a current `survey-finalize` output (checked as the rollup checks it) and a current `survey-rollup` output,
 which must also be exactly what the rollup gives from the study's inputs.
 
 - `evidence.csv`: one row per survey row, in file order: the thirteen explorer columns, then `basis`, `reporter` and
   `note` as they are; `unit_id` dropped; `downgraded_from` appended to `audit` as `downgraded from: <value>`. A merged
-  id is written as the person it was merged into, as the rollup and the frame read it.
+  id is written as the person it was merged into, as the rollup and the frame read it. Then `counted` and
+  `not_counted_reason` from the passage list (empty on a person-level row), and, only when `explorer.json` declares
+  `attribution_map`, `attribution`: the passage's status mapped to `secure`, `disputed` or `spurious`.
 - `persons.csv`: one row per registry row: `display_name` from the registry, `kind` the person's `author_kind` in the
   attribution file, and `period_id` the explorer period whose label is the survey period's label, the period worked
   out by the frame's rule over the person's counted passages (or the explorer's one unestablished period).
 - `codes.csv`: one row per rollup row and rolled-up outcome: the outcome's label, the level's label (the code itself
   for the missing value and `mixed`), `established` false for the missing value only, and the final rows' evidence
-  behind the value. `<outcome>__types` has no explorer column and is not carried.
+  behind the value. `split` is the row's `unit.rollup_by` values as `key=value`, joined with `;` in declared order
+  (empty without `rollup_by`), and a split row's evidence comes only from the passages with that value. `rollup_rule`
+  is the outcome's rollup rule on every row. `<outcome>__types` has no explorer column and is not carried.
+- `passages.csv` (only with `attribution_map`): the passage list of 4.7 as `survey-frame` builds it, with `person_id`
+  read through the merges and `attribution` mapped.
 - `explorer.json` (vocabularies, labels, periods) is the project's: it is read from `<dir>`, never written, and listed
   among the inputs. Its tiers must say `establishes` exactly for the study's counted tiers, and each survey period
-  label must name one established explorer period with the survey's years.
-- It refuses, writing nothing: in an author study; where `unit.rollup_by` is declared (explorer 1.1 has one code per
-  person and key); for a plug-in evidence format or identity source; for an evidence row the explorer refuses but
-  the survey allows (an empty `value`, or neither `source_id` nor `citation`); for a registry person with no
-  `author_kind`; and for an established code with no evidence. An existing output with other bytes is refused.
-- It builds only explorer contract 1.1: no `attribution`, `counted`, `split`, `rollup_rule` or `passages.csv`
-  (explorer 1.2, plan step S4c).
+  label must name one established explorer period with the survey's years. Its optional `attribution_map` maps each
+  study status to one of the three explorer values.
+- It refuses, writing nothing: in an author study; for a plug-in evidence format or identity source; for an evidence
+  row the explorer refuses but the survey allows (an empty `value`, or neither `source_id` nor `citation`); for a
+  registry person with no `author_kind`; for an established code with no evidence; for an `attribution_map` with a
+  value outside the three, one that does not map every status the study declares or a passage carries, or one with a
+  key that is not a declared status; for a `passages.csv` or its provenance record left in `<dir>` when there is no
+  `attribution_map` (remove the stale file; the command never deletes it); for a split value that contains `;` or `=`;
+  for a bucket table that cannot be read or a cell that breaks the frame's checks (the passage list is built with the
+  frame); and for a passage whose author is not its evidence row's person. An existing output with other bytes is
+  refused.
 
 ### The batch merge (step B part 2b)
 
