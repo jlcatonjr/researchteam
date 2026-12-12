@@ -114,7 +114,7 @@ NOT_TEXT = "not-text"
 #: The closed list of a receipt's ``reason``: the design note's PROPOSED list (section 2), kept closed as SN-12
 #: requires; the words themselves are not ruled (13.11).
 REASONS = ("ok", "not-found", "http-error", "too-large", "not-text", "encoding-refused", "host-refused",
-           "address-refused", "redirect-refused", "timeout", "tls-error", "robots-refused")
+           "address-refused", "redirect-refused", "timeout", "tls-error", "robots-refused", "parse-error")
 RID = re.compile(r"[0-9a-f]{24}")
 _HOST_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 _NUMERIC_LABEL = re.compile(r"(?:0x[0-9a-f]*|[0-9]+)")
@@ -199,16 +199,20 @@ def join_location(current: str, location: str) -> str:
 
 def strip_url(url: str) -> str:
     """A URL as a receipt or a line may show it (SN-12): scheme, host, port and path; never userinfo, query or
-    fragment; printable ASCII; at most :data:`MAX_STORED_URL` characters. ``""`` when it cannot be read."""
+    fragment; printable ASCII; at most :data:`MAX_STORED_URL` characters. ``""`` when it cannot be read, when its
+    host is not a host name :func:`normalise_host` accepts (control characters, DEL, C1 characters, spaces, an IP
+    literal), or when the result is not printable ASCII."""
     try:
         parts = urllib.parse.urlsplit(url[:MAX_URL])
-        host = parts.hostname or ""
+        host = normalise_host(parts.hostname or "")
         port = parts.port
     except ValueError:
         return ""
+    scheme = parts.scheme.lower()
     netloc = host + (f":{port}" if port not in (None, 443) else "")
     path = urllib.parse.quote(parts.path, safe="/%:@!$&'()*+,;=-._~")
-    return f"{parts.scheme.lower()}://{netloc}{path}"[:MAX_STORED_URL]
+    out = f"{scheme}://{netloc}{path}"[:MAX_STORED_URL]
+    return out if _URL_CHARS.fullmatch(out) else ""
 
 
 def shown(url: str) -> str:
@@ -270,8 +274,8 @@ class _DeadlineReader(io.RawIOBase):
     ``min(10 s, time left)`` (SN-7). The status line, headers, 1xx responses, chunk framing and trailers are all read
     through it, so none can outlast the deadline, however many receives it takes."""
 
-    def __init__(self, sock, remaining):
-        self._sock, self._remaining = sock, remaining
+    def __init__(self, owner, sock, remaining):
+        self._owner, self._sock, self._remaining = owner, sock, remaining
 
     def readable(self) -> bool:
         return True
@@ -283,18 +287,36 @@ class _DeadlineReader(io.RawIOBase):
         self._sock.settimeout(min(CONNECT_TIMEOUT, left))
         return self._sock.recv_into(buffer)
 
+    def close(self) -> None:
+        if not self.closed:
+            super().close()
+            self._owner._release()
+
 
 class DeadlineSocket:
     """A connected socket wrapped so that every send and receive ``http.client`` makes is inside the deadline: it gives
-    ``http.client`` a reader over :class:`_DeadlineReader`, never the socket's own file."""
+    ``http.client`` a reader over :class:`_DeadlineReader`, never the socket's own file.
+
+    As a real socket does with its ``makefile`` readers, it counts the readers it has handed out and closes the socket
+    itself only when it is closed and every reader is closed too: ``http.client`` closes the connection as soon as a
+    ``Connection: close`` response's headers are read, and the body is read after that, still under the deadline."""
 
     def __init__(self, sock, remaining):
         self._sock, self._remaining = sock, remaining
+        self._readers, self._closed = 0, False
 
     def makefile(self, mode="rb", *args, **kwargs):
         if "w" in mode:
             raise ValueError("read only")
-        return io.BufferedReader(_DeadlineReader(self._sock, self._remaining))
+        if self._closed:
+            raise OSError("the socket is closed")
+        self._readers += 1
+        return io.BufferedReader(_DeadlineReader(self, self._sock, self._remaining))
+
+    def _release(self) -> None:
+        self._readers -= 1
+        if self._closed and self._readers <= 0:
+            self._sock.close()
 
     def sendall(self, data) -> None:
         left = self._remaining()
@@ -307,7 +329,10 @@ class DeadlineSocket:
         pass
 
     def close(self) -> None:
-        self._sock.close()
+        if not self._closed:
+            self._closed = True
+            if self._readers <= 0:
+                self._sock.close()
 
 
 class PinnedHTTPSConnection(http.client.HTTPSConnection):
@@ -389,39 +414,78 @@ _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "me
 #: Elements that do not break a line of text; every other tag is a word boundary (not ruled; the tool's choice).
 _INLINE = {"a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em", "i", "kbd", "mark", "q", "s", "samp",
            "small", "span", "strong", "sub", "sup", "time", "u", "var", "wbr"}
-_HIDING_STYLE = re.compile(r"display:none|visibility:hidden")
+#: Start tags that close an open ``p`` (the HTML parsing rule), as a browser does and ``html.parser`` does not.
+_CLOSES_P = {"address", "article", "aside", "blockquote", "details", "dialog", "div", "dl", "fieldset", "figcaption",
+             "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "main", "menu",
+             "nav", "ol", "p", "pre", "section", "table", "ul"}
+#: Put where hidden text was removed. Text is searched one stretch between separators at a time, so a quotation can
+#: never be found across hidden text (a removed "NOT" cannot join its neighbours).
+SEPARATOR = "￼"
+#: An inline style's declarations, white space removed and lower-cased: ``display:none`` as a whole declaration, and
+#: the last ``visibility`` given.
+_DISPLAY_NONE = re.compile(r"(?:^|;)display:none(?:!important)?(?:;|$)")
+_VISIBILITY = re.compile(r"(?:^|;)visibility:([a-z-]+)(?:!important)?(?=;|$)")
 
 
-def hidden_by_attributes(attrs) -> bool:
-    """Obviously hidden (operator ruling, 2026-12-12): the ``hidden`` attribute, ``aria-hidden="true"``, or an inline
-    ``style`` with ``display:none`` or ``visibility:hidden``, white space and case ignored. No CSS file is read."""
+def style_of(attrs) -> tuple:
+    """``(hides outright, visibility)`` from an element's attributes (operator ruling, 2026-12-12): the ``hidden``
+    attribute, ``aria-hidden="true"`` or an inline ``display:none`` hide the element and all it holds; an inline
+    ``visibility`` is ``"hidden"`` (``collapse`` too), ``"visible"``, or None when not given, and a child's own
+    ``visibility:visible`` shows it again, as in CSS. White space and case are ignored; no CSS file is read."""
+    hides, visibility = False, None
     for name, value in attrs:
         name, value = (name or "").lower(), value or ""
         if name == "hidden":
-            return True
-        if name == "aria-hidden" and value.strip().lower() == "true":
-            return True
-        if name == "style" and _HIDING_STYLE.search(re.sub(r"\s+", "", value.lower())):
-            return True
-    return False
+            hides = True
+        elif name == "aria-hidden" and value.strip().lower() == "true":
+            hides = True
+        elif name == "style":
+            css = re.sub(r"\s+", "", value.lower())
+            if _DISPLAY_NONE.search(css):
+                hides = True
+            given = _VISIBILITY.findall(css)
+            if given and given[-1] == "visible":
+                visibility = "visible"
+            elif given and given[-1] in ("hidden", "collapse"):
+                visibility = "hidden"
+    return hides, visibility
+
+
+def hidden_by_attributes(attrs) -> bool:
+    """Whether an element's own attributes hide it (see :func:`style_of`)."""
+    hides, visibility = style_of(attrs)
+    return hides or visibility == "hidden"
 
 
 class _TextOf(html.parser.HTMLParser):
+    """Each open element is ``(tag, hidden outright, visibility hidden)``, its state inherited from its parent, so
+    the current state is the top of the stack and no step walks the whole stack."""
+
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.parts, self._stack, self._hidden = [], [], 0  # open elements (tag, hides); how many of them hide
+        self.parts, self._stack = [], []
+
+    def _hidden(self) -> bool:
+        return bool(self._stack) and (self._stack[-1][1] or self._stack[-1][2])
 
     def _boundary(self, tag):
-        if tag not in _INLINE and not self._hidden:
+        if tag not in _INLINE and not self._hidden():
             self.parts.append(" ")
 
     def handle_starttag(self, tag, attrs):
+        if tag in _CLOSES_P:  # a browser closes an open p here
+            for i in range(len(self._stack) - 1, -1, -1):
+                if self._stack[i][0] == "p":
+                    del self._stack[i:]
+                    break
         self._boundary(tag)
         if tag in _VOID:
             return
-        hides = tag in _SKIPPED or hidden_by_attributes(attrs)
-        self._stack.append((tag, hides))
-        self._hidden += hides
+        hard, vis = (self._stack[-1][1], self._stack[-1][2]) if self._stack else (False, False)
+        hides, visibility = style_of(attrs)
+        hard = hard or hides or tag in _SKIPPED
+        vis = vis if visibility is None else visibility == "hidden"
+        self._stack.append((tag, hard, vis))
 
     def handle_startendtag(self, tag, attrs):
         self._boundary(tag)
@@ -429,19 +493,20 @@ class _TextOf(html.parser.HTMLParser):
     def handle_endtag(self, tag):
         for i in range(len(self._stack) - 1, -1, -1):
             if self._stack[i][0] == tag:
-                self._hidden -= sum(h for _t, h in self._stack[i:])
                 del self._stack[i:]
                 break
         self._boundary(tag)
 
     def handle_data(self, data):
-        if not self._hidden:
+        if not self._hidden():
             self.parts.append(data)
+        elif not self.parts or self.parts[-1] != SEPARATOR:
+            self.parts.append(SEPARATOR)
 
 
 def html_text(page: str) -> str:
-    """The text of an HTML page through ``html.parser``, without what :data:`_SKIPPED` and
-    :func:`hidden_by_attributes` hide: no script runs, no entity is fetched, no CSS is read (SN-9)."""
+    """The text of an HTML page through ``html.parser``, without what :data:`_SKIPPED` and :func:`style_of` hide,
+    each removed stretch replaced by :data:`SEPARATOR`: no script runs, no entity is fetched, no CSS is read (SN-9)."""
     parser = _TextOf()
     parser.feed(page)
     parser.close()
@@ -1112,7 +1177,11 @@ def fetch_all(fetcher: Fetcher, plan: list, skipped: int, allowed: dict, dir_fd:
         if verdict is None or not fetcher.take():
             not_reached += 1
             continue
-        doc = fetch_one(fetcher, r, verdict, now)
+        try:
+            doc = fetch_one(fetcher, r, verdict, now)
+        except Exception:  # noqa: BLE001 - never exception text (SN-12); the scan below still runs
+            failed.append(Finding("fetch-error", r["id"], "the fetch failed inside the tool; no receipt written"))
+            continue
         try:
             ok = write_receipt(dir_fd, rid, receipt_bytes(doc))
         except (OSError, ValueError) as exc:
@@ -1149,14 +1218,28 @@ def fetch_one(fetcher: Fetcher, row: dict, verdict, now) -> dict:
         return build_receipt(row, now(), exc.status, exc.final_url or strip_url(url), NOT_TEXT, why=exc.why)
     if page.content_type == NOT_TEXT:
         return build_receipt(row, now(), page.status, page.final_url, NOT_TEXT, why="not-text")
+    try:
+        found, context = look_for(row["quote"], page)
+    except Exception:  # noqa: BLE001 - a parser error's text may hold page text: one word only (SN-12)
+        return build_receipt(row, now(), page.status, page.final_url, page.content_type, body=page.body,
+                             why="parse-error")
+    return build_receipt(row, now(), page.status, page.final_url, page.content_type, body=page.body, found=found,
+                         context=context, why="ok" if found else "not-found")
+
+
+def look_for(quote: str, page: Page) -> tuple:
+    """``(found, context)``: the page decoded, its HTML text extracted, and the quotation looked for under rule 1.10's
+    fold in each stretch between :data:`SEPARATOR` marks, so never across removed hidden text."""
     text = decode(page.body, page.header)
     if page.content_type == "text/html":
         text = html_text(text)
-    needle = fold(row["quote"])
-    found = bool(needle) and needle in fold(text)
-    return build_receipt(row, now(), page.status, page.final_url, page.content_type, body=page.body, found=found,
-                         context=context_for(row["quote"], text) if found else None,
-                         why="ok" if found else "not-found")
+    needle = fold(quote)
+    if not needle:
+        return False, None
+    for stretch in text.split(SEPARATOR):
+        if needle in fold(stretch):
+            return True, context_for(quote, stretch)
+    return False, None
 
 
 if __name__ == "__main__":

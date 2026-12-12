@@ -1085,6 +1085,142 @@ def test_a_url_refusal_shows_a_fixed_word_not_the_url(tmp_path):
     assert "url refused (malformed)" in out and "zz-secret-zz" not in out + err
 
 
+# --------------------------------------------------------------------------- @security confirming read, items 1-4
+def _found_in(markup, quote):
+    page = sf.Page(200, "", "text/html", markup.encode(), "text/html")
+    return sf.look_for(quote, page)[0]
+
+
+@pytest.mark.parametrize("markup", [
+    'The quote is <span aria-hidden="true">NOT</span> accurate',
+    'The quote is <span hidden>NOT</span>accurate', 'The quote is<noscript> NOT </noscript>accurate',
+    'The quote is <b style="display:none">NOT</b> accurate'])
+def test_a_quotation_is_never_found_across_removed_hidden_text(markup):
+    assert not _found_in(f"<p>{markup}</p>", "the quote is accurate")
+    assert _found_in(f"<p>{markup}</p>", "the quote is")  # the visible stretches are still searched
+
+
+def test_the_separator_survives_rule_1_10s_fold():
+    assert sf.SEPARATOR in ev.fold(f"a {sf.SEPARATOR} b") and sf.SEPARATOR not in ev.fold("the quote is accurate")
+
+
+def test_a_child_with_visibility_visible_is_shown_again():
+    text = sf.html_text('<div style="visibility:hidden">gone <span style="visibility: VISIBLE">shown</span> '
+                        'gone2</div><p>after</p>')
+    assert "shown" in text and "after" in text and "gone" not in text
+    assert "kept" not in sf.html_text('<div style="display:none"><span style="visibility:visible">kept</span></div>')
+
+
+def test_a_hidden_p_is_closed_by_the_next_block_element():
+    text = sf.html_text("<p hidden>hidden words<div>shown words</div><p>more</p>")
+    assert "shown words" in text and "more" in text and "hidden words" not in text
+
+
+@pytest.mark.parametrize("style,hidden", [("xdisplay:none", False), ("data-display: none", False),
+                                          ("display:none", True), ("color:red; DISPLAY : none !important", True),
+                                          ("display:nonee", False), ("visibility:hiddenx", False),
+                                          ("visibility:collapse", True)])
+def test_the_style_check_is_anchored_to_whole_declarations(style, hidden):
+    assert sf.hidden_by_attributes([("style", style)]) is hidden
+
+
+@pytest.mark.parametrize("loc", ["https://ho\x01st.example/x", "https://ho\x7fst.example/x",
+                                 "https://ho\x85st.example/x", "https://ho st.example/x", "https://10.0.0.5/x"])
+def test_strip_url_refuses_a_host_that_is_not_a_host_name(loc):
+    assert sf.strip_url(loc) == ""
+
+
+def test_strip_url_keeps_a_good_url_printable():
+    assert sf.strip_url(f"https://{HOST}/a b?q=1#f") == f"https://{HOST}/a%20b"
+
+
+def test_a_parser_that_raises_gives_a_parse_error_receipt_and_the_scan_still_runs(tmp_path, monkeypatch):
+    root, verifier = _study(tmp_path)
+
+    def boom(_page):
+        raise AssertionError("page text: the bell at slack, secret-zz")
+    monkeypatch.setattr(sf, "html_text", boom)
+    code, out, err = _fetch(root, verifier, Net({(HOST, TARGET): [html()]}))
+    doc = _one(root)
+    assert code == 0 and err == "" and doc["reason"] == "parse-error" and doc["found"] is False
+    assert "secret-zz" not in out + json.dumps(doc) and "fetch: 1 receipt(s) written" in out
+
+
+def test_an_unexpected_failure_in_a_row_writes_nothing_and_the_run_finishes(tmp_path, monkeypatch):
+    root, verifier = _study(tmp_path)
+
+    def boom(*_a):
+        raise RuntimeError("secret-zz")
+    monkeypatch.setattr(sf, "fetch_one", boom)
+    code, out, err = _fetch(root, verifier, Net({(HOST, TARGET): [html()]}))
+    assert code == 1 and "[fetch-error]" in out and "secret-zz" not in out + err and _receipts(root) == {}
+
+
+class ClosingSocket:
+    """A fake TLS socket that really closes: a receive after close fails, as a closed socket's does."""
+
+    def __init__(self, data):
+        self.data, self.closed = data, False
+
+    def settimeout(self, t):
+        pass
+
+    def sendall(self, data):
+        if self.closed:
+            raise OSError("closed")
+
+    def recv_into(self, buf):
+        if self.closed:
+            raise OSError(9, "Bad file descriptor")
+        n = min(len(buf), 1024, len(self.data))
+        buf[:n], self.data = self.data[:n], self.data[n:]
+        return n
+
+    def close(self):
+        self.closed = True
+
+
+def test_a_connection_close_body_over_8_kib_is_read_through_the_real_http_client(monkeypatch):
+    body = b"the bell at slack " * 1000  # 18 KiB
+    raw = ClosingSocket(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\nContent-Length: "
+                        + str(len(body)).encode() + b"\r\n\r\n" + body)
+
+    class Ctx:
+        def wrap_socket(self, sock, server_hostname):
+            return sock
+    monkeypatch.setattr(socket, "create_connection", lambda address, timeout=None: raw)
+    monkeypatch.setattr(sf, "tls_context", lambda: Ctx())
+    clock = Clock()
+    resp = sf.https_opener(HOST, PUBLIC, "/x", sf.request_headers(), _deadline(clock))
+    got = resp.read(4096)
+    assert not raw.closed  # http.client has closed the connection; the socket stays open for the body
+    while True:
+        chunk = resp.read(4096)
+        if not chunk:
+            break
+        got += chunk
+    assert got == body
+    resp.close()
+    assert raw.closed  # closed once the response's reader is
+
+
+def test_the_deadline_still_holds_after_http_client_closes_the_connection(monkeypatch):
+    clock = Clock()
+    raw = DripSocket(b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 100000\r\n\r\n" + b"a" * 100000,
+                     clock, 0.0)
+
+    class Ctx:
+        def wrap_socket(self, sock, server_hostname):
+            return sock
+    monkeypatch.setattr(socket, "create_connection", lambda address, timeout=None: raw)
+    monkeypatch.setattr(sf, "tls_context", lambda: Ctx())
+    resp = sf.https_opener(HOST, PUBLIC, "/x", sf.request_headers(), _deadline(clock))
+    raw.step = 1.0
+    with pytest.raises(socket.timeout):
+        while resp.read(4096):
+            pass
+
+
 def test_receipt_exists_does_not_leak_other_errors(monkeypatch):
     def denied(*_a, **_k):
         raise PermissionError(13, "Permission denied")

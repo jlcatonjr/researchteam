@@ -1540,6 +1540,10 @@ summary is shorter.
   `display:none` or `visibility:hidden` (white space and case ignored), and everything inside such an element. No CSS
   file is read. **The limit that remains:** text hidden by a CSS class or rule, by off-screen positioning, by
   clipping, by a zero size or by a colour is still read, so a quotation may be `found` in text no reader sees.
+  (Implementation, @security's confirming read of 2026-12-12: each removed stretch is replaced by a separator,
+  U+FFFC, and the quotation is looked for in each stretch between separators, so it is never found across removed
+  text; a child's own `visibility:visible` shows it again, as in CSS; a start tag that closes an open `p` in HTML
+  closes it here too; `display:none` and `visibility` are matched as whole declarations only.)
 - **The deadline (SN-7).** The 30 s deadline is enforced at the socket: before every receive and send, the time left
   is checked and the wait is at most 10 s or the time left, so the status line, headers, 1xx responses, chunk framing
   and trailers are all inside it.
@@ -1552,7 +1556,18 @@ proposes. None is an operator ruling; each is listed so that it can be ruled.
 - **Proposed numbers and words.** The row limit's default 50 and maximum 500, and the words of the closed `reason`
   list (`ok`, `not-found`, `http-error`, `too-large`, `not-text`, `encoding-refused`, `host-refused`,
   `address-refused`, `redirect-refused`, `timeout`, `tls-error`, `robots-refused`), are the design note's proposals
-  (section 2), not rulings. SN-7 requires a default and a maximum, and SN-12 a closed list.
+  (section 2), not rulings. SN-7 requires a default and a maximum, and SN-12 a closed list. The tool adds one word,
+  `parse-error`: a text page whose decoding, HTML parsing or context extraction raised; its receipt keeps `status`,
+  `content_type` and `sha256`, with `found` false and no `context`, and no error text is kept or printed. Any other
+  failure inside the tool for one row is a `fetch-error` finding (exit 1), no receipt is written, and the run goes on
+  to the scan.
+- A stored or shown URL (`final_url`, a refused redirect target) is empty when its host is not a host name the
+  allow-list rules accept (control characters, DEL, C1 characters, spaces, an IP literal) or the result is not
+  printable ASCII.
+- Hidden text: the start tags that close an open `p` are those of the HTML parsing rule for `p` (address, article,
+  aside, blockquote, details, dialog, div, dl, fieldset, figcaption, figure, footer, form, h1 to h6, header, hgroup,
+  hr, main, menu, nav, ol, p, pre, section, table, ul), applied to the nearest open `p`; no other implied end tag is
+  modelled. `visibility:collapse` counts as hidden. The separator is U+FFFC.
 - The allow-list's form (13.10's "The file") and its field name `terms_of_use`; the allow-list's shape is checked by
   `survey-fetch`, not by `survey-validate`. It is read with the toolkit's strict JSON reader (no duplicate key, no
   `NaN` or `Infinity`, no nesting too deep to read).

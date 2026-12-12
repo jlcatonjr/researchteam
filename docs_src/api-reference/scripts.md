@@ -536,9 +536,9 @@ writes nothing and opens no network connection.
 - **Before committing receipts**, run `survey-fetch <project> --scan` (it also runs after every fetch): it reports by
   class any receipt matching a secret (S-1), machine detail (S-8) or injected-instruction (S-5) pattern, and exits 1.
   A person reviews each new receipt, and the pull request lists them.
-- Rule ids: `fetch-hosts-malformed`, `fetch-scan`, `fetch-write`, `gate-bytes`; a receipt's `reason` is one of `ok`,
+- Rule ids: `fetch-hosts-malformed`, `fetch-scan`, `fetch-write`, `fetch-error`, `gate-bytes`; a receipt's `reason` is one of `ok`,
   `not-found`, `http-error`, `too-large`, `not-text`, `encoding-refused`, `host-refused`, `address-refused`,
-  `redirect-refused`, `timeout`, `tls-error`, `robots-refused`. `survey-validate` notes (`receipts-covered`) a gate
+  `redirect-refused`, `timeout`, `tls-error`, `robots-refused`, `parse-error`. `survey-validate` notes (`receipts-covered`) a gate
   that covers a file in the receipts folder.
 
 ### The explorer projection (step E)
