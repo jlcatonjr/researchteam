@@ -5,6 +5,15 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### security (agentteams 1.5.3)
+
+- **agentteams 1.5.3.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, and `scripts/term-index-core/PINNED.json` move from `agentteams` `v1.4.5`
+  (`5c2d1ac7`) to signed tag `v1.5.3` (tag object `42821025`, peeled commit `d616ea9e`). It fixes GHSA-f5r8-788f-39f9
+  (key retirement not applied to the user verify-key store) and GHSA-c747-wgxg-pgcw (a single-use clearance could be
+  reused; a waiver could outlive a retracted HALT). The three copied term-index core files are byte-identical at the
+  new commit.
+
 ### added (survey toolkit step G, offline parts)
 
 - **`survey-enumerate`** (new module `scripts/survey/survey_enumerate.py`; contract 4.4, 6.1): reports an
