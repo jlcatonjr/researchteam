@@ -915,7 +915,7 @@ def test_the_real_opener_ends_at_the_deadline_over_a_dripping_socket(monkeypatch
     clock = Clock()
     raw = DripSocket(b"HTTP/1.1 200 OK\r\n" + b"X-Slow: " + b"a" * 5000 + b"\r\n\r\n", clock, 1.0)
 
-    class Ctx:
+    class Ctx(_FakeTLS):
         def wrap_socket(self, sock, server_hostname):
             assert server_hostname == HOST
             return sock
@@ -1022,12 +1022,26 @@ def test_a_receipt_that_cannot_be_written_fails_the_run(tmp_path, monkeypatch):
     assert code == 1 and "[fetch-write]" in out and _receipts(root) == {}
 
 
+class _FakeTLS:
+    """A TLS context that wraps nothing; it carries the attributes http.client reads on Python 3.10 to 3.13."""
+    verify_mode = ssl.CERT_REQUIRED
+    check_hostname = True
+    post_handshake_auth = None
+
+    def set_alpn_protocols(self, _protocols):
+        pass
+
+    def wrap_socket(self, sock, server_hostname):
+        return sock
+
+
 def _scan(root):
     return _fetch(root, None, Net(), "--scan", network=False)
 
 
 @pytest.mark.parametrize("content", [b"not json", b"[1, 2]", b'{"a": NaN}', b'{"a": 1, "a": 2}',
-                                     b"[" * 100000 + b"]" * 100000])
+                                     b"[" * 100000 + b"]" * 100000],
+                         ids=["not-json", "list", "nan", "duplicate-key", "deep-nesting"])
 def test_scan_reports_a_receipt_that_is_not_a_json_object(tmp_path, content):
     root, _v = _study(tmp_path, cleared=False)
     (root / RECEIPTS / f"{_rid()}.json").write_bytes(content)
@@ -1209,9 +1223,7 @@ def test_a_connection_close_body_over_8_kib_is_read_through_the_real_http_client
     raw = ClosingSocket(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\nContent-Length: "
                         + str(len(body)).encode() + b"\r\n\r\n" + body)
 
-    class Ctx:
-        def wrap_socket(self, sock, server_hostname):
-            return sock
+    Ctx = _FakeTLS
     monkeypatch.setattr(socket, "create_connection", lambda address, timeout=None: raw)
     monkeypatch.setattr(sf, "tls_context", lambda: Ctx())
     clock = Clock()
@@ -1233,9 +1245,7 @@ def test_the_deadline_still_holds_after_http_client_closes_the_connection(monkey
     raw = DripSocket(b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 100000\r\n\r\n" + b"a" * 100000,
                      clock, 0.0)
 
-    class Ctx:
-        def wrap_socket(self, sock, server_hostname):
-            return sock
+    Ctx = _FakeTLS
     monkeypatch.setattr(socket, "create_connection", lambda address, timeout=None: raw)
     monkeypatch.setattr(sf, "tls_context", lambda: Ctx())
     resp = sf.https_opener(HOST, PUBLIC, "/x", sf.request_headers(), _deadline(clock))
