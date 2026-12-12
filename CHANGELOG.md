@@ -16,6 +16,11 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   obeyed, `--limit` (default 50, at most 500). A receipt is a new file only, never overwritten; no page is cached.
   `--scan` checks receipts for S-1, S-8 and S-5 patterns before commit (it also runs after every fetch). It is the
   only survey module that imports a network library or reads the clock (rule 1.5's named exemption).
+- Review fixes (@security, code hygiene, 2026-12-12): the 30 s deadline is enforced at the socket on every receive
+  and send, so headers, chunk framing and trailers are inside it; a malformed `Location` is `redirect-refused`; a
+  charset that is not a text encoding falls back to UTF-8; `::/8` denied; obviously hidden HTML text and `noscript`
+  dropped (operator ruling, 2026-12-12; contract 13.10); the allow-list and `--scan` use the strict JSON reader;
+  13.11 lists every unruled choice, the proposed limit and `reason` words included.
 - `survey-validate` notes (`receipts-covered`) a gate whose `covers` lists a file in the receipts folder (ruling Q5a).
 - `scripts/survey/study.schema.json` is regenerated (`fetch_hosts`, version 2 only). Bridge arm `survey-fetch`.
   Tests: `tests/test_survey_fetch.py` (no network: `socket` is patched to raise; fake resolver, opener and clock).

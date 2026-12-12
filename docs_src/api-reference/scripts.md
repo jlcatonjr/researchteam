@@ -526,7 +526,11 @@ writes nothing and opens no network connection.
 - `https` and port 443 only, no userinfo, no IP-literal host; each host resolved once a run, every address global
   unicast, the connection made to the checked address; same-host redirects only (at most 5); TLS checked; no proxy,
   cookie or credential; `Accept-Encoding: identity`; 10 s to connect, 30 s a URL, 5 MiB a body; 1 s between requests
-  to a host; robots.txt obeyed (4xx allows, 5xx or a failure refuses). Only `text/html` and `text/plain` are read.
+  to a host, the 30 s deadline enforced at the socket on every receive; robots.txt obeyed (4xx allows, 5xx or a
+  failure refuses). Only `text/html` and `text/plain` are read; HTML text leaves out script, style, template,
+  noscript and obviously hidden elements (`hidden`, `aria-hidden="true"`, an inline `display:none` or
+  `visibility:hidden`; operator ruling, 2026-12-12). Text hidden by CSS classes or off-screen positioning is still
+  read.
 - A receipt is a new file `<receipt id>.json`, never overwritten; the folder must exist and be reached without a
   symbolic link. `found` uses rule 1.10's fold. `context` is the only fetched text kept; no page is cached.
 - **Before committing receipts**, run `survey-fetch <project> --scan` (it also runs after every fetch): it reports by

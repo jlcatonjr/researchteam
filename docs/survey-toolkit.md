@@ -1534,44 +1534,81 @@ summary is shorter.
   (`receipts-covered`, Q5a). No archive copy (Q6a) and no cache (Q8a).
 - **Rule 1.5.** `survey_fetch.py` is the named exemption: the one survey module that reads the clock, for
   `fetched_at` and its deadlines.
+- **Hidden HTML text (operator ruling, 2026-12-12; the design note's open point).** Besides the content of `script`,
+  `style` and `template`, the text of HTML a reader obviously does not see is dropped before the quotation is looked
+  for: `noscript`, an element with the `hidden` attribute, with `aria-hidden="true"`, or with an inline `style` holding
+  `display:none` or `visibility:hidden` (white space and case ignored), and everything inside such an element. No CSS
+  file is read. **The limit that remains:** text hidden by a CSS class or rule, by off-screen positioning, by
+  clipping, by a zero size or by a colour is still read, so a quotation may be `found` in text no reader sees.
+- **The deadline (SN-7).** The 30 s deadline is enforced at the socket: before every receive and send, the time left
+  is checked and the wait is at most 10 s or the time left, so the status line, headers, 1xx responses, chunk framing
+  and trailers are all inside it.
 
 ### 13.11 `survey-fetch`: not ruled; the tool's choices (status note, 2026-12-12; no rule changed)
 
-`survey-fetch` makes these choices where the design note and its rulings are silent. None is an operator ruling; each
-is listed so that it can be ruled.
+`survey-fetch` makes these choices where the design note and its rulings are silent, or where the note only
+proposes. None is an operator ruling; each is listed so that it can be ruled.
 
+- **Proposed numbers and words.** The row limit's default 50 and maximum 500, and the words of the closed `reason`
+  list (`ok`, `not-found`, `http-error`, `too-large`, `not-text`, `encoding-refused`, `host-refused`,
+  `address-refused`, `redirect-refused`, `timeout`, `tls-error`, `robots-refused`), are the design note's proposals
+  (section 2), not rulings. SN-7 requires a default and a maximum, and SN-12 a closed list.
 - The allow-list's form (13.10's "The file") and its field name `terms_of_use`; the allow-list's shape is checked by
-  `survey-fetch`, not by `survey-validate`.
+  `survey-fetch`, not by `survey-validate`. It is read with the toolkit's strict JSON reader (no duplicate key, no
+  `NaN` or `Infinity`, no nesting too deep to read).
+- Host names are normalised with Python's IDNA 2003 codec; a label with an underscore, a trailing dot or a wildcard is
+  refused.
 - The field is a version 2 key (a new specification field is a new contract version; the note names no version).
 - The receipts folder must already exist; the tool does not create it.
+- A missing evidence file is read as no rows.
+- Rows that share a receipt id (the same URL and folded quotation) are fetched once; the others are reported as
+  sharing it.
 - A row whose URL is refused before any network act (not `https`, not port 443, userinfo, an IP literal, a host not
-  on the allow-list, a URL that is not printable ASCII) gets no receipt: the line says why, and nothing is written.
-  Every refusal after a network act (a DNS answer, robots.txt, the page) is written as a receipt.
+  on the allow-list, a URL that is not printable ASCII or cannot be parsed) gets no receipt: the line gives a fixed
+  word, never the URL, and nothing is written. Every refusal after a network act (a DNS answer, robots.txt, the page)
+  is written as a receipt.
+- **A temporary failure is permanent.** A `timeout`, `tls-error`, `http-error` (a 5xx included), `address-refused` or
+  `robots-refused` receipt is never overwritten (Q4a): to fetch that row again, a person deletes the receipt (S-4).
 - A host is resolved once per run, and every request of the run to it, robots.txt and redirect hops included, goes
-  to that checked address; a failed lookup is `address-refused`.
-- A relative `Location` is resolved against the URL that returned it; a redirect past the fifth is
-  `redirect-refused`. For `redirect-refused`, `final_url` holds the stripped refused target.
-- `https://<host>/robots.txt` is the one URL the tool makes. A robots.txt redirect to another host, a `Content-Encoding`
-  on it, or any status but 200 and 4xx refuses the host for the run.
-- `--limit` counts rows fetched and robots.txt fetches; redirect hops count with their row.
-- Only status 200 is read; any other is `http-error` with its status. A transport failure with no response is status
-  `0` with `timeout`, `tls-error` or `http-error`, and `content_type` `not-text`.
+  to that checked address; every address returned must be global unicast, and the first is used. A failed lookup is
+  `address-refused`.
+- A relative `Location` is resolved against the URL that returned it; a `Location` that cannot be parsed, or a
+  redirect past the fifth, is `redirect-refused`. For `redirect-refused`, `status` is the 3xx that was refused and
+  `final_url` the stripped refused target. A 3xx with no `Location` is `http-error` with that status.
+- `https://<host>/robots.txt` is the one URL the tool makes. It is parsed as UTF-8 whatever its content type. A
+  robots.txt redirect to another host or one that cannot be parsed, a `Content-Encoding` on it, a failure, or any
+  status but 200 and 4xx refuses the host for the run.
+- `--limit` counts rows fetched and robots.txt fetches; redirect hops count with their row. A row recorded
+  `address-refused` or `robots-refused` uses up one unit too.
+- Only status 200 is read; any other is `http-error` with its status.
+- **Status `0`** is written for a transport failure with no response (`timeout`, `tls-error`, `http-error`), for
+  `address-refused` and for `robots-refused`.
+- **`content_type` `not-text`** is written for any type outside the list, for every failure with no response, and
+  also after a 200 whose body was not taken: `too-large`, `encoding-refused`, `timeout` while reading.
 - A `not-text` response's body is not read, so its receipt has no `sha256`.
-- A `not-found` receipt has no `context`. `context` is the matched span and 100 characters each side of the text with
-  white space collapsed; where the span cannot be mapped back (a lower-cased final sigma), `found` stays true and
-  `context` is absent.
-- The body is decoded with the `Content-Type` charset where Python knows it, else UTF-8, never sniffed from the page.
-- HTML text: the content of `script`, `style` and `template` is dropped; every tag but common inline ones is a word
-  boundary. Other hidden text is kept (the design note's open point for @technical-validator).
-- The fixed `User-Agent` is `survey-fetch/1`; robots.txt is matched against `survey-fetch`.
+- **`context` is absent** when the fetch failed, when the type is not text, when the quotation is not found
+  (`not-found`), and when it is found but the matched span cannot be mapped back to the text (a lower-cased final
+  sigma: `found` stays true). Otherwise it is the matched span and 100 characters each side, white space collapsed.
+- The body is decoded with the `Content-Type` charset when it names a text encoding a page can be in; a bytes or
+  str codec (`zlib`, `base64`, `hex`, `rot13`), `idna`, `punycode`, an unknown name, or a decoding error falls back
+  to UTF-8. The charset is never sniffed from the page.
+- HTML text: every tag but common inline ones is a word boundary; an element left open hides or shows to the end of
+  the page as it was opened.
+- Headers sent: the fixed `User-Agent` `survey-fetch/1` (robots.txt is matched against `survey-fetch`), `Accept:
+  text/html, text/plain`, `Accept-Encoding: identity` and `Connection: close`.
 - A stored URL is capped at 2048 characters, a URL taken from a row at 8192, a path shown on standard output at 200.
 - `fetched_at` of a failed fetch is the time the attempt ended.
-- A receipt is written to a temporary file of the tool's own, then hard-linked to its name (which fails if the name
-  exists) and the temporary name removed.
+- A receipt is written to a temporary file `.<receipt id>.<16 hex>.tmp` of the tool's own, then hard-linked to its
+  name (which fails if the name exists) and the temporary name removed. A run killed between the two leaves the
+  temporary file behind; nothing reads it, and a person may delete it.
 - The scan before commit (SN-10) runs after every fetch and on its own with `--scan`. It reports the pattern class,
   never the text, and exits 1; the receipt stays written for a person to review. It reads the fetched fields,
-  `context` and `final_url`. Its patterns are a short fixed list
-  for S-1 (private keys, common token forms, an assigned secret), S-8 (home paths, RFC 1918 addresses, hardware
-  addresses, this machine's home path and host name) and S-5 (the phrases Rule S-5 lists).
-- Exit 0 when every row was handled, whatever the fetches' reasons; 1 on a refusal, a write failure or a scan
-  finding.
+  `context` and `final_url`. Its patterns are a short fixed list for S-1 (private keys, common token forms, an
+  assigned secret), S-8 (home paths, RFC 1918 addresses, hardware addresses, this machine's home path and host name)
+  and S-5 (the phrases Rule S-5 lists; "act as", on that list, is common in prose and may give false positives).
+  `--scan` reads only files named `<24 hex>.json`; one that cannot be read, is not a regular file, is over the receipt
+  size cap, or is not a JSON object is a finding. Files are opened without following a link or blocking on a FIFO.
+- **Exit codes.** A dry run exits 0, or 1 when the study, the receipts folder, the allow-list or the evidence file
+  cannot be used; an uncleared S0 is reported in a dry run, not refused. A `--network` run exits 0 when every row was
+  handled, whatever the fetches' reasons, and 1 on a refusal, a write failure or a scan finding. `--scan` exits 1 on
+  any finding. A usage error exits 2.

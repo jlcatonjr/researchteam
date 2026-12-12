@@ -79,7 +79,7 @@ class Resp:
     def header(self, name):
         return self.headers.get(name.lower())
 
-    def read(self, n, timeout):
+    def read(self, n):
         self.reads += 1
         if self.clock is not None:
             self.clock.t += self.delay
@@ -109,9 +109,9 @@ class Net:
             raise OSError("no such host")
         return answers.pop(0) if len(answers) > 1 else answers[0]
 
-    def opener(self, host, address, target, headers, connect_timeout):
+    def opener(self, host, address, target, headers, remaining):
         self.calls.append((host, address, target, dict(headers)))
-        assert connect_timeout <= sf.CONNECT_TIMEOUT
+        assert 0 < remaining() <= sf.DEADLINE
         makers = self.routes.get((host, target))
         resp = makers.pop(0)(self) if makers else Resp(404, clock=self.clock)
         self.made.append(resp)
@@ -166,7 +166,20 @@ def _fetch(root, verifier, net, *args, network=True):
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         code = sf.main(argv, verifier=verifier, resolver=net.resolver, opener=net.opener, clock=net.clock,
                        sleep=net.clock.sleep, now=lambda: "2026-12-12T10:00:00Z")
+    _no_machine_detail(root)  # SN-12 / design note section 6: on every receipt any test writes
+    assert err.getvalue() == "" or code == 2, err.getvalue()  # nothing server-supplied reaches stderr
     return code, out.getvalue(), err.getvalue()
+
+
+def _no_machine_detail(root):
+    folder = root / RECEIPTS
+    if not folder.is_dir() or folder.is_symlink():
+        return
+    markers = [os.path.expanduser("~"), str(root)] + [p for p in (socket.gethostname(),) if len(p) >= 3]
+    for p in folder.glob("*.json"):
+        if p.is_file() and not p.is_symlink():
+            text = p.read_text("utf-8", errors="replace")
+            assert not any(m in text for m in markers), p.name
 
 
 def _receipts(root):
@@ -823,9 +836,9 @@ def test_the_real_opener_connects_to_the_checked_address_and_never_resolves(monk
     monkeypatch.setattr(socket, "create_connection", connect)
     monkeypatch.setattr(socket, "getaddrinfo", resolve)
     with pytest.raises(ConnectionRefusedError):
-        sf.https_opener(HOST, PUBLIC, "/x", sf.request_headers(), 10.0)
+        sf.https_opener(HOST, PUBLIC, "/x", sf.request_headers(), lambda: 25.0)
     assert seen == [((PUBLIC, 443), 10.0)]
-    conn = sf.PinnedHTTPSConnection(HOST, PUBLIC, 10.0)
+    conn = sf.PinnedHTTPSConnection(HOST, PUBLIC, lambda: 25.0)
     assert conn.host == HOST and conn.port == 443 and conn._tunnel_host is None
 
 
@@ -842,3 +855,232 @@ def test_the_fetch_module_is_the_only_network_and_clock_module():
     """SN-1, and rule 1.5's named exemption (operator ruling, 2026-12-12)."""
     names = imported_modules(SURVEY / "survey_fetch.py")
     assert {"http", "socket", "ssl", "urllib", "time", "datetime"} <= names
+
+
+# --------------------------------------------------------------------------- review fixes (@security S1-S3, hygiene)
+class DripSocket:
+    """A fake connected socket: each receive returns one byte of *data* and advances the fake clock by *step*."""
+
+    def __init__(self, data, clock, step):
+        self.data, self.clock, self.step, self.recvs, self.timeouts = data, clock, step, 0, []
+
+    def settimeout(self, t):
+        self.timeouts.append(t)
+
+    def sendall(self, data):
+        pass
+
+    def recv_into(self, buf):
+        self.recvs += 1
+        self.clock.t += self.step
+        if not self.data:
+            return 0
+        buf[:1], self.data = self.data[:1], self.data[1:]
+        return 1
+
+    def close(self):
+        pass
+
+
+def _deadline(clock, seconds=sf.DEADLINE):
+    end = clock.t + seconds
+    return lambda: end - clock.t
+
+
+def test_slow_headers_through_the_real_http_client_parser_end_at_the_deadline():
+    import http.client
+    clock = Clock()
+    raw = DripSocket(b"HTTP/1.1 200 OK\r\n" + b"X-Slow: " + b"a" * 5000 + b"\r\n\r\n", clock, 1.0)
+    resp = http.client.HTTPResponse(sf.DeadlineSocket(raw, _deadline(clock)), method="GET")
+    with pytest.raises(socket.timeout):
+        resp.begin()
+    assert raw.recvs <= sf.DEADLINE + 1 and max(raw.timeouts) <= sf.CONNECT_TIMEOUT
+
+
+def test_slow_chunk_framing_through_the_real_http_client_parser_ends_at_the_deadline():
+    import http.client
+    clock = Clock()
+    head = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Type: text/plain\r\n\r\n"
+    body = b"1\r\na\r\n" * 2000 + b"0\r\n\r\n"
+    raw = DripSocket(head + body, clock, 0.0)
+    resp = http.client.HTTPResponse(sf.DeadlineSocket(raw, _deadline(clock)), method="GET")
+    resp.begin()  # headers arrive at once
+    raw.step = 0.5  # then the chunk framing drips
+    with pytest.raises(socket.timeout):
+        resp.read()
+    assert clock.t - 1000.0 <= sf.DEADLINE + 1
+
+
+def test_the_real_opener_ends_at_the_deadline_over_a_dripping_socket(monkeypatch):
+    clock = Clock()
+    raw = DripSocket(b"HTTP/1.1 200 OK\r\n" + b"X-Slow: " + b"a" * 5000 + b"\r\n\r\n", clock, 1.0)
+
+    class Ctx:
+        def wrap_socket(self, sock, server_hostname):
+            assert server_hostname == HOST
+            return sock
+    monkeypatch.setattr(socket, "create_connection", lambda address, timeout=None: raw)
+    monkeypatch.setattr(sf, "tls_context", lambda: Ctx())
+    with pytest.raises(socket.timeout):
+        sf.https_opener(HOST, PUBLIC, "/x", sf.request_headers(), _deadline(clock))
+    assert sf.failure_word(socket.timeout()) == "timeout" and raw.recvs <= sf.DEADLINE + 1
+
+
+@pytest.mark.parametrize("loc", ["https://[zzz]/", "https://[::1", "https://x.org:99999/"])
+def test_a_malformed_location_is_redirect_refused_and_nothing_reaches_stderr(tmp_path, loc):
+    root, verifier = _study(tmp_path)
+    net = Net({(HOST, TARGET): [lambda n: Resp(302, {"Location": loc})]})
+    code, out, err = _fetch(root, verifier, net)
+    assert code == 0 and err == "" and _one(root)["reason"] == "redirect-refused" and "zzz" not in out
+
+
+def test_a_malformed_robots_location_refuses_the_host(tmp_path):
+    root, verifier = _study(tmp_path)
+    net = Net({(HOST, "/robots.txt"): [lambda n: Resp(301, {"Location": "https://[zzz]/"})], (HOST, TARGET): [html()]})
+    code, _out, err = _fetch(root, verifier, net)
+    assert err == "" and _one(root)["reason"] == "robots-refused"
+
+
+def test_a_redirect_without_location_is_an_http_error(tmp_path):
+    root, verifier = _study(tmp_path)
+    net = Net({(HOST, TARGET): [lambda n: Resp(302)]})
+    _fetch(root, verifier, net)
+    doc = _one(root)
+    assert (doc["reason"], doc["status"]) == ("http-error", 302)
+
+
+@pytest.mark.parametrize("charset", ["zlib", "base64", "hex", "rot13", "idna", "punycode", "no-such-codec", "bz2"])
+def test_a_charset_that_is_not_a_text_encoding_falls_back_to_utf_8(tmp_path, charset):
+    root, verifier = _study(tmp_path)
+    page = "the bell at slack é".encode()
+    net = Net({(HOST, TARGET): [lambda n: Resp(200, {"Content-Type": f"text/plain; charset={charset}"}, [page])]})
+    code, _out, err = _fetch(root, verifier, net)
+    doc = _one(root)
+    assert code == 0 and err == "" and doc["found"] and "é" in doc["context"]
+    assert sf.text_codec(charset) is None
+
+
+def test_text_codec_accepts_text_encodings():
+    assert sf.text_codec("UTF-8") == "utf-8" and sf.text_codec("latin1") == "iso8859-1"
+    assert sf.decode(b"\xff", "text/plain; charset=zlib") == "�"
+
+
+@pytest.mark.parametrize("markup", [
+    '<div hidden>the bell at slack</div>', '<p aria-hidden="true">the bell at slack</p>',
+    '<p aria-hidden=" TRUE ">the bell at slack</p>', '<span style="display: none">the bell at slack</span>',
+    '<span style="Visibility : Hidden;">the bell at slack</span>', '<noscript>the bell at slack</noscript>',
+    '<template>the bell at slack</template>', '<style>/* the bell at slack */</style>',
+    '<div hidden><p>the <b>bell</b> at</p><img src="x"><br>slack</div>'])
+def test_obviously_hidden_html_text_is_dropped(markup):
+    assert "bell" not in sf.html_text(f"<html><body>{markup}<p>visible</p></body></html>")
+    assert "visible" in sf.html_text(f"<html><body>{markup}<p>visible</p></body></html>")
+
+
+def test_visible_text_beside_hidden_text_is_kept():
+    text = sf.html_text('<p aria-hidden="false">kept</p><div style="display:block">also</div>'
+                        '<div hidden>gone</div><p>after</p>')
+    assert "kept" in text and "also" in text and "after" in text and "gone" not in text
+
+
+def test_a_found_quotation_whose_span_cannot_be_mapped_has_no_context(tmp_path):
+    root, verifier = _study(tmp_path, _row(quote="οδος"))
+    page = "ΟΔΟΣ".encode()  # a final sigma: the fold's map back to the text is not made
+    net = Net({(HOST, TARGET): [lambda n: Resp(200, {"Content-Type": "text/plain"}, [page])]})
+    _fetch(root, verifier, net)
+    doc = _one(root)
+    assert doc["found"] is True and "context" not in doc
+
+
+def test_a_stored_url_is_capped_at_2048_characters(tmp_path):
+    long_path = "/" + "a" * 3000
+    root, verifier = _study(tmp_path)
+    net = Net({(HOST, TARGET): [lambda n: Resp(302, {"Location": f"https://{OTHER}{long_path}"})]})
+    _fetch(root, verifier, net)
+    assert len(_one(root)["final_url"]) == sf.MAX_STORED_URL
+
+
+def test_rows_sharing_a_receipt_id_are_fetched_once(tmp_path):
+    root, verifier = _study(tmp_path, _row(), _row(id="ev-102"))
+    net = Net({(HOST, TARGET): [html(), html()]})
+    code, out, _ = _fetch(root, verifier, net)
+    assert "ev-102: same receipt as ev-101" in out and len(net.pages()) == 1 and len(_receipts(root)) == 1
+
+
+def test_a_receipt_that_cannot_be_written_fails_the_run(tmp_path, monkeypatch):
+    root, verifier = _study(tmp_path)
+
+    def broken(*_a):
+        raise PermissionError(13, "Permission denied")
+    monkeypatch.setattr(sf, "write_receipt", broken)
+    code, out, _ = _fetch(root, verifier, Net({(HOST, TARGET): [html()]}))
+    assert code == 1 and "[fetch-write]" in out and _receipts(root) == {}
+
+
+def _scan(root):
+    return _fetch(root, None, Net(), "--scan", network=False)
+
+
+@pytest.mark.parametrize("content", [b"not json", b"[1, 2]", b'{"a": NaN}', b'{"a": 1, "a": 2}',
+                                     b"[" * 100000 + b"]" * 100000])
+def test_scan_reports_a_receipt_that_is_not_a_json_object(tmp_path, content):
+    root, _v = _study(tmp_path, cleared=False)
+    (root / RECEIPTS / f"{_rid()}.json").write_bytes(content)
+    code, out, _ = _scan(root)
+    assert code == 1 and "[fetch-scan]" in out and "not a JSON object" in out
+
+
+def test_scan_reports_an_oversize_receipt(tmp_path, monkeypatch):
+    root, _v = _study(tmp_path, cleared=False)
+    monkeypatch.setattr(sf, "MAX_JSON_BYTES", 10)
+    (root / RECEIPTS / f"{_rid()}.json").write_bytes(b'{"context": "' + b"a" * 50 + b'"}')
+    code, out, _ = _scan(root)
+    assert code == 1 and "larger than" in out
+
+
+def test_scan_reports_non_regular_files_without_blocking(tmp_path):
+    root, _v = _study(tmp_path, cleared=False)
+    os.mkfifo(root / RECEIPTS / f"{'a' * 24}.json")
+    (root / RECEIPTS / f"{'b' * 24}.json").mkdir()
+    (root / RECEIPTS / f"{'c' * 24}.json").symlink_to(tmp_path / "elsewhere.json")
+    (root / RECEIPTS / "notes.json").write_text("not scanned", "utf-8")
+    code, out, _ = _scan(root)
+    assert code == 1 and out.count("[fetch-scan]") == 3 and "scan: 3 receipt(s)" in out
+
+
+def test_the_allow_list_is_read_strictly():
+    hosts, errs = sf.read_allow_list(b"[" * 100000 + b"]" * 100000, "a.json")
+    assert hosts == {} and [f.rule for f in errs] == ["fetch-hosts-malformed"]
+    hosts, errs = sf.read_allow_list(b'{"hosts": [], "hosts": []}', "a.json")
+    assert errs and hosts == {}
+    hosts, errs = sf.read_allow_list(b'{"hosts": [{"host": "x.org", "terms_of_use": NaN}]}', "a.json")
+    assert errs and hosts == {}
+
+
+def test_a_plug_in_evidence_format_is_refused(tmp_path):
+    def plugin(s):
+        s["evidence"]["format"] = "plugin"
+        s["evidence"]["reader"] = {"file": "rules/forbidden.txt", "attr": "read", "version": "1"}
+    root, _v = _study(tmp_path, cleared=False, mutate=plugin)
+    before = tree(root)
+    code, out, _ = _fetch(root, fake_verifier(), Net())
+    assert code == 1 and "plug-in format" in out and tree(root) == before
+
+
+def test_undeclared_receipts_are_refused(tmp_path):
+    root, _v = _study(tmp_path, cleared=False, mutate=lambda s: s["evidence"].pop("receipts"))
+    before = tree(root)
+    code, out, _ = _fetch(root, fake_verifier(), Net())
+    assert code == 1 and "evidence.receipts is not declared" in out and tree(root) == before
+
+
+def test_a_url_refusal_shows_a_fixed_word_not_the_url(tmp_path):
+    root, verifier = _study(tmp_path, _row(url="https://[zz-secret-zz]/x"))
+    code, out, err = _fetch(root, verifier, Net())
+    assert "url refused (malformed)" in out and "zz-secret-zz" not in out + err
+
+
+def test_receipt_exists_does_not_leak_other_errors(monkeypatch):
+    def denied(*_a, **_k):
+        raise PermissionError(13, "Permission denied")
+    monkeypatch.setattr(os, "stat", denied)
+    assert sf.receipt_exists(0, "a" * 24) is None
