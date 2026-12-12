@@ -1,7 +1,8 @@
 # Design note: the survey query-plan format and runner
 
-**Status:** draft for the operator's rulings (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`,
-row S2q). It decides nothing. Revised after @security's design review of 4fdebdd (CONDITIONAL PASS; its conditions
+**Status:** ruled design (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`, row S2q). Written
+as a draft for the operator's rulings; the questions in section 11 are now ruled, and the open points for the operator
+in section 10 are not. Revised after @security's design review of 4fdebdd (CONDITIONAL PASS; its conditions
 are in section 3). **Ruled on 2026-12-12, see "Rulings" below.** Where the text of a choice and that section
 differ, the section holds.
 
@@ -23,8 +24,11 @@ Every question in section 11 was ruled as recommended.
 | 10. Invented study | A: keep the markdown plan as a refusal case; add a second invented study with a corpus |
 
 Also ruled: OrthodoxLLM is told of the two-pattern rewrite (`\w*` to `\w{0,64}`, section 3.1) and of the S0
-re-signing it needs only once the runner merges. No code is written until the questions in section 11 are answered. The runner stays
-held (operator ruling, 2026-12-12: "Hold the runner; design note first").
+re-signing it needs only once the runner merges.
+
+The runner was held by operator ruling of 2026-12-12 ("Hold the runner; design note first"). This note is that
+design. Whether the hold is now lifted, and when the runner is built, is the operator's call; the rulings above do not
+say so.
 
 Sources: `docs/survey-toolkit.md` (rules 1.1 to 1.10; 4.4, the enumeration log and stopping rules; 5.4, the corpus
 and the re-finder's wider comparison; section 7's status note on the held runner; 13.8; 13.9),
@@ -42,7 +46,7 @@ it (read only, as data).
 | `exhaustive-corpus` | Met when "one round is recorded that ran the whole query plan over the corpus" (4.4). `survey-enumerate` always reports it not met while the runner is held. |
 | Log rows | `survey-enumerate` refuses any row whose `method` begins `query-plan`, by hand and in the log (13.9). The log is not signed and not tamper-evident (4.4 status note). |
 | Corpus | `corpus.text`: one `<work slug>.jsonl` per work, lines `{locus_id, text}`. `corpus.works`: one `<work slug>.json` per work with `author`, `stored_language` or `language`, and a composition year (5.4). `survey_corpus.py` reads the text store with size caps, no symbolic links, and a SHA-256 per file. |
-| Folds | Rule 1.10's fold (NFD, marks removed, lower case, soft hyphens and line-break hyphens removed, white space made one space). The re-finder's wider comparison adds the long s made `s` (ruled 2026-12-12) and the ligatures `æ`, `œ`, U+FB00 to U+FB06 (not ruled). The ruling says the wider fold "is used for nothing else". |
+| Folds | Rule 1.10's fold (NFD, marks removed, lower case, soft hyphens and line-break hyphens removed, white space made one space). The re-finder's wider comparison adds the long s made `s` (ruled 2026-12-12) and the ligatures `æ`, `œ`, U+FB00 to U+FB06 (not ruled). Contract 5.4 says the wider fold "is used for nothing else" (`docs/survey-toolkit.md`, 5.4). |
 | Removed runner (`6c451a6`) | Plan `{"kind": "survey-query-plan", "version": "1", "unit": "locus" \| "work" \| "author", "queries": [{"id", "terms"}]}`. A query matched when every folded term was a substring of the folded locus. No regular expressions, no language filter, the window not applied. The round's `method` was `query-plan plan-sha256:<hex> corpus-sha256:<hex>`. |
 
 ### 1.1 OrthodoxLLM's plan
@@ -73,14 +77,15 @@ text. A query runs only on works whose `stored_language` equals its `language`. 
 readings of each locus (long s as `s`, and long s as `f`; `œ` and `æ` expanded in both) and keeps only hits the
 plain reading missed.
 
-In OrthodoxLLM's study: the specification has no `version` field (so it is below version 2); `unit.kind` is
+In OrthodoxLLM's study: the specification's `schema_version` (required, `survey_spec.py`) is `"0"`, so it is below
+version 2; `unit.kind` is
 `passage`; the enumeration that names the plan uses a `saturation` stopping rule, not `exhaustive-corpus`; its
 first round's `method` is `corpus-query-plan` and its `new_ids` are author ids; S0's manifest covers the plan.
 
 ### 1.2 The invented study's plan
 
-`tests/fixtures/survey/example/plans/query_plan.md` is one markdown line ("Every logbook in the invented harbour
-archive."). It is prose, not a plan any tool can run. The fixture declares no `corpus`, its stopping rule is
+`tests/fixtures/survey/example/plans/query_plan.md` is a markdown heading ("Query plan (invented)") and one numbered
+line ("Every logbook in the invented harbour archive."). It is prose, not a plan any tool can run. The fixture declares no `corpus`, its stopping rule is
 `saturation`, and it has `seeds`. A runner would refuse it at once (no corpus; not JSON), which is correct.
 
 ## 2. The plan format
@@ -239,7 +244,8 @@ false. Its conditions, each now part of this design:
    freeze. Reports say `exhaustive-corpus` was checked for consistency, not re-run. The record's path is built from
    the enumeration slug and round number, never from row text. `method` is parsed with a strict pattern requiring 64
    lowercase hex characters per hash. The record's plan path must equal the enumeration's `query_plan` (R2).
-7. **Reads and writes.** Plan, works files, log and S0 manifest resolve inside the study, with no `..` and no
+7. **Reads and writes.** Plan, works files, log and S0 manifest resolve inside the study or the repository (rule
+   1.6 allows `repo:` paths; the S0 manifest sits under the ledger, which may be `repo:`-rooted), with no `..` and no
    symbolic link in any component, and are regular files under size caps. The record is written through the existing
    write path without following links. Text files are streamed one at a time under a total corpus cap (section 7).
 8. **Content is data (C-4).** Candidate ids are checked as slugs before they reach the record or the log. The record
@@ -252,7 +258,9 @@ fold is described the same way (accents and case, white space, line-break hyphen
 same on its corpus is an open fact (section 10).
 
 The long s and the ligatures are a real gap: OrthodoxLLM's round 7 found 47 hits only in the variant readings.
-The 2026-12-12 ruling says the wider fold "is used for nothing else", so using it here needs a ruling.
+Contract 5.4 says the wider fold "is used for nothing else" (`docs/survey-toolkit.md`, 5.4). Ruling Q6 B uses it in
+the runner, so 5.4 needs amending before the runner is built (open point, section 10). The fetch design note has the
+same need.
 
 ### G1. Which readings the runner searches
 
@@ -290,6 +298,10 @@ The runner writes two things, and nothing else:
 2. A **log row** with `method` exactly `query-plan plan-sha256:<hex> corpus-sha256:<hex> record-sha256:<hex>`,
    `queries` the number of queries, and `candidates`, `new`, `new_share`, `new_ids` computed as for any round. The
    `date` is given by the author (`--date`), as today (rule 1.5).
+
+A run with no candidates follows 4.4: it is refused and not logged, and no run record is written. The runner exits
+non-zero and reports the per-pattern counts on its output only. (Following 4.4 needs no ruling; whether a zero-hit
+run should leave any record is an open point, section 10.)
 
 The corpus hash is the SHA-256 of the listing's canonical JSON, so it changes when any text or works file read
 changes, or when a file is added or removed.
@@ -336,12 +348,13 @@ that S0 covers the plan, so a runner could record a round from a plan nobody sig
   S0 already covers its plan, so it can run without a migration. In a version 2 study the check is redundant with
   13.8 and harmless.
 - **A. The runner refuses a `query_plan` in a study below version 2** (`query-plan-version`). Version 2's validator
-  already enforces S0 cover (13.8). OrthodoxLLM's study, which has no version, could not use the runner until it is
+  already enforces S0 cover (13.8). OrthodoxLLM's study, at `schema_version` `"0"`, could not use the runner until it is
   migrated to version 2.
 
 B is recommended because it protects every version with one rule, does not force a migration on the one real user,
 and gives the same guarantee A gives (the plan run is the plan signed). In both options the runner also requires S0
-CLEARED before it runs, as `survey-enumerate` already does for recording a round.
+CLEARED before it runs. This is stricter than `survey-enumerate`, whose `require_gate` lets an uncleared gate run
+under build-only and an undeclared gate run in a legacy study (`survey_gates.py`); the runner overrides both.
 
 **@security's condition on B.** The runner reads the plan's bytes once, checks that their SHA-256 is the hash S0's
 manifest records for that file, and parses those same bytes. It never re-opens the plan after the check, so a file
@@ -350,12 +363,16 @@ swapped between check and parse cannot be run.
 ## 7. Offline only
 
 The runner reads the plan, `corpus.text`, `corpus.works` (when a query has a `language`), the log and the S0
-manifest. It imports no network module, opens no socket and reads no clock. It writes only the run record and the
+manifest. It imports no network module, opens no socket, and its matching module reads no clock and imports no clock module (as the
+`CLOCK_MODULES` test checks for the other tools). The wall-clock limit (P3 B) is held by the parent process, which
+starts the matching child and kills it at the limit; the parent's timer decides only whether the run is killed and
+never reaches the record or the log. Whether the parent's timer needs a stated exemption from rule 1.5 and the
+`CLOCK_MODULES` test, or the timer goes in a separate launcher module, is an open point (section 10). It writes only the run record and the
 log, through the same write path as `survey-enumerate`, without following links, and writes nothing when any
 finding is raised (rule 1.2). A test asserts that no network module is imported (as for step G's other tools).
 
 Every file read (plan, works files, log, S0 manifest, text files) resolves inside the study or the repository by
-rule 1.6, with no `..` segment and no symbolic link in any component, and must be a regular file under its size
+rule 1.6, with no `..` segment. This note adds, beyond rule 1.6: no symbolic link in any component, and must be a regular file under its size
 cap. Text files are streamed one at a time, each read and released before the next, and the run is refused when the
 total bytes read pass the corpus cap (P2).
 
@@ -395,6 +412,11 @@ All on invented data in `tests/` (rule 1.8); nothing from OrthodoxLLM is copied 
 - Whether a version 3 contract should move the plan format into the specification's schema.
 - Open fact: whether OrthodoxLLM's fold and rule 1.10's fold agree on its corpus (for example Greek final sigma,
   which lower-casing leaves as `ς`). Checkable by folding its text store both ways and comparing; not done here.
+- Open point for the operator: 5.4's "used for nothing else" must be amended to let the runner use the wider fold
+  (ruling Q6 B); the fetch design note needs the same amendment.
+- Open point for the operator: how the wall-clock limit's timer is reconciled with rule 1.5 and the `CLOCK_MODULES`
+  test: a stated exemption for the parent process, or a separate launcher module outside the test's scope.
+- Open point for the operator: whether a refused zero-hit run (4.4) should leave any record of its counts.
 - Open fact: run time of 25 patterns over OrthodoxLLM's store under P1 B; not measured.
 
 ## 11. Questions for the operator
