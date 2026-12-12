@@ -13,6 +13,9 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   store only; the plan is read with a strict loader and nothing in it is executed. Rule ids `enumeration-*`,
   `query-plan-*`, `corpus-*`, `gate-bytes`. The validator now requires gate S0 to cover an enumeration's
   `query_plan` (`not-covered-s0`); no study in the tests or fixtures changes. Tests: `tests/test_survey_enumerate.py`.
+- **`survey-packets`** (new module `scripts/survey/survey_packets.py`; contract 6.1, 7, 8): a blind coding packet
+  for pass A or B (needs gate S5), JSON Lines named by its own hash. No codes row, note, adjudication, rollup,
+  agreement figure or person-level row is ever in it. Rule ids `packets-*`. Tests: `tests/test_survey_packets.py`.
 
 ### added (survey contract version 2 in the survey tools)
 

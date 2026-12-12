@@ -326,6 +326,7 @@ them with `python3 -B -I`.
 | `survey_corpus.py` | Step G. The local text store (5.4): the corpus folders, each work's loci, a work's author, and what was read with its hash; no network |
 | `survey_queryplan.py` | Step G. The query-plan runner: the strict loader of a JSON query plan (nothing in it is executed) and its run over the local text store |
 | `survey_enumerate.py` | Step G. The `survey-enumerate` command: the enumeration log (4.4), its rounds and the stopping rules |
+| `survey_packets.py` | Step G. The `survey-packets` command: blind coding packets for passes A and B (section 8) |
 | `survey_verify.py` | Step F: sign-off verification through agentteams, reached only as a child process (`sys.executable -I -c` with one fixed snippet, an allowlisted environment and an empty `HOME`); it imports no agentteams code |
 
 ### The identity registry (step B part 2)
@@ -478,6 +479,23 @@ the study's folder); with `--candidates <file> --closed-list` they must be exact
   `query-plan-format`, `query-plan-read`, `query-plan-shape`, `query-plan-id-duplicate`, `query-plan-term`;
   `corpus-undeclared`, `corpus-file`, `corpus-line`, `corpus-locus`, `corpus-locus-duplicate`,
   `corpus-work-missing`, `corpus-work`; `gate-bytes`.
+
+### Coding packets (step G)
+
+`survey-packets <project> --pass A|B --out <dir>` builds a blind coding packet for one pass (section 7; section 8:
+a coder never sees the other pass, the other coder's notes or the rollup). Gate S5 must let the stage run (6.1);
+where it is `CLEARED`, each codebook must be the bytes its cleared manifest lists (`gate-bytes`). Every row and code
+file must pass its checks first. `<dir>` is an existing folder inside the study's folder.
+
+- The packet is JSON Lines, one canonical JSON object per attribution unit that the pass has not yet coded for some
+  coded outcome, in code-point order of `unit_id`: `unit_id`, `person_id`, `author_kind`, `work`, `locator`,
+  `outcomes` (the keys still to code) and `evidence` (the unit's evidence rows, the 4.1 columns but `unit_id`).
+- It holds no codes row (so no other pass, code, coder, note or rationale, and nothing about which units the other
+  pass has coded), no adjudication, no rollup and no agreement figure, and no person-level evidence row (4.1).
+- Its name is `packet-<first 16 hex digits of its SHA-256>.jsonl`, so it does not say which pass it is for; passes
+  with the same units left get the same file. The record lists gate S5, every file read (the codebooks among them)
+  and the legacy exceptions. A pass with nothing left writes nothing. Refused in an author study.
+- Rule ids: `packets-gate`, `packets-author-study`, `packets-codebook`, `gate-bytes`, and the row checks' own.
 
 ### The explorer projection (step E)
 

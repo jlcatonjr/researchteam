@@ -112,6 +112,11 @@ Commands:
                 With --date, record one round in the log (needs gate S0): the candidates come from
                 <file> (one id per line), or, with --run-plan, from running the enumeration's query
                 plan over the local text store. Refuses, writing nothing, a round with no candidates.
+  survey-packets <project> --pass A|B --out <dir>
+                Build a blind coding packet for one pass (needs gate S5) into <dir>, an existing folder
+                inside the study's folder, as packet-<hash>.jsonl with a provenance record: the units
+                that pass has not coded and their evidence, never another pass, note, adjudication,
+                rollup or agreement figure, and never a person-level row.
   briefing-ingest <store> <briefing.json> [--as-of DATE]
                 Add one topic's briefing (dated external claims) to a gitignored briefing library;
                 replaces that topic's earlier records and prunes expired ones. Refuses a tracked store.
@@ -441,6 +446,10 @@ case "$cmd" in
   survey-enumerate)
     shift
     command_survey survey_enumerate.py "$@"
+    ;;
+  survey-packets)
+    shift
+    command_survey survey_packets.py "$@"
     ;;
   briefing-ingest)
     shift
