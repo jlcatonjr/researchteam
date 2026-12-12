@@ -11,7 +11,7 @@ the check of a logged query-plan round (4.4). ``survey-queryplan`` (``survey_que
   no ``+``; ``?`` and ``{m,n}`` (n at most 64) on a single atom only; non-capturing groups of alternatives, not
   nested, never quantified; one-atom lookarounds; a branch product of at most 4096, computed here.
 - **Matching** (G1 B): each locus is folded by rule 1.10 (spaces kept) and, as a second reading, by the re-finder's
-  wider fold (``survey_quotecheck.wide``, the one definition); hits found only in the wider reading are counted
+  wider fold (``survey_core.wide``, the one definition the re-finder uses too); hits found only in the wider reading are counted
   apart (5.4 as amended, operator ruling 2026-12-12). A query with a ``language`` runs only on works stored in it; a
   work with no language is skipped by such a query and counted (L1 A).
 - **Reads** (@security condition 7): the text store through ``survey_corpus`` (one file at a time, each released
@@ -36,13 +36,12 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from survey_core import (  # noqa: E402
-    Finding, canonical_json, fold, load_json_strict, q, read_capped, reason, sha256_bytes, symlink_components,
-    unsafe_chars,
+    MAX_JSON_BYTES, Finding, canonical_json, fold, load_json_strict, q, read_capped, reason, sha256_bytes, symlink_components,
+    unsafe_chars, wide,
 )
 from survey_corpus import TEXT_POINTER, Corpus, folder, read_work  # noqa: E402
 from survey_evidence import LOCUS  # noqa: E402
 from survey_provenance import MAX_INPUT_BYTES  # noqa: E402
-from survey_quotecheck import wide  # noqa: E402  (the re-finder's wider fold: one definition, 5.4)
 
 PLAN_KIND = "survey-query-plan"
 PLAN_VERSION = "1"
@@ -68,15 +67,12 @@ MAX_LOCUS_BYTES = 1024 * 1024
 #: The total bytes of text and works files one run reads (not ruled; the tool's choice: the note names a total cap
 #: without a value).
 MAX_CORPUS_BYTES = 1024 * 1024 * 1024
-#: A plan file and a works file are JSON inputs, read under the cap of the toolkit's other JSON inputs.
-MAX_PLAN_BYTES = 16 * 1024 * 1024
-#: The run record, read back by the log check.
-MAX_RECORD_BYTES = 64 * 1024 * 1024
 
 #: A logged query-plan round's ``method``, parsed in full: 64 lower-case hex characters per hash (R2).
 METHOD = re.compile(r"query-plan plan-sha256:([0-9a-f]{64}) corpus-sha256:([0-9a-f]{64}) "
                     r"record-sha256:([0-9a-f]{64})")
-METHOD_PREFIX = "query-plan"
+#: The prefix of a query-plan round's method; survey-enumerate reserves it (the one definition).
+QUERY_PLAN = "query-plan"
 READINGS = ("standard", "wider")
 
 _ASCII_PUNCT = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
@@ -429,7 +425,7 @@ def read_plan(study, index: int) -> tuple:
     if not rp.repo_rel.endswith(".json"):
         return None, None, [Finding("query-plan-format", where, f"{q(rp.declared)} is not a .json file; a query "
                                     "plan is JSON (format version 1)")]
-    data, errs = read_contained(study, rp.repo_rel, MAX_PLAN_BYTES, "query-plan-read")
+    data, errs = read_contained(study, rp.repo_rel, MAX_JSON_BYTES, "query-plan-read")
     return (rp, data, []) if not errs else (None, None, errs)
 
 
@@ -483,7 +479,7 @@ def read_works_file(study, works_rp, slug: str) -> tuple:
     ``stored_language``, or ``language`` when that is absent (a string, or absent); its ``author`` (a string, or
     absent). A missing works file is refused, not read as a work with no language (not ruled; the tool's choice)."""
     rel = f"{works_rp.repo_rel}/{slug}.json"
-    data, errs = read_contained(study, rel, MAX_PLAN_BYTES, "query-plan-works")
+    data, errs = read_contained(study, rel, MAX_JSON_BYTES, "query-plan-works")
     if errs:
         return None, None, errs
     doc, errs = load_json_strict(data, rel)
@@ -623,7 +619,7 @@ def corpus_listing(study, needs_works: bool) -> tuple:
     for slug in slugs:
         rels = [(f"{text_rp.repo_rel}/{slug}.jsonl", MAX_INPUT_BYTES)]
         if works_rp is not None:
-            rels.append((f"{works_rp.repo_rel}/{slug}.json", MAX_PLAN_BYTES))
+            rels.append((f"{works_rp.repo_rel}/{slug}.json", MAX_JSON_BYTES))
         for rel, cap in rels:
             data, errs = read_contained(study, rel, cap, "query-plan-corpus")
             if errs:
@@ -666,7 +662,7 @@ def build_record(*, enumeration: str, round_no: int, plan_rel: str, plan_sha: st
 
 
 def method_of(plan_sha: str, corpus_sha: str, record_sha: str) -> str:
-    return f"{METHOD_PREFIX} plan-sha256:{plan_sha} corpus-sha256:{corpus_sha} record-sha256:{record_sha}"
+    return f"{QUERY_PLAN} plan-sha256:{plan_sha} corpus-sha256:{corpus_sha} record-sha256:{record_sha}"
 
 
 def candidate_ok(candidate: str, value) -> bool:
@@ -680,32 +676,72 @@ RECORD_KEYS = {"kind", "version", "enumeration", "round", "plan", "corpus", "fol
                "skipped_works", "candidates", "s0"}
 
 
+HEX64 = re.compile(r"[0-9a-f]{64}")
+TALLY_KEYS = {"loci", "wider_only", "works"}
+
+
+def _count(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+
+def _hex(v) -> bool:
+    return isinstance(v, str) and HEX64.fullmatch(v) is not None
+
+
+def _tally(t, patterns: bool) -> bool:
+    keys = TALLY_KEYS | ({"patterns"} if patterns else set())
+    if not isinstance(t, dict) or set(t) != keys or not all(_count(t[k]) for k in TALLY_KEYS):
+        return False
+    return not patterns or (isinstance(t["patterns"], list) and bool(t["patterns"])
+                            and all(_tally(x, False) for x in t["patterns"]))
+
+
 def check_record_doc(doc, enumeration: str, round_no: int) -> str:
-    """Why *doc* is not a run record of this round, or ''."""
+    """Why *doc* is not a well-formed run record of this round, or ''. Every field is type-checked, so a forged or
+    damaged record is a finding, never a crash (C-4)."""
     if not isinstance(doc, dict) or set(doc) != RECORD_KEYS:
         return "the run record does not have exactly the record's fields"
     if doc["kind"] != RECORD_KIND or doc["version"] != PLAN_VERSION:
         return "the run record's kind or version is not this runner's"
-    if doc["enumeration"] != enumeration or doc["round"] != round_no:
+    rnd = doc["round"]
+    if doc["enumeration"] != enumeration or isinstance(rnd, bool) or not isinstance(rnd, int) or rnd != round_no:
         return "the run record is for another enumeration or round"
     plan, corpus = doc["plan"], doc["corpus"]
-    if not (isinstance(plan, dict) and set(plan) == {"path", "sha256"} and isinstance(corpus, dict)
-            and set(corpus) == {"sha256", "files"} and isinstance(corpus["files"], list)
-            and all(isinstance(f, list) and len(f) == 2 and all(isinstance(x, str) for x in f)
+    if not (isinstance(plan, dict) and set(plan) == {"path", "sha256"} and isinstance(plan["path"], str)
+            and _hex(plan["sha256"]) and isinstance(corpus, dict) and set(corpus) == {"sha256", "files"}
+            and _hex(corpus["sha256"]) and isinstance(corpus["files"], list)
+            and all(isinstance(f, list) and len(f) == 2 and isinstance(f[0], str) and _hex(f[1])
                     for f in corpus["files"])):
         return "the run record's plan or corpus is malformed"
     if listing_sha256(corpus["files"]) != corpus["sha256"]:
         return "the run record's corpus hash is not the hash of its own listing"
+    if not _hex(doc["s0"]):
+        return "the run record's s0 is not a SHA-256 (64 lower-case hex characters)"
+    fold_doc = doc["fold"]
+    if not (isinstance(fold_doc, dict) and set(fold_doc) == {"readings", "unicodedata"}
+            and fold_doc["readings"] == list(READINGS) and isinstance(fold_doc["unicodedata"], str)):
+        return "the run record's fold is malformed"
+    counts = doc["counts"]
+    if not (isinstance(counts, dict) and all(SLUG.fullmatch(k) and _tally(v, True) for k, v in counts.items())):
+        return "the run record's counts are malformed"
+    skipped = doc["skipped_works"]
+    if not (isinstance(skipped, dict) and set(skipped) == {"count", "works"} and isinstance(skipped["works"], list)
+            and all(isinstance(w, str) and SLUG.fullmatch(w) for w in skipped["works"])
+            and skipped["works"] == sorted(set(skipped["works"])) and skipped["count"] == len(skipped["works"])
+            and _count(skipped["count"])):
+        return "the run record's skipped_works is malformed"
     cands = doc["candidates"]
-    if doc["candidate"] not in CANDIDATES or not isinstance(cands, list) or cands != sorted(set(cands)) \
-            or not all(candidate_ok(doc["candidate"], c) for c in cands):
+    if doc["candidate"] not in CANDIDATES or not isinstance(cands, list) \
+            or not all(candidate_ok(doc["candidate"], c) for c in cands) or cands != sorted(set(cands)):
         return "the run record's candidates are not sorted, distinct, well-formed ids"
     return ""
 
 
-def check_logged_round(study, index: int, log_rel: str, row: dict, round_no: int, seen: set) -> list:
+def check_logged_round(study, index: int, log_rel: str, row: dict, round_no: int, seen: set,
+                       pending: dict | None = None) -> list:
     """Why a log row whose ``method`` begins ``query-plan`` is not a round the runner recorded (R2), as messages; an
-    empty list accepts it. The record's path is built from the enumeration's slug and *round_no*."""
+    empty list accepts it. The record's path is built from the enumeration's slug and *round_no*. *pending* maps a
+    record path to bytes not yet written (the runner checks its new row against its record before the write)."""
     enumeration = study.spec["enumerations"][index]
     m = METHOD.fullmatch(row["method"])
     if m is None:
@@ -716,9 +752,12 @@ def check_logged_round(study, index: int, log_rel: str, row: dict, round_no: int
     if plan_rp is None:
         return ["the enumeration declares no query_plan, so no query-plan round can be in its log"]
     rel = record_rel(log_rel, enumeration["id"], round_no)
-    data, errs = read_contained(study, rel, MAX_RECORD_BYTES, "query-plan-record")
-    if errs:
-        return [f"its run record cannot be used: {errs[0].message}"]
+    if pending and rel in pending:
+        data = pending[rel]
+    else:
+        data, errs = read_contained(study, rel, MAX_INPUT_BYTES, "query-plan-record")
+        if errs:
+            return [f"its run record cannot be used: {errs[0].message}"]
     if sha256_bytes(data) != record_sha:
         return [f"the run record {q(rel)} does not have the SHA-256 the method names"]
     doc, errs = load_json_strict(data, rel)

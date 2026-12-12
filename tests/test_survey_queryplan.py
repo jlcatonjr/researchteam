@@ -514,14 +514,14 @@ def test_a_run_killed_at_the_limit_writes_nothing(tmp_path):
 
 def test_a_child_that_fails_writes_nothing(tmp_path):
     root, v = _ready(tmp_path)
-    _refused(root, v, "query-plan-child", launcher=lambda payload, limit: (None, "exited with status 1"))
+    _refused(root, v, "query-plan-child", launcher=lambda payload, limit: (launch.FAILED, None, "exited with status 1"))
 
 
 def test_a_forged_child_result_with_bad_ids_writes_nothing(tmp_path):
     root, v = _ready(tmp_path)
     forged = json.dumps({"findings": [], "files": [], "counts": {}, "skipped_works": [],
                          "candidates": ["../x"]}).encode()
-    _refused(root, v, "query-plan-candidate", launcher=lambda payload, limit: (forged, ""))
+    _refused(root, v, "query-plan-candidate", launcher=lambda payload, limit: (launch.FINISHED, forged, ""))
 
 
 @pytest.mark.parametrize("target", ["plan", "works", "text", "log", "manifest"])
@@ -544,6 +544,8 @@ def test_a_symbolic_link_in_a_read_path_is_refused(tmp_path, target):
     before = tree(root)
     code, out, _ = _run(root, v)
     assert code == 1, out
+    assert {"plan": "[query-plan-read]", "works": "[query-plan-works]", "text": "[corpus-file]",
+            "log": "is a symbolic link", "manifest": "is a symbolic link"}[target] in out, out
     assert tree(root) == before
 
 
@@ -681,16 +683,89 @@ def test_a_hand_written_query_plan_row_is_still_refused(tmp_path):
 
 
 def test_verify_passes_on_an_honest_round_and_detects_a_forgery(tmp_path):
-    root, _v = _ran(tmp_path)
+    root, v = _ran(tmp_path)
     before = tree(root)
-    code, out, _ = _qp(root, "--verify")
-    assert code == 0 and "round 1: re-run; the record matches" in out, out
+    code, out, _ = _qp(root, "--verify", verifier=v)
+    assert code == 0 and "round 1: re-run; the record matches\n" in out and "S0 not checked" not in out, out
     assert tree(root) == before
     # A record and row forged together pass the re-hash check, and --verify finds them.
     _forge(root, lambda d: d["counts"]["bell-eng"].update(loci=9))
     assert _en(root)[0] == 0
-    code, out, _ = _qp(root, "--verify")
+    code, out, _ = _qp(root, "--verify", verifier=v)
     assert code == 1 and "[query-plan-verify]" in out
+
+
+def test_verify_detects_a_forgery_that_changes_only_s0(tmp_path):
+    root, v = _ran(tmp_path)
+    _forge(root, lambda d: d.update(s0="f" * 64))
+    assert _en(root)[0] == 0  # consistent: the re-hash check alone passes it
+    code, out, _ = _qp(root, "--verify", verifier=v)
+    assert code == 1 and "s0 is not gate S0's current cleared manifest hash" in out, out
+
+
+def test_verify_without_s0_status_says_s0_not_checked(tmp_path):
+    root, _v = _ran(tmp_path)
+    code, out, _ = _qp(root, "--verify", verifier=fake_verifier("uncleared"))
+    assert code == 0 and "S0 not checked" in out and "the record matches (S0 not checked)" in out, out
+
+
+@pytest.mark.parametrize("s0", ["F" * 64, "f" * 63, 7, None])
+def test_a_record_whose_s0_is_not_64_lower_hex_is_refused(tmp_path, s0):
+    root, v = _ran(tmp_path)
+    _forge(root, lambda d: d.update(s0=s0))
+    code, out, _ = _en(root)
+    assert code == 1 and "s0 is not a SHA-256" in out
+
+
+@pytest.mark.parametrize("edit", [
+    lambda d: d.update(round=True), lambda d: d.update(fold=[]), lambda d: d.update(counts={"bell-eng": 1}),
+    lambda d: d.update(skipped_works={"count": "1", "works": ["quiet-ledger"]}),
+    lambda d: d["counts"]["bell-eng"].update(patterns=[{"loci": -1, "wider_only": 0, "works": 0}]),
+])
+def test_a_malformed_record_is_a_finding_never_a_crash(tmp_path, edit):
+    root, v = _ran(tmp_path)
+    _forge(root, edit)
+    code, out, _ = _en(root)
+    assert code == 1 and "[enumeration-log-row]" in out
+    code, out, _ = _qp(root, "--verify", verifier=v)
+    assert code == 1
+
+
+def test_verify_refuses_cleanly_when_the_record_vanishes(tmp_path, monkeypatch):
+    root, v = _ran(tmp_path)
+    real = qp.run_child
+
+    def and_remove(*a, **k):
+        out = real(*a, **k)
+        (root / RECORD1).unlink()
+        return out
+    monkeypatch.setattr(qp, "run_child", and_remove)
+    code, out, _ = _qp(root, "--verify", verifier=v)
+    assert code == 1 and "[query-plan-verify]" in out and "cannot be read again" in out
+
+
+def test_verify_with_no_rounds_and_with_an_earlier_plan_or_corpus(tmp_path):
+    root, v = _ready(tmp_path)
+    code, out, _ = _qp(root, "--verify", verifier=v)
+    assert code == 0 and "no query-plan round to verify" in out
+    assert _run(root, v)[0] == 0
+    with open(root / PLAN_STUDY_REL / "corpus/text/north-ledger.jsonl", "a", encoding="utf-8") as fh:
+        fh.write('{"locus_id": "north-ledger#p4", "text": "More."}\n')
+    code, out, _ = _qp(root, "--verify", verifier=v)
+    assert code == 0 and "ran an earlier corpus; not re-run" in out
+    (root / PLAN).write_text((root / PLAN).read_text(encoding="utf-8").replace("bells?", "bell"), encoding="utf-8")
+    code, out, _ = _qp(root, "--verify", verifier=v)
+    assert code == 0 and "ran an earlier plan; not re-run" in out
+
+
+def test_a_word_boundary_inside_a_group_is_accepted():
+    assert sp.check_pattern("(?:\\ba|b)").product == 2
+
+
+def test_the_row_is_checked_against_the_record_before_any_write(tmp_path, monkeypatch):
+    root, v = _ready(tmp_path)
+    monkeypatch.setattr(qp, "plan_checker", lambda *a, **k: (lambda row, n, before: ["forced"]))
+    _refused(root, v, "enumeration-log-row")
 
 
 @pytest.mark.parametrize("what", ["plan", "text", "works", "added"])
@@ -745,7 +820,72 @@ def test_usage_errors_exit_2(tmp_path):
         assert _qp(root, *args)[0] == 2
 
 
-def test_the_launcher_holds_the_limit():
-    assert launch.DEFAULT_LIMIT > 0 and launch.CHILD.name == "survey_plan.py"
+def test_the_launcher_kills_at_the_limit_and_reports_it():
+    status, out, why = launch.launch(b"{}", 0.001)
+    assert status == launch.KILLED and out is None and "killed" in why
+    assert launch.DEFAULT_LIMIT == 3600 and launch.CHILD.name == "survey_plan.py"
+
+
+def test_the_child_refuses_when_the_specification_changed(tmp_path):
+    root = make_plan_repo(tmp_path)
+    plan = (root / PLAN).read_bytes()
+    payload = sp.canonical_json({"root": str(root), "project": "lampwick", "spec_sha256": "0" * 64,
+                                 "plan": plan.decode("utf-8"), "plan_sha256": sp.sha256_bytes(plan)})
+    status, out, _ = launch.launch(payload, 120)
+    assert status == launch.FINISHED and json.loads(out)["findings"][0][0] == "query-plan-child"
+
+
+@pytest.mark.parametrize("value", ["0", "604801", "1.5", "x", "-1"])
+def test_time_limit_bounds(tmp_path, value):
+    root = make_plan_repo(tmp_path)
+    assert _qp(root, "--date", "d", "--time-limit", value)[0] == 2
+
+
+@pytest.mark.parametrize("version", ["1", "2"])
+def test_s0_not_cleared_is_refused_in_version_1_and_2(tmp_path, version):
+    root = make_plan_repo(tmp_path, lambda s: s.update(schema_version=version))
+    _refused(root, fake_verifier("uncleared"), "query-plan-gate")
+
+
+def test_a_missing_works_file_is_refused(tmp_path):
+    root, v = _ready(tmp_path, edit=lambda r: (r / PLAN_STUDY_REL / "corpus/works/north-ledger.json").unlink())
+    _refused(root, v, "query-plan-works")
+
+
+def test_a_non_slug_jsonl_is_refused(tmp_path):
+    root, v = _ready(tmp_path, edit=lambda r: (r / PLAN_STUDY_REL / "corpus/text/Bad Name.jsonl").write_text(
+        "", encoding="utf-8"))
+    _refused(root, v, "query-plan-corpus")
+
+
+def test_an_interrupted_run_is_written_again_with_the_same_record(tmp_path):
+    root, v = _ran(tmp_path)
+    record = (root / RECORD1).read_bytes()
+    (root / LOG).unlink()  # as if the run stopped after the record and before the row
+    code, out, _ = _run(root, v)
+    assert code == 0, out
+    assert (root / RECORD1).read_bytes() == record
+
+
+def test_an_oversized_works_file_is_refused(tmp_path, monkeypatch):
+    root = make_plan_repo(tmp_path)
+    study = __import__("survey_spec").load_study("lampwick", root)
+    plan, _ = sp.load_plan((root / PLAN).read_bytes(), "plan")
+    monkeypatch.setattr(sp, "MAX_JSON_BYTES", 50)  # the child reads the module's own value; checked in-process
+    assert "query-plan-works" in {f[0] for f in sp.match(study, plan)["findings"]}
+
+
+@pytest.mark.parametrize("target", ["plan", "log", "manifest"])
+def test_an_oversized_input_is_refused(tmp_path, monkeypatch, target):
+    root, v = _ready(tmp_path)
+    caps = {"plan": (sp, "MAX_JSON_BYTES"), "log": (qp, "MAX_INPUT_BYTES"),
+            "manifest": (__import__("survey_gates"), "MAX_JSON_BYTES")}
+    if target == "log":
+        assert _run(root, v)[0] == 0
+    module, name = caps[target]
+    monkeypatch.setattr(module, name, 50)
+    before = tree(root)
+    code, out, _ = _run(root, v)
+    assert code == 1 and tree(root) == before, out
 
 

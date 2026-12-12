@@ -55,7 +55,7 @@ from survey_final import locate_in_study  # noqa: E402
 from survey_finalize import write_outputs  # noqa: E402
 from survey_gates import REFUSES, require_gate  # noqa: E402
 from survey_plan import (  # noqa: E402
-    METHOD, check_logged_round, corpus_listing, listing_sha256, load_plan, read_plan,
+    METHOD, QUERY_PLAN, check_logged_round, corpus_listing, listing_sha256, load_plan, read_plan,
 )
 from survey_provenance import MAX_INPUT_BYTES  # noqa: E402
 from survey_spec import load_study  # noqa: E402
@@ -65,7 +65,6 @@ TOOL = "survey-enumerate"
 GATE = "S0"
 COLUMNS = ("enumeration", "round", "date", "method", "queries", "candidates", "new", "new_share", "new_ids", "note")
 CLOSED_LIST = "closed-list"
-QUERY_PLAN = "query-plan"
 VALUE_FLAGS = ("--date", "--candidates", "--method", "--queries", "--note")
 SWITCHES = ("--closed-list",)
 
@@ -257,9 +256,9 @@ def current_hashes(study, index: int):
     return compute
 
 
-def plan_checker(study, index: int, log_rel: str):
+def plan_checker(study, index: int, log_rel: str, pending: dict | None = None):
     """The *plan_check* of :func:`read_log` for enumeration *index* (R2)."""
-    return lambda row, n, before: check_logged_round(study, index, log_rel, row, n, before)
+    return lambda row, n, before: check_logged_round(study, index, log_rel, row, n, before, pending)
 
 
 # --------------------------------------------------------------------------- candidates

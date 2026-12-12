@@ -511,7 +511,9 @@ section 7 and 13.9.
   number (no symbolic link, a regular file) with the named hash, the record's plan path is the enumeration's
   `query_plan`, and its hashes and candidates agree with the row.
 - **`--verify`** re-runs the plan when the log's rounds name the current plan and corpus, and compares the fresh
-  record with each stored one; it needs no gate and writes nothing. Exit 1 when a record does not match.
+  record with each stored one; it writes nothing and does not require S0, but where S0 is `CLEARED` each record's
+  `s0` must be S0's current manifest hash, and otherwise it says "S0 not checked". Exit 1 when a record does not
+  match. It is to be run in CI before any freeze; that wiring is owed.
 - Rule ids: `query-plan-undeclared`, `query-plan-format`, `query-plan-read`, `query-plan-shape`,
   `query-plan-id-duplicate`, `query-plan-pattern`, `query-plan-cap`, `query-plan-gate`, `query-plan-not-covered`,
   `query-plan-works-missing`, `query-plan-works`, `query-plan-corpus`, `query-plan-candidate`,

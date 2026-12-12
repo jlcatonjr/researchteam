@@ -23,8 +23,10 @@ record-sha256:<hex>``. In order, refusing (exit 1, nothing written) at the first
 7. The record and the row are written in one guarded write (``write_all``), every file read guarded by its hash.
 
 **--verify** re-runs the plan over the corpus and compares the result with every query-plan round of the log whose
-plan and corpus hashes are the current ones (R2 C; CI runs it before any freeze). It writes nothing and needs no gate
-(not ruled; the tool's choice: it reads only, and S0 is often ``UNAVAILABLE`` where CI has no agentteams). Exit 0
+plan and corpus hashes are the current ones (R2 C; to be run in CI before any freeze: that wiring is owed, not yet
+in any workflow). It writes nothing and does not require S0 to run (not ruled; the tool's choice). Where S0's state
+can be computed and is ``CLEARED``, each record's ``s0`` must be S0's current manifest hash and that manifest must
+list the plan's bytes; otherwise the output says "S0 not checked" and no round is reported as a plain match. Exit 0
 when every such round matches, 1 when one does not or the check cannot be made, 2 on a usage error.
 """
 from __future__ import annotations
@@ -49,7 +51,7 @@ from survey_enumerate import (  # noqa: E402
 )
 from survey_gates import CLEARED, RUNS, cleared_bytes, manifest_rel, require_gate  # noqa: E402
 from survey_plan import (  # noqa: E402
-    MAX_RECORD_BYTES, METHOD, build_record, candidate_ok, listing_sha256, load_plan, method_of, read_contained,
+    METHOD, build_record, check_record_doc, candidate_ok, listing_sha256, load_plan, method_of, read_contained,
     read_plan, record_rel,
 )
 from survey_provenance import MAX_INPUT_BYTES, WriteRefused, check_output_target, write_all  # noqa: E402
@@ -116,12 +118,13 @@ def run_child(root: Path, study, plan_data: bytes, limit: float, launcher) -> tu
     payload = canonical_json({"root": str(root), "project": study.project,
                               "spec_sha256": sha256_bytes(study.spec_bytes), "plan": plan_data.decode("utf-8"),
                               "plan_sha256": sha256_bytes(plan_data)})
-    out, why = launcher(payload, limit)
-    if out is None:
-        rule = "query-plan-time-limit" if "killed" in why else "query-plan-child"
+    status, out, why = launcher(payload, limit)
+    if status != survey_plan_launch.FINISHED or out is None:
+        rule = "query-plan-time-limit" if status == survey_plan_launch.KILLED else "query-plan-child"
         return None, [Finding(rule, "the run", why + "; nothing was written")]
     doc, errs = load_json_strict(out, "the run's result")
-    if errs or not isinstance(doc, dict) or not isinstance(doc.get("findings"), list):
+    if errs or not isinstance(doc, dict) or not isinstance(doc.get("findings"), list) or not all(
+            isinstance(f, list) and len(f) == 3 for f in doc["findings"]):
         return None, [Finding("query-plan-child", "the run", "the matching process gave no usable result")]
     if doc["findings"]:
         return None, [Finding(str(f[0]), str(f[1]), str(f[2])) for f in doc["findings"]]
@@ -172,7 +175,7 @@ def main(argv=None, verifier=None, time_limit=None, launcher=None) -> int:
     limit = time_limit if time_limit is not None else int(found.get("--time-limit", survey_plan_launch.DEFAULT_LIMIT))
     launcher = launcher or survey_plan_launch.launch
     if "--verify" in found:
-        return verify(root, setup, limit, launcher)
+        return verify(root, setup, limit, launcher, verifier)
     return record_round(root, setup, found, limit, launcher, verifier)
 
 
@@ -230,10 +233,15 @@ def record_round(root, setup, found, limit, launcher, verifier) -> int:
     if errs:
         print_findings(errs)
         return refuse("the plan did not run; nothing was written")
-    bad = [c for c in result["candidates"] if not candidate_ok(plan.candidate, c)]
-    if bad or result["candidates"] != sorted(set(result["candidates"])):
+    cands = result["candidates"]
+    bad = [c for c in cands if not candidate_ok(plan.candidate, c)] if isinstance(cands, list) else [cands]
+    if bad:
         print_findings([Finding("query-plan-candidate", "the run", f"{q(bad[:5])} are not {plan.candidate} ids "
                                 "(a locus <work slug>#p<N>, or a slug); nothing reaches the record or the log (C-4)")])
+        return refuse("nothing was written")
+    if cands != sorted(set(cands)):
+        print_findings([Finding("query-plan-candidate", "the run", "the candidates are not sorted and distinct; "
+                                "nothing reaches the record or the log")])
         return refuse("nothing was written")
     for line in counts_lines(result, plan):
         print(safe(line))
@@ -256,10 +264,17 @@ def record_round(root, setup, found, limit, launcher, verifier) -> int:
            "candidates": str(n_cand), "new": str(len(new_ids)), "new_share": share(len(new_ids), n_cand),
            "new_ids": ";".join(new_ids), "note": found.get("--note", "")}
     new_log = log_bytes(rows + [row])
+    # The new row is checked against the record in memory before anything is written (rule 1.2).
+    pending = {rec_rel: record}
+    grown, again = read_log(new_log, log_rp.repo_rel, enumeration["id"], enumeration.get("seeds"),
+                            plan_checker(study, index, log_rp.repo_rel, pending))
+    if again or len(grown) != len(rows) + 1:
+        print_findings(again)
+        return refuse("the round does not make a well-formed log with its record; nothing was written")
     rec_path = root.joinpath(*rec_rel.split("/"))
     existing = None
     if os.path.lexists(rec_path):
-        existing, errs = read_contained(study, rec_rel, MAX_RECORD_BYTES, "query-plan-record")
+        existing, errs = read_contained(study, rec_rel, MAX_INPUT_BYTES, "query-plan-record")
         if errs or existing != record:
             print_findings([Finding("query-plan-record", rec_rel, "a file is already at this round's run record "
                                     "path and is not this run's record; it is never written over")])
@@ -283,12 +298,9 @@ def record_round(root, setup, found, limit, launcher, verifier) -> int:
         return refuse(f"{exc}; nothing was written")
     except OSError as exc:
         return refuse(f"the write did not complete: {exc.strerror or type(exc).__name__}")
-    # The written log is read back through the same check a later reader applies (R2).
-    grown, again = read_log(new_log, log_rp.repo_rel, enumeration["id"], enumeration.get("seeds"),
-                            plan_checker(study, index, log_rp.repo_rel))
-    if again:
-        print_findings(again)
-        return refuse("the round was written but does not read back as a runner's round; inspect the log")
+    # Read back as an assertion only: the same check passed on the bytes in memory before the write.
+    assert not read_log(new_log, log_rp.repo_rel, enumeration["id"], enumeration.get("seeds"),
+                        plan_checker(study, index, log_rp.repo_rel))[1]
     print(safe(f"wrote: {rec_rel}"))
     print(safe(f"appended one entry: {log_rp.repo_rel}"))
     print(safe(f"round {row['round']}: {row['candidates']} candidate(s), {row['new']} new, new_share "
@@ -297,7 +309,23 @@ def record_round(root, setup, found, limit, launcher, verifier) -> int:
     return 0
 
 
-def verify(root, setup, limit, launcher) -> int:
+def s0_check(study, plan_rel: str, plan_data: bytes, verifier) -> tuple:
+    """``(manifest sha256 or None, why not)`` for ``--verify``: S0's current cleared manifest hash, when S0 is declared
+    and ``CLEARED`` and its manifest lists the plan's bytes; else None and the reason S0 is not checked."""
+    if GATE not in study.spec["signoffs"]["gates"]:
+        return None, f"gate {GATE} is not declared"
+    try:
+        _decision, _record, status = require_gate(study, GATE, verifier=verifier)
+    except OSError as exc:
+        return None, f"gate {GATE} cannot be read: {exc.strerror or type(exc).__name__}"
+    if status.state != CLEARED:
+        return None, f"gate {GATE} is {status.state}"
+    if cleared_bytes(study, GATE, status, [(plan_rel, plan_data)]):
+        return "", f"gate {GATE}'s cleared manifest does not list the plan's current bytes"
+    return status.manifest_sha256, ""
+
+
+def verify(root, setup, limit, launcher, verifier=None) -> int:
     """Re-run the plan and compare (R2 C). Nothing is written."""
     study, index, enumeration, log_rp, _log_data, rows = setup
     runs = [r for r in rows if r["method"].startswith(QUERY_PLAN)]
@@ -319,6 +347,12 @@ def verify(root, setup, limit, launcher) -> int:
             print(safe(f"round {r['round']}: ran an earlier plan; not re-run"))
     if not current:
         return 0
+    s0_now, s0_why = s0_check(study, plan_rp.repo_rel, plan_data, verifier)
+    if s0_now == "":
+        print_findings([Finding("query-plan-verify", f"gate {GATE}", s0_why)])
+        return refuse("the plan is not the plan gate S0 cleared; the rounds cannot be verified")
+    if s0_now is None:
+        print(safe(f"S0 not checked: {s0_why}"))
     result, errs = run_child(root, study, plan_data, limit, launcher)
     if errs:
         print_findings(errs)
@@ -331,8 +365,17 @@ def verify(root, setup, limit, launcher) -> int:
             print(safe(f"round {r['round']}: ran an earlier corpus; not re-run"))
             continue
         rec_rel = record_rel(log_rp.repo_rel, enumeration["id"], int(r["round"]))
-        stored, _errs = read_contained(study, rec_rel, MAX_RECORD_BYTES, "query-plan-record")
-        doc = load_json_strict(stored, rec_rel)[0]  # checked when the log was read
+        stored, errs = read_contained(study, rec_rel, MAX_INPUT_BYTES, "query-plan-record")
+        doc, json_errs = load_json_strict(stored, rec_rel) if stored is not None else (None, errs)
+        why = (errs or json_errs) and "its run record cannot be read again" or check_record_doc(
+            doc, enumeration["id"], int(r["round"]))
+        if why:
+            failed.append(Finding("query-plan-verify", rec_rel, f"round {r['round']}: {why}"))
+            continue
+        if s0_now is not None and doc["s0"] != s0_now:
+            failed.append(Finding("query-plan-verify", rec_rel, f"round {r['round']}: the record's s0 is not gate "
+                                  f"{GATE}'s current cleared manifest hash"))
+            continue
         fresh = build_record(enumeration=enumeration["id"], round_no=int(r["round"]), plan_rel=plan_rp.repo_rel,
                              plan_sha=plan_sha, candidate=plan.candidate, result=result, s0=doc["s0"],
                              unicode_version=doc["fold"]["unicodedata"])
@@ -343,7 +386,8 @@ def verify(root, setup, limit, launcher) -> int:
         else:
             note = "" if doc["fold"]["unicodedata"] == _unicode() else (
                 f" (recorded under Unicode {doc['fold']['unicodedata']}, re-run under {_unicode()})")
-            print(safe(f"round {r['round']}: re-run; the record matches{note}"))
+            caveat = "" if s0_now is not None else " (S0 not checked)"
+            print(safe(f"round {r['round']}: re-run; the record matches{note}{caveat}"))
     if failed:
         print_findings(failed)
         return 1

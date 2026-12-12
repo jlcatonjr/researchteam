@@ -28,8 +28,9 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 - **`survey-enumerate`** (new module `scripts/survey/survey_enumerate.py`; contract 4.4, 6.1): reports an
   enumeration's stopping rule from its log, and with `--date` records a round by hand (`--candidates` with
-  `--method` or `--closed-list`; needs gate S0). The query-plan runner is held (operator ruling, 2026-12-12), so an
-  `exhaustive-corpus` stopping rule is reported not met, with the runner named as not available. Rule ids
+  `--method` or `--closed-list`; needs gate S0). The query-plan runner was held (operator ruling, 2026-12-12) and the
+  hold was lifted the same day ("build both in parallel", after its design note merged); see the runner's entry above
+  for how `exhaustive-corpus` is now met. Rule ids
   `enumeration-*`. Tests: `tests/test_survey_enumerate.py`.
 - **Gate S0 covers a query plan in version 2 only** (operator ruling, 2026-12-12; `docs/survey-toolkit.md` 13.8): in
   a version 2 study the validator requires gate S0 to cover an enumeration's `query_plan` (`not-covered-s0`); version

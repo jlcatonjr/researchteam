@@ -11,9 +11,10 @@ From here a change to a shape, rule or command is a new version of this contract
 tools of steps A to D (part 1) and F are implemented, first released in researchteam 1.4.0; steps E, G and H
 are not yet (status note of 2026-12-11; no rule is changed by it). Step G's offline parts `survey-enumerate` (rounds
 recorded by hand and `--closed-list`), `survey-packets` and `survey-quotecheck` are implemented, not yet in a release;
-the query-plan runner is held, and the fetcher and the writing of fetch receipts are not written (status note of
-2026-12-12; operator rulings: "Offline parts now; fetch as a design note", and the runner held; no rule is changed by
-it). The bibliography explorer's contract 1.1
+the query-plan runner, held by operator ruling on 2026-12-12, was released from that hold the same day by the ruling
+"build both in parallel" after its design note merged, and is implemented as `survey-queryplan`, not yet in a release;
+the fetcher and the writing of fetch receipts are not written (status note of 2026-12-12; operator rulings: "Offline
+parts now; fetch as a design note", the runner held, then "build both in parallel"; no rule is changed by it). The bibliography explorer's contract 1.1
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
@@ -483,7 +484,7 @@ path built from the enumeration's slug and the round number, has the named hash,
 `query_plan` as its plan, and agrees with the row's hashes, `candidates` and `new_ids`. `exhaustive-corpus` is met
 by such a round whose plan and corpus hashes equal the current plan's and corpus listing's; this is checked for
 consistency, not re-run, and is reported so. A record and row forged together by direct file edit pass that check;
-`survey-queryplan --verify` re-runs the plan and finds them, and CI runs it before any freeze. A run with no
+`survey-queryplan --verify` re-runs the plan and finds them; it is to be run in CI before any freeze (wiring owed: not yet in any workflow). A run with no
 candidates is refused as above: no record, no row, its counts printed only (operator ruling, 2026-12-12).
 
 **Frame-change log** (`frame_rules.change_log`; JSON Lines), one entry per change to the frame:
@@ -1530,26 +1531,46 @@ ruled; the tool's choice.
   started as `python -I -B` with an empty environment.
 - A pattern's subset is read strictly where the note's table is open: a top-level `|` is refused (write a group);
   `{m}`, `{,n}` and `{m,}` are refused (write `{m,m}`, `{0,n}`); a group's alternative may be empty; inside a class
-  only a character, a backslash and a punctuation character, `\w`, `\d` and `\s` are allowed; a lookaround or `\b`
-  inside a group, and any quantifier on `\b`, is refused; an unescaped `]` or `}` outside a class is refused. A
-  literal equals its own fold when folding it between two letters leaves it unchanged.
-- A query's `language` is checked as three lower-case letters.
-- `corpus.works` is read when any query has a language or the candidate is an author, and then for every work, not
-  only those that matched, so that the corpus listing does not depend on the hits. A missing works file is refused,
-  not read as a work with no language. A work's language is its `stored_language`, else its `language`.
+  only a character, a backslash and a punctuation character, `\w`, `\d` and `\s` are allowed; `\b` is allowed
+  inside a group, but a lookaround inside a group is refused (it is a group, and groups are not nested); any
+  quantifier on `\b` is refused; an unescaped `]` or `}` outside a class is refused. A literal equals its own fold
+  when folding it between two letters leaves it unchanged.
+- A query's `language` is checked as three lower-case letters; a query with no `language` key runs on every work.
+- `corpus.works` is read when any query has a language or the candidate is an author, and then for every work that
+  has a text file, not only those that matched, so that the corpus listing does not depend on the hits; a works file
+  with no text file is not read. A missing works file is refused, not read as a work with no language. A work's
+  language is its `stored_language`, else its `language`; an empty or `null` value is read as absent.
 - In the text folder only `<slug>.jsonl` files are read; a `.jsonl` file whose stem is not a slug is refused, and any
   other file is not read.
-- A locus candidate is checked as `<work slug>#p<N>`; a work or author candidate as a slug. An author that is not a
-  slug refuses the run.
-- The run record carries, beside the note's fields, `kind` (`survey-query-plan-run`), `version`, `enumeration`,
-  `round` and `candidate`, and its `fold` names the readings and the Unicode database version. Counts are per query
-  and per pattern: loci matched, works matched, and loci matched only in the wider reading. The plan hash is the
-  SHA-256 of the plan's bytes as read (no line-ending change); a file's hash in the listing is the same.
+- A locus candidate is checked as `<work slug>#p<N>`; a work or author candidate as a slug. A matched work whose
+  author is missing or not a slug refuses the run.
+- The wider reading is searched only where it differs from the standard one. The two readings are labelled
+  `standard` and `wider` in the record.
+- The run record carries, beside the note's fields, `kind` (`survey-query-plan-run`), `version` (`"1"`),
+  `enumeration`, `round` and `candidate`, and its `fold` names the readings and the Unicode database version. Counts
+  are per query and per pattern: loci matched, works matched, and loci matched only in the wider reading. The plan
+  hash is the SHA-256 of the plan's bytes as read (no line-ending change); a file's hash in the listing is the same.
+  A record is read back under the toolkit's input cap (64 MiB), as the log is.
 - A file already at a round's record path is refused unless its bytes are exactly this run's record (the trace of an
-  interrupted run with the same inputs).
-- The record is written before the row.
-- `--verify` needs no gate and writes nothing. It re-runs only when some round names the current plan; a round
-  naming an earlier plan or corpus is reported as not re-run and does not fail it. The fresh record is compared with
-  the stored one's `s0` and Unicode version kept, so a later S0 re-signing alone does not fail it.
+  interrupted run with the same inputs, which the next run completes).
+- The new row is checked against the record in memory before anything is written; the record is written before the
+  row, in one guarded write whose guards are the specification, the plan, the log, the record path, S0's manifest
+  file and every text and works file read.
+- A component of S0's manifest path is checked for a symbolic link only where the ledger folder resolves.
+- The child reloads the specification and refuses (`query-plan-child`) when its bytes or the plan's differ from what
+  the parent checked. Its error output is discarded (it may hold paths); its working folder is the scripts folder.
+  The time limit is whole seconds only.
+- An enumeration whose stopping rule is `legacy-unrecorded` is refused, as `survey-enumerate` refuses a round for it.
+- Gate S0's cover of the plan is reported by the runner as `query-plan-not-covered` in a version 0 or 1 study; in a
+  version 2 study the validator's own `not-covered-s0` (13.8) refuses the study first.
+- `--verify` writes nothing and does not require S0 to run. Where S0 is `CLEARED`, a record's `s0` must equal S0's
+  current cleared manifest hash and that manifest must list the plan's current bytes, else the round fails; where S0's
+  state is anything else (agentteams absent, for example), the output says "S0 not checked" and a matching round is
+  reported with that caveat, never as a plain match. It exits 0 when the log has no query-plan round. It re-runs only
+  when some round names the current plan; a round naming an earlier plan or corpus is reported as not re-run and
+  does not fail it. The Unicode version recorded is kept in the comparison and reported when it differs. It is to be
+  run in CI before any freeze; that wiring is owed and not yet in any workflow.
 - `exhaustive-corpus`, when the current plan or corpus cannot be read or does not load, is reported not met with the
   reason.
+- The counting harness in the tests bounds the steps from one start by the branch product times one more than the
+  pattern's width (atoms and zero-width elements along the longest path).
