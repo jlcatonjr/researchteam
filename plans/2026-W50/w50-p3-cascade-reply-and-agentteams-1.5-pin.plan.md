@@ -1,6 +1,6 @@
 # Plan P3: the 1.4 cascade request, and the agentteams 1.5 pin
 
-**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** reply sent (R3 ruled; see Progress); the pin steps are planned.
+**Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** reply sent (R3 ruled; see Progress); PR #331 (pin to agentteams v1.5.3, row P3.14) is open and blocked on C1, C4, the pip-audit part of C2, P3.7a/P3.7b (the line decision) and CI (C7).
 
 ## What was found
 
@@ -76,6 +76,8 @@ Where this section and the approach above differ, this section and the steps CSV
 - **The release step moves to the end** (after the survey steps of P2), so that a 1.5.0 can carry them.
 - **Who runs what.** The orchestrator runs the tag check, the render and the tests; `@security` reads the
   outputs. `@security` clears the render before it runs.
+- **2026-12-12, operator ruling in the picker: "Line decision blocks #331".** P3.7a and P3.7b are done before
+  PR #331 (row P3.14) merges; P3.8a's dependency on P10.7 is unchanged.
 
 ## Acceptance
 

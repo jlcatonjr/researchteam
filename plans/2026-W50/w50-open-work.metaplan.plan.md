@@ -246,7 +246,7 @@ has 24 columns since v1.4.1) and a scope table for the operator.
 **Mechanical check after round 2:** see the last line of this section, written by the check itself.
 
 
-Mechanical check, end of 2026-12-11 (rerun last): 142 steps in 11 steps files (2 blocked, 45 done, 95 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
+Mechanical check, end of 2026-12-11 (rerun last; superseded: rows were added on 2026-12-12, so these counts are out of date; to be re-run at the next close): 142 steps in 11 steps files (2 blocked, 45 done, 95 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
 
 ## Rulings and progress, 2026-12-11, later in the day
 
