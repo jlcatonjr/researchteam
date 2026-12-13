@@ -17,9 +17,10 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 ### docs (the agentteams 1.5 line)
 
 - `docs/release-policy.md` gains "The 1.5 line": researchteam 1.5 pins agentteams `v1.5.3`, which fixes
-  GHSA-f5r8-788f-39f9 and GHSA-c747-wgxg-pgcw (both affect the current pin `v1.4.5`). The unsigned line decision
-  spec `docs/release/release-line-agentteams-1.5.decision-spec.json` awaits the operator's signature; by the
-  operator's ruling of 2026-12-12 it blocks PR #331. The signed-tag check (C1) is pending.
+  GHSA-f5r8-788f-39f9 and GHSA-c747-wgxg-pgcw (both affect the previous pin `v1.4.5`). The line decision
+  (`docs/release/release-line-agentteams-1.5.decision-spec.json`) is signed by the operator with `opr-2026-11`
+  (PR #333); by the operator's ruling of 2026-12-12 it was a precondition of PR #331. The signed-tag check (C1)
+  passed on 2026-12-13.
 
 ### added (survey toolkit step G, fetch receipts)
 
