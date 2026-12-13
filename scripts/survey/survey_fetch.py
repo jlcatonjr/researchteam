@@ -651,7 +651,8 @@ class _TextOf(html.parser.HTMLParser):
         if self._overflow or self._swallowed_by_raw():
             return
         self._break_out(tag, attrs)
-        if tag in _CLOSES_P:
+        # A tag still inside svg after the breakout is an SVG element: it never closes an HTML p.
+        if tag in _CLOSES_P and not (self._stack and self._stack[-1].svg):
             self._close_p()
         if tag not in _SPECIAL:
             self._reconstruct()

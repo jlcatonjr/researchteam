@@ -1459,7 +1459,10 @@ def test_the_run_reports_a_leftover_temporary_file_by_name(tmp_path, monkeypatch
     "VISIBLE<a style=visibility:hidden><svg><a></a>SECRET",
     # a breakout font is HTML, so it stays on the list and its hiding is re-created
     "VISIBLE<div><svg><font color=red style=visibility:hidden></div>SECRET",
-], ids=["svg-a", "svg-font", "desc", "title", "svg-end-a", "breakout-font"])
+    # @security, 2026-12-13: an SVG element named like a p-closing HTML tag does not close the p (or the svg)
+    "VISIBLE<p><svg visibility=hidden><section>SECRET",
+    "VISIBLE<p><svg><g style=visibility:hidden><article>SECRET",
+], ids=["svg-a", "svg-font", "desc", "title", "svg-end-a", "breakout-font", "svg-section", "svg-article"])
 def test_svg_elements_stay_out_of_html_structures(page):
     _shown_and_hidden(page)
 
