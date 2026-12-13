@@ -30,7 +30,7 @@ DEFAULT_MISSING = "NE"
 SCHEMA_VERSIONS = ("1", "0", "2")
 V2 = "2"
 #: Top-level keys that only a version 2 study may hold (13.1): in a version 1 study each is an unknown key (section 3).
-V2_ONLY_KEYS = ("engine_pin",)
+V2_ONLY_KEYS = ("engine_pin", "fetch_hosts")
 
 
 # --------------------------------------------------------------------------- the shape DSL
@@ -228,6 +228,7 @@ STUDY = Obj({
     })),
     "analysis": O(AnyObject()),
     "engine_pin": O(PathStr()),  # version 2 only (13.4); an unknown key in a version 1 study (13.1)
+    "fetch_hosts": O(PathStr()),  # version 2 only (13.10): survey-fetch's host allow-list, covered by gate S0
     "signoffs": R(Obj({
         "ledger": R(STR),
         "gates": R(MapOf(Ref("Gate"), key_enum=GATES)),
@@ -453,6 +454,8 @@ V2_RULES = (
 )
 #: Version 2's note (13.4): an engine_pin covered by a gate other than S6 as well. Reported, never an error.
 ENGINE_PIN_OTHER_GATE = "engine-pin-other-gate"
+#: A gate that covers a file in the receipts folder (operator ruling Q5a, 2026-12-12). Reported, never an error.
+RECEIPTS_COVERED = "receipts-covered"
 
 #: Paths that may be absent because a stage writes them or they start empty (section 3, line 218).
 MAY_BE_ABSENT = (
@@ -477,7 +480,10 @@ MUST_BE_S0 = (
 #: a declared query plan, the enumeration stage's input that 6.1 has S0 clear. Versions 0 and 1 are unchanged.
 MUST_BE_S0_V2 = (
     re.compile(r"^/enumerations/\d+/query_plan$"),
+    re.compile(r"^/fetch_hosts$"),  # 13.10 (operator ruling, 2026-12-12; fetch note, Q2 and SN-4)
 )
+#: Why a version 2 addition other than a query plan must be covered by S0, for the finding's message.
+_S0_V2_WHY = {"/fetch_hosts": "; survey-fetch's host allow-list, in version 2 (13.10; operator ruling, 2026-12-12)"}
 
 
 def _outcome_codes(o: dict):
@@ -721,6 +727,7 @@ def load_study(project: str, repo_root: Path) -> Study:
         errors, notes = check_engine_pin(study)
         study.findings += errors
         study.notes += notes
+    study.notes += receipts_covered_notes(study)
     return study
 
 
@@ -797,8 +804,8 @@ def check_files(study: Study) -> list[Finding]:
         if any(p.match(ptr) for p in must) and rp.identity not in s0:
             out.append(Finding("not-covered-s0", where(ptr), f"{q(rp.declared)} must be covered by gate S0 "
                                "(section 3; 5.1, 5.3)" + ("" if any(p.match(ptr) for p in MUST_BE_S0) else
-                                                         "; a query plan, in version 2 (6.1; operator ruling, "
-                                                         "2026-12-12)")))
+                                                         _S0_V2_WHY.get(ptr, "; a query plan, in version 2 (6.1; "
+                                                                        "operator ruling, 2026-12-12)"))))
     any_gate = set().union(*(study.covered(g) for g in spec["signoffs"]["gates"])) if spec["signoffs"]["gates"] \
         else set()
     rp = study.paths.get("/evidence/legacy_exceptions")
@@ -808,6 +815,21 @@ def check_files(study: Study) -> list[Finding]:
     for ptr, rp in study.paths.items():
         if ptr.startswith("/frame_rules/post_steps/") and rp.identity not in any_gate:
             out.append(Finding("post-step-uncovered", where(ptr), f"{q(rp.declared)} is covered by no gate (4.5)"))
+    return out
+
+
+def receipts_covered_notes(study: Study) -> list[Finding]:
+    """A gate whose ``covers`` lists a file in the receipts folder (operator ruling Q5a, 2026-12-12; fetch note,
+    section 4): every fetch would then un-clear it. Reported, never an error."""
+    rp = study.paths.get("/evidence/receipts")
+    if rp is None:
+        return []
+    out = []
+    for ptr, cov in study.paths.items():
+        if _COVERS.match(ptr) and inside(cov.real, rp.real):
+            out.append(Finding(RECEIPTS_COVERED, f"{study.spec_rel}#{ptr}", f"{q(cov.declared)} is in the receipts "
+                               "folder, where survey-fetch writes; every fetch would un-clear the gate (operator "
+                               "ruling, 2026-12-12)"))
     return out
 
 

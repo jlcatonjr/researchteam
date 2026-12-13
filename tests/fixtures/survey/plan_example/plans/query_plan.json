@@ -1,0 +1,38 @@
+{
+  "kind": "survey-query-plan",
+  "version": "1",
+  "candidate": "author",
+  "note": "Invented plan: the bell words of the invented ledgers.",
+  "queries": [
+    {
+      "id": "bell-eng",
+      "language": "eng",
+      "note": "English ledgers.",
+      "patterns": [
+        "\\bbells?\\b",
+        "\\bring(?:s|ed|ing)\\b[^.]{0,40}\\bslack\\b"
+      ]
+    },
+    {
+      "id": "tinnab-lat",
+      "language": "lat",
+      "patterns": [
+        "\\b(?:ti|tie|tae)n(?:us|oris|abul\\w{0,64}|abulat\\w{0,64})\\b"
+      ]
+    },
+    {
+      "id": "tinnab-mul",
+      "language": "mul",
+      "patterns": [
+        "\\b(?:ti|tie|tae)n(?:us|oris|abul\\w{0,64}|abulat\\w{0,64})\\b"
+      ]
+    },
+    {
+      "id": "kodon-grc",
+      "language": "grc",
+      "patterns": [
+        "(?<![α-ω])κωδων"
+      ]
+    }
+  ]
+}

@@ -66,7 +66,7 @@ def test_the_schema_says_engine_pin_is_version_2_only():
     assert doc["properties"]["schema_version"]["enum"] == ["1", "0", "2"]
     assert "engine_pin" in doc["properties"]
     assert doc["allOf"] == [{"if": {"properties": {"schema_version": {"pattern": "^2$"}}},
-                             "else": {"properties": {"engine_pin": False}}}]
+                             "else": {"properties": {"engine_pin": False, "fetch_hosts": False}}}]
 
 
 def test_the_schema_verdict_on_engine_pin_by_version(tmp_path):

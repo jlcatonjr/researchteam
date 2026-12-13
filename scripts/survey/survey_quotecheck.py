@@ -38,8 +38,8 @@ if str(HERE) not in sys.path:
 sys.dont_write_bytecode = True
 
 from survey_core import (  # noqa: E402
-    SOFT_HYPHEN, Finding, SurveyUsageError, fold, parse_args, print_findings, q, read_capped, reason, safe,
-    usage_exit,
+    SOFT_HYPHEN, WIDER, Finding, SurveyUsageError, fold, parse_args, print_findings, q, read_capped, reason, safe,
+    usage_exit, wide,
 )
 from survey_corpus import TEXT_POINTER, Corpus, folder, read_work  # noqa: E402
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, LOCUS, receipt_problem  # noqa: E402
@@ -48,21 +48,9 @@ from survey_spec import load_study  # noqa: E402
 from survey_tables import rows_from_bytes  # noqa: E402
 
 PROG = "survey_quotecheck.py"
-#: The wider comparison's additions to rule 1.10's fold (5.4), applied after it: the long s (operator ruling,
-#: 2026-12-12: a separate comparison fold), and the ligatures æ, œ and the Latin presentation forms U+FB00 to U+FB06
-#: (not ruled; the tool's choice).
-WIDER = str.maketrans({
-    "ſ": "s", "æ": "ae", "œ": "oe",
-    "ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st",
-})
 #: The receipt problems that mean there is no receipt to read: the row needs a fetch, which this step does not make.
 NEEDS_RECEIPT = ("receipts-undeclared", "receipt-url", "receipt-missing")
 _SPACE = re.compile(r"\s")
-
-
-def wide(text: str) -> str:
-    """Rule 1.10's fold, then the wider comparison's additions. Used only to decide whether a quotation occurs."""
-    return fold(text).translate(WIDER)
 
 
 def folded_with_map(text: str, wider: bool) -> tuple:

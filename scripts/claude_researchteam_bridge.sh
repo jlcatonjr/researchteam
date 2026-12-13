@@ -110,8 +110,15 @@ Commands:
                (--method <text> [--queries <text>] | --closed-list)) [--note <text>]]
                 Without --date, report the enumeration's stopping rule from its log; writes nothing.
                 With --date, record one round in the log (needs gate S0): the candidates come from
-                <file> (one id per line). exhaustive-corpus is reported not met: the query-plan runner
-                is not available. Refuses, writing nothing, a round with no candidates.
+                <file> (one id per line). exhaustive-corpus is met only by a round survey-queryplan
+                recorded over the current plan and corpus (checked for consistency, not re-run).
+                Refuses, writing nothing, a round with no candidates.
+  survey-queryplan <project> <enumeration id> (--date <date> [--note <text>] | --verify)
+               [--time-limit <seconds>]
+                Run the enumeration's JSON query plan over the local text store and record the round
+                (a run record beside the log, and one log row); needs gate S0 to cover and clear the
+                plan in every study version. --verify re-runs the plan and compares it with the
+                recorded rounds; writes nothing. Refuses, writing nothing, a run with no candidates.
   survey-packets <project> --pass A|B --out <dir>
                 Build a blind coding packet for one pass (needs gate S5) into <dir>, an existing folder
                 inside the study's folder, as packet-<hash>.jsonl with a provenance record: the units
@@ -124,6 +131,13 @@ Commands:
                 with no receipt is marked as needing one, and fails the run in a counted tier
                 of a draft or active study. Writes nothing; exit 1 when a counted
                 quotation is not re-found (reported only in a legacy study).
+  survey-fetch <project> [--network] [--limit N]  |  survey-fetch <project> --scan
+                Fetch the page of each evidence row that cites a fetch receipt and has none, and write
+                its receipt (4.4). Without --network a dry run: prints what it would fetch, writes
+                nothing. With --network: https only, hosts from the fetch_hosts allow-list (a version 2
+                field), gate S0 CLEARED, robots.txt obeyed, at most N rows (default 50, at most 500).
+                Never overwrites a receipt; keeps no page. --scan checks the receipts for secrets,
+                machine detail and injected instructions before they are committed (offline).
   briefing-ingest <store> <briefing.json> [--as-of DATE]
                 Add one topic's briefing (dated external claims) to a gitignored briefing library;
                 replaces that topic's earlier records and prunes expired ones. Refuses a tracked store.
@@ -454,6 +468,10 @@ case "$cmd" in
     shift
     command_survey survey_enumerate.py "$@"
     ;;
+  survey-queryplan)
+    shift
+    command_survey survey_queryplan.py "$@"
+    ;;
   survey-packets)
     shift
     command_survey survey_packets.py "$@"
@@ -461,6 +479,10 @@ case "$cmd" in
   survey-quotecheck)
     shift
     command_survey survey_quotecheck.py "$@"
+    ;;
+  survey-fetch)
+    shift
+    command_survey survey_fetch.py "$@"
     ;;
   briefing-ingest)
     shift
