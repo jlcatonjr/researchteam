@@ -47,11 +47,12 @@ sys.dont_write_bytecode = True
 import survey_ledger  # noqa: E402
 import survey_plan_launch  # noqa: E402
 from survey_core import (  # noqa: E402
-    Finding, SurveyUsageError, canonical_json, load_json_strict, parse_args, print_findings, q, safe, sha256_bytes,
-    symlink_components, usage_exit,
+    Finding, SurveyUsageError, canonical_json, load_json_strict, parse_args, print_findings, q, refuse, safe,
+    sha256_bytes, split_flags, symlink_components, usage_exit,
 )
 from survey_enumerate import (  # noqa: E402
-    QUERY_PLAN, check_facts, current_hashes, log_bytes, plan_checker, read_log, report_rule, share,
+    QUERY_PLAN, check_facts, current_hashes, known_ids, locate_enumeration, log_bytes, plan_checker, read_log,
+    refuse_legacy_unrecorded, report_rule, share,
 )
 from survey_gates import CLEARED, RUNS, cleared_bytes, manifest_rel, require_gate  # noqa: E402
 from survey_plan import (  # noqa: E402
@@ -68,30 +69,11 @@ SWITCHES = ("--verify", "--strict")
 MAX_LIMIT = 7 * 24 * 3600
 
 
-def refuse(msg: str) -> int:
-    print(safe(f"REFUSED: {msg}"))
-    return 1
-
-
 def parse(argv: list) -> tuple:
     args = list(argv)
     usage = (f"usage: {PROG} [--root DIR] <project> <enumeration id> (--date <date> [--note <text>] | --verify [--strict]) "
              "[--time-limit <seconds>]")
-    found = {}
-    for flag in VALUE_FLAGS:
-        if flag not in args:
-            continue
-        if args.count(flag) != 1 or args.index(flag) == len(args) - 1:
-            raise SurveyUsageError(usage)
-        i = args.index(flag)
-        found[flag] = args[i + 1]
-        del args[i:i + 2]
-    for flag in SWITCHES:
-        if args.count(flag) > 1:
-            raise SurveyUsageError(usage)
-        if flag in args:
-            found[flag] = True
-            args.remove(flag)
+    args, found = split_flags(args, VALUE_FLAGS, SWITCHES, usage)
     root, project, extra = parse_args(args, PROG, ("enumeration id",))
     verify = "--verify" in found
     if verify == ("--date" in found) or (verify and "--note" in found) or ("--strict" in found and not verify):
@@ -138,21 +120,13 @@ def run_child(root: Path, study, plan_data: bytes, limit: float, launcher) -> tu
 
 
 def _setup(root, project, enum_id):
-    """``(study, index, enumeration, log_rp, log_data, rows, code)``; *code* is None when all is well."""
+    """``(setup, code)``: *setup* is ``(study, index, enumeration, log_rp, log_data, rows)`` and *code* None when all
+    is well; otherwise *setup* is None and *code* the exit code of the refusal, already printed."""
     study = load_study(project, root)
-    if study.spec is None or not study.ok:
-        print_findings(study.findings)
-        return None, refuse(f"{study.spec_rel} is malformed; nothing was written")
-    index = next((i for i, e in enumerate(study.spec["enumerations"]) if e["id"] == enum_id), None)
-    if index is None:
-        print_findings([Finding("enumeration-unknown", f"{study.spec_rel}#/enumerations",
-                                f"the study declares no enumeration {q(enum_id)}")])
-        return None, refuse("no such enumeration; nothing was written")
-    enumeration = study.spec["enumerations"][index]
-    log_rp = study.paths[f"/enumerations/{index}/log"]
-    log_path = root.joinpath(*log_rp.repo_rel.split("/"))
-    if symlink_components(root, log_rp.repo_rel):
-        return None, refuse(f"a component of {q(log_rp.repo_rel)} is a symbolic link; nothing was written")
+    located = locate_enumeration(root, study, enum_id)
+    if isinstance(located, str):
+        return None, refuse(located)
+    index, enumeration, log_rp, log_path = located
     log_data = None
     if os.path.lexists(log_path):
         log_data, errs = read_contained(study, log_rp.repo_rel, MAX_INPUT_BYTES, "enumeration-log-form")
@@ -185,11 +159,9 @@ def main(argv=None, verifier=None, time_limit=None, launcher=None) -> int:
 
 def record_round(root, setup, found, limit, launcher, verifier) -> int:
     study, index, enumeration, log_rp, log_data, rows = setup
-    where = f"{study.spec_rel}#/enumerations/{index}"
-    if enumeration["stopping_rule"]["kind"] == "legacy-unrecorded":
-        print_findings([Finding("enumeration-legacy-unrecorded", where, "the stopping rule legacy-unrecorded records "
-                                "that no log was kept (line 465); a round is not recorded for it")])
-        return refuse("nothing was written")
+    legacy = refuse_legacy_unrecorded(study, index, enumeration)
+    if legacy is not None:
+        return legacy
     facts = check_facts({k: v for k, v in found.items() if k in ("--date", "--note")})
     if facts:
         print_findings(facts)
@@ -260,8 +232,7 @@ def record_round(root, setup, found, limit, launcher, verifier) -> int:
     record = build_record(enumeration=enumeration["id"], round_no=round_no, plan_rel=plan_rp.repo_rel,
                           plan_sha=plan_sha, candidate=plan.candidate, result=result, s0=status.manifest_sha256)
     corpus_sha = listing_sha256(result["files"])
-    seen = {i for r in rows for i in (r["new_ids"].split(";") if r["new_ids"] else [])}
-    new_ids = sorted(set(result["candidates"]) - seen)
+    new_ids = sorted(set(result["candidates"]) - known_ids(rows))
     n_cand = len(result["candidates"])
     row = {"enumeration": enumeration["id"], "round": str(round_no), "date": found["--date"],
            "method": method_of(plan_sha, corpus_sha, sha256_bytes(record)), "queries": str(len(plan.queries)),
@@ -413,8 +384,6 @@ def strict_end(unchecked: list) -> int:
 def _unicode() -> str:
     import unicodedata
     return unicodedata.unidata_version
-
-
 
 
 if __name__ == "__main__":

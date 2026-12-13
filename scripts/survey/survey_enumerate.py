@@ -41,6 +41,7 @@ import sys
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
+from typing import NamedTuple, Optional, Union
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -48,8 +49,8 @@ if str(HERE) not in sys.path:
 sys.dont_write_bytecode = True
 
 from survey_core import (  # noqa: E402
-    Finding, SurveyUsageError, parse_args, print_findings, q, read_capped, reason, safe, sha256_bytes,
-    symlink_components, unsafe_chars, usage_exit,
+    Finding, ResolvedPath, SurveyUsageError, parse_args, print_findings, q, read_capped, reason, refuse, safe,
+    sha256_bytes, split_flags, symlink_components, unsafe_chars, usage_exit,
 )
 from survey_final import locate_in_study  # noqa: E402
 from survey_finalize import write_outputs  # noqa: E402
@@ -58,7 +59,7 @@ from survey_plan import (  # noqa: E402
     METHOD, QUERY_PLAN, check_logged_round, corpus_listing, listing_sha256, load_plan, read_plan,
 )
 from survey_provenance import MAX_INPUT_BYTES  # noqa: E402
-from survey_spec import load_study  # noqa: E402
+from survey_spec import Study, load_study  # noqa: E402
 
 PROG = "survey_enumerate.py"
 TOOL = "survey-enumerate"
@@ -69,31 +70,12 @@ VALUE_FLAGS = ("--date", "--candidates", "--method", "--queries", "--note")
 SWITCHES = ("--closed-list",)
 
 
-def refuse(msg: str) -> int:
-    print(safe(f"REFUSED: {msg}"))
-    return 1
-
-
 def parse(argv: list) -> tuple:
     """``(root, project, enumeration id, round)``: *round* is None (report only) or the flags given."""
     args = list(argv)
     usage = (f"usage: {PROG} [--root DIR] <project> <enumeration id> [--date <date> (--candidates <file> "
              "(--method <text> [--queries <text>] | --closed-list)) [--note <text>]]")
-    found = {}
-    for flag in VALUE_FLAGS:
-        if flag not in args:
-            continue
-        if args.count(flag) != 1 or args.index(flag) == len(args) - 1:
-            raise SurveyUsageError(usage)
-        i = args.index(flag)
-        found[flag] = args[i + 1]
-        del args[i:i + 2]
-    for flag in SWITCHES:
-        if args.count(flag) > 1:
-            raise SurveyUsageError(usage)
-        if flag in args:
-            found[flag] = True
-            args.remove(flag)
+    args, found = split_flags(args, VALUE_FLAGS, SWITCHES, usage)
     root, project, extra = parse_args(args, PROG, ("enumeration id",))
     if not found:
         return root, project, extra[0], None
@@ -193,6 +175,7 @@ def read_log(data: bytes | None, rel: str, enumeration: str, seeds, plan_check=N
 
 
 def known_ids(rows: list) -> set:
+    """Every id in the ``new_ids`` of *rows*. Shared by ``survey-enumerate`` and ``survey-queryplan``."""
     return {i for r in rows for i in (r["new_ids"].split(";") if r["new_ids"] else [])}
 
 
@@ -316,27 +299,55 @@ def check_facts(found: dict) -> list:
 
 
 # --------------------------------------------------------------------------- the command
+class Located(NamedTuple):
+    """The enumeration ``locate_enumeration`` found: its index in the specification, the enumeration, its log's
+    repository path and the log's path on disk."""
+    index: int
+    enumeration: dict
+    log_rp: ResolvedPath
+    log_path: Path
+
+
+def locate_enumeration(root: Path, study: Study, enum_id: str) -> Union[Located, str]:
+    """A ``Located``, or a refusal message (a ``str``). Prints any findings itself: the specification's findings
+    when it is malformed, ``enumeration-unknown`` when it declares no *enum_id*. Checks that the study is well
+    formed, declares *enum_id*, and that no component of its log path is a symbolic link. Shared by
+    ``survey-enumerate`` and ``survey-queryplan``."""
+    if study.spec is None or not study.ok:
+        print_findings(study.findings)
+        return f"{study.spec_rel} is malformed; nothing was written"
+    index = next((i for i, e in enumerate(study.spec["enumerations"]) if e["id"] == enum_id), None)
+    if index is None:
+        print_findings([Finding("enumeration-unknown", f"{study.spec_rel}#/enumerations",
+                                f"the study declares no enumeration {q(enum_id)}")])
+        return "no such enumeration; nothing was written"
+    log_rp = study.paths[f"/enumerations/{index}/log"]
+    if symlink_components(root, log_rp.repo_rel):
+        return f"a component of {q(log_rp.repo_rel)} is a symbolic link; nothing was written"
+    return Located(index, study.spec["enumerations"][index], log_rp, root.joinpath(*log_rp.repo_rel.split("/")))
+
+
+def refuse_legacy_unrecorded(study: Study, index: int, enumeration: dict) -> Optional[int]:
+    """Exit code 1, with the finding printed, when *enumeration*'s stopping rule is ``legacy-unrecorded`` (no round
+    is recorded for it); otherwise None. Shared by ``survey-enumerate`` and ``survey-queryplan``."""
+    if enumeration["stopping_rule"]["kind"] != "legacy-unrecorded":
+        return None
+    print_findings([Finding("enumeration-legacy-unrecorded", f"{study.spec_rel}#/enumerations/{index}",
+                            "the stopping rule legacy-unrecorded records that no log was kept (line 465); a "
+                            "round is not recorded for it")])
+    return refuse("nothing was written")
+
+
 def main(argv=None, verifier=None) -> int:
     try:
         root, project, enum_id, found = parse(sys.argv[1:] if argv is None else argv)
         study = load_study(project, root)
     except SurveyUsageError as exc:
         return usage_exit(exc)
-    if study.spec is None or not study.ok:
-        print_findings(study.findings)
-        return refuse(f"{study.spec_rel} is malformed; nothing was written")
-    spec = study.spec
-    index = next((i for i, e in enumerate(spec["enumerations"]) if e["id"] == enum_id), None)
-    if index is None:
-        print_findings([Finding("enumeration-unknown", f"{study.spec_rel}#/enumerations",
-                                f"the study declares no enumeration {q(enum_id)}")])
-        return refuse("no such enumeration; nothing was written")
-    enumeration = spec["enumerations"][index]
-    log_rp = study.paths[f"/enumerations/{index}/log"]
-    log_path = root.joinpath(*log_rp.repo_rel.split("/"))
-    links = symlink_components(root, log_rp.repo_rel)
-    if links:
-        return refuse(f"a component of {q(log_rp.repo_rel)} is a symbolic link; nothing was written")
+    located = locate_enumeration(root, study, enum_id)
+    if isinstance(located, str):
+        return refuse(located)
+    index, enumeration, log_rp, log_path = located
     try:
         log_data = read_capped(log_path, MAX_INPUT_BYTES) if os.path.lexists(log_path) else None
     except OSError as exc:
@@ -353,11 +364,9 @@ def main(argv=None, verifier=None) -> int:
     if found is None:
         return report(enumeration, rows, current)
 
-    if enumeration["stopping_rule"]["kind"] == "legacy-unrecorded":
-        print_findings([Finding("enumeration-legacy-unrecorded", f"{study.spec_rel}#/enumerations/{index}",
-                                "the stopping rule legacy-unrecorded records that no log was kept (line 465); a "
-                                "round is not recorded for it")])
-        return refuse("nothing was written")
+    legacy = refuse_legacy_unrecorded(study, index, enumeration)
+    if legacy is not None:
+        return legacy
     facts = check_facts(found)
     if facts:
         print_findings(facts)

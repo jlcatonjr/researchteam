@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 
 import pytest
@@ -544,8 +545,12 @@ def test_a_symbolic_link_in_a_read_path_is_refused(tmp_path, target):
     before = tree(root)
     code, out, _ = _run(root, v)
     assert code == 1, out
-    assert {"plan": "[query-plan-read]", "works": "[query-plan-works]", "text": "[corpus-file]",
-            "log": "is a symbolic link", "manifest": "is a symbolic link"}[target] in out, out
+    if target in ("log", "manifest"):
+        # These two refusals carry no finding code: the stable signal is exit 1 and no run record or log row.
+        assert not os.path.lexists(root / RECORD1), out
+        assert "wrote:" not in out and "appended one entry" not in out, out
+    else:
+        assert {"plan": "[query-plan-read]", "works": "[query-plan-works]", "text": "[corpus-file]"}[target] in out, out
     assert tree(root) == before
 
 
@@ -851,7 +856,69 @@ def test_usage_errors_exit_2(tmp_path):
     for args in (["--date"], ["--verify", "--date", "d"], ["--verify", "--note", "n"], [],
                  ["--strict"], ["--date", "d", "--strict"], ["--verify", "--strict", "--strict"],
                  ["--date", "d", "--time-limit", "0"]):
-        assert _qp(root, *args)[0] == 2
+        code, out, err = _qp(root, *args)
+        assert code == 2 and out == "", (args, out)
+        if "--time-limit" in args:
+            assert "--time-limit is a whole number of seconds from 1 to" in err, err
+        else:
+            assert err.startswith(f"error: usage: {qp.PROG} [--root DIR] <project> <enumeration id>"), (args, err)
+
+
+# --------------------------------------------------------------------------- survey_core.split_flags
+def test_split_flags_takes_values_and_switches():
+    from survey_core import split_flags
+    rest, found = split_flags(["a", "--x", "1", "--s", "b"], ("--x", "--y"), ("--s", "--t"), "U")
+    assert rest == ["a", "b"] and found == {"--x": "1", "--s": True}
+
+
+@pytest.mark.parametrize("argv", [["--x", "1", "--x", "2"], ["a", "--x"], ["--s", "--s"]])
+def test_split_flags_refuses_a_repeat_or_a_missing_value(argv):
+    from survey_core import SurveyUsageError, split_flags
+    with pytest.raises(SurveyUsageError) as exc:
+        split_flags(argv, ("--x",), ("--s",), "U")
+    assert str(exc.value) == "U"
+
+
+def test_split_flags_leaves_an_unknown_flag_in_rest():
+    from survey_core import split_flags
+    rest, found = split_flags(["--z", "v", "a"], ("--x",), ("--s",), "U")
+    assert rest == ["--z", "v", "a"] and found == {}
+
+
+def test_an_unknown_flag_is_a_usage_error(tmp_path):
+    root = make_plan_repo(tmp_path)
+    code, _out, err = _qp(root, "--date", "d", "--bogus")
+    assert code == 2 and err.startswith("error:"), err
+
+
+# --------------------------------------------------------------------------- locating the enumeration
+def test_an_unknown_enumeration_is_refused(tmp_path):
+    root, v = _ready(tmp_path)
+    before = tree(root)
+    code, out, _ = _call(qp.main, "--root", str(root), "lampwick", "no-such-enum", "--date", "d", verifier=v)
+    assert code == 1 and "[enumeration-unknown]" in out and "REFUSED: no such enumeration; nothing was written" in out
+    assert tree(root) == before
+
+
+def test_a_malformed_specification_is_refused(tmp_path):
+    root = make_plan_repo(tmp_path, lambda s: s.pop("enumerations"))
+    before = tree(root)
+    for args in (["--date", "d"], ["--verify"]):
+        code, out, _ = _qp(root, *args)
+        assert code == 1 and "[required]" in out and "is malformed; nothing was written" in out, out
+    assert tree(root) == before
+
+
+def test_a_symbolic_link_in_the_log_path_is_refused_by_run_and_verify(tmp_path):
+    root, v = _ready(tmp_path)
+    rows = root / PLAN_STUDY_REL / "rows"
+    os.rename(rows, root / PLAN_STUDY_REL / "rows-real")
+    os.symlink("rows-real", rows)
+    before = tree(root)
+    for args in (["--date", "d"], ["--verify"]):
+        code, out, _ = _qp(root, *args, verifier=v)
+        assert code == 1 and f"REFUSED: a component of {LOG!r}" in out and "is a symbolic link" in out, out
+    assert tree(root) == before
 
 
 def test_the_launcher_kills_at_the_limit_and_reports_it():
@@ -907,6 +974,23 @@ def test_an_oversized_works_file_is_refused(tmp_path, monkeypatch):
     plan, _ = sp.load_plan((root / PLAN).read_bytes(), "plan")
     monkeypatch.setattr(sp, "MAX_JSON_BYTES", 50)  # the child reads the module's own value; checked in-process
     assert "query-plan-works" in {f[0] for f in sp.match(study, plan)["findings"]}
+
+
+def test_an_oversized_works_file_is_refused_by_the_real_cli(tmp_path):
+    """The cap as the child process applies it, not a patched module value: the real CLI, run as a subprocess,
+    re-runs a recorded round (--verify needs no S0 signature) over a works file one byte over the cap."""
+    root, v = _ready(tmp_path)
+    assert _run(root, v)[0] == 0
+    works = root / PLAN_STUDY_REL / "corpus/works/north-ledger.json"
+    data = works.read_bytes()
+    works.write_bytes(data + b" " * (sp.MAX_JSON_BYTES + 1 - len(data)))
+    before = tree(root)
+    env = {k: val for k, val in os.environ.items() if not k.startswith("PYTHON")}
+    proc = subprocess.run([sys.executable, str(SURVEY / "survey_queryplan.py"), "--root", str(root), "lampwick", ENUM,
+                           "--verify"], capture_output=True, text=True, env=env, timeout=300)
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert "[query-plan-works]" in proc.stdout and "REFUSED:" in proc.stdout, proc.stdout
+    assert tree(root) == before
 
 
 @pytest.mark.parametrize("target", ["plan", "log", "manifest"])
