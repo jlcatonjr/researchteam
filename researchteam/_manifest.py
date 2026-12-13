@@ -127,6 +127,9 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/survey/survey_enumerate.py",
     "scripts/survey/survey_packets.py",
     "scripts/survey/survey_quotecheck.py",
+    # Step G, fetch receipts (design note ruled 2026-12-12; SN-1 to SN-14): the one survey module with network
+    # access, behind --network and a cleared gate S0.
+    "scripts/survey/survey_fetch.py",
     # The query-plan runner (design note ruled 2026-12-12): the plan format and matching, the launcher that holds
     # the wall-clock limit, and survey-queryplan.
     "scripts/survey/survey_plan.py",

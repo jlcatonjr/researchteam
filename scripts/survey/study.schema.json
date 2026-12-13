@@ -725,6 +725,11 @@
       "minLength": 1,
       "description": "version 2 only (contract 13.1, 13.4); a path under rule 1.6: relative to the study's folder, or repo:-rooted"
     },
+    "fetch_hosts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "version 2 only (contract 13.1, 13.10); a path under rule 1.6: relative to the study's folder, or repo:-rooted"
+    },
     "signoffs": {
       "type": "object",
       "properties": {
@@ -781,7 +786,8 @@
       },
       "else": {
         "properties": {
-          "engine_pin": false
+          "engine_pin": false,
+          "fetch_hosts": false
         }
       }
     }

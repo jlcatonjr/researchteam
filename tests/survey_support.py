@@ -203,6 +203,11 @@ def clear_plan_study(root: Path, *gates: str):
 #: Modules that open a network connection, and modules that read the clock (rule 1.5).
 NETWORK_MODULES = {"urllib", "http", "socket", "ssl", "ftplib", "smtplib", "asyncio", "requests", "httpx"}
 CLOCK_MODULES = {"time", "datetime"}
+#: The named exemptions (operator rulings, 2026-12-12). Network (SN-1): survey_fetch alone. Clock (rule 1.5):
+#: survey_fetch, for a receipt's fetch time and its deadlines, and the query-plan runner's launcher, which holds a
+#: run's wall-clock limit (its timer decides only whether a run is killed, never what is recorded).
+NETWORK_EXEMPT = frozenset({"survey_fetch"})
+CLOCK_EXEMPT = frozenset({"survey_fetch", "survey_plan_launch"})
 
 
 def imported_modules(path: Path) -> set:

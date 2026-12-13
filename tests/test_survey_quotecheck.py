@@ -10,7 +10,7 @@ import time
 import pytest
 
 from survey_support import (
-    CLOCK_MODULES, NETWORK_MODULES, STUDY_REL, SURVEY, edit_spec, imported_modules, make_repo, run, tree,
+    CLOCK_EXEMPT, CLOCK_MODULES, NETWORK_EXEMPT, NETWORK_MODULES, STUDY_REL, SURVEY, edit_spec, imported_modules, make_repo, run, tree,
 )
 
 _saved = sys.dont_write_bytecode
@@ -232,25 +232,23 @@ def test_usage_errors_exit_2(tmp_path):
     assert run(qc, "--root", str(root), "tidebell", "extra")[0] == 2
 
 
-#: The one named exemption from the clock test (operator ruling, 2026-12-12, on the query-plan runner's wall-clock
-#: limit): the launcher holds the timer. Its timer decides only whether a run is killed, never what is recorded.
-CLOCK_EXEMPT = {"survey_plan_launch"}
-
-
-@pytest.mark.parametrize("module", ["survey_quotecheck", "survey_corpus", "survey_enumerate",
-                                    "survey_packets", "survey_plan", "survey_queryplan", "survey_plan_launch"])
-def test_no_step_g_module_imports_a_network_or_clock_module(module):
+@pytest.mark.parametrize("module", sorted(p.stem for p in SURVEY.glob("survey_*.py")))
+def test_only_the_named_exemptions_import_a_network_or_clock_module(module):
+    """SN-1 and rule 1.5 (operator rulings, 2026-12-12): only survey_fetch imports urllib, http.client, socket or
+    ssl; only survey_fetch and the query-plan runner's launcher, survey_plan_launch, read the clock. Every other
+    survey module is clean of both."""
     names = imported_modules(SURVEY / f"{module}.py")
-    assert not names & NETWORK_MODULES, names
+    if module not in NETWORK_EXEMPT:
+        assert not names & NETWORK_MODULES, names
     if module not in CLOCK_EXEMPT:
         assert not names & CLOCK_MODULES, names  # rule 1.5: no clock
 
 
-def test_the_clock_exemption_is_the_launcher_alone():
-    assert CLOCK_EXEMPT == {"survey_plan_launch"}
-    for path in sorted(SURVEY.glob("survey_*.py")):
-        if path.stem not in CLOCK_EXEMPT:
-            assert not imported_modules(path) & CLOCK_MODULES, path.name
+def test_the_exemptions_are_exactly_the_named_modules():
+    assert NETWORK_EXEMPT == {"survey_fetch"}
+    assert CLOCK_EXEMPT == {"survey_fetch", "survey_plan_launch"}
+    assert all((SURVEY / f"{m}.py").is_file() for m in NETWORK_EXEMPT | CLOCK_EXEMPT)
+    assert not imported_modules(SURVEY / "survey_plan_launch.py") & NETWORK_MODULES
 
 
 @pytest.mark.parametrize("module", ["survey_validate", "survey_rows"])

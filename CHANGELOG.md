@@ -5,6 +5,25 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### added (survey toolkit step G, fetch receipts)
+
+- **`survey-fetch`** (new module `scripts/survey/survey_fetch.py`; contract 4.4, 13.10, 13.11; design note
+  `docs/design/survey-fetch-receipts.design-note.md`, ruled 2026-12-12, with @security's conditions SN-1 to SN-14):
+  writes the fetch receipt of each evidence row that cites one and has none. A dry run without `--network`; with it,
+  https/443 only, hosts from the new version 2 field `fetch_hosts` (an allow-list gate S0 must cover, with the
+  operator's terms-of-use judgement per host), gate S0 `CLEARED` whatever its `enforce`, address pinning to global
+  unicast addresses, same-host redirects only, 10 s/30 s/5 MiB limits, `Accept-Encoding: identity`, robots.txt
+  obeyed, `--limit` (default 50, at most 500). A receipt is a new file only, never overwritten; no page is cached.
+  `--scan` checks receipts for S-1, S-8 and S-5 patterns before commit (it also runs after every fetch). It is the
+  only survey module that imports a network library, and a named clock exemption beside the runner's launcher (rule 1.5).
+- Review fixes (@security, code hygiene, 2026-12-12): the 30 s deadline is enforced at the socket on every receive
+  and send, so headers, chunk framing and trailers are inside it; a malformed `Location` is `redirect-refused`; a
+  charset that is not a text encoding falls back to UTF-8; `::/8` denied; obviously hidden HTML text and `noscript`
+  dropped (operator ruling, 2026-12-12; contract 13.10); the allow-list and `--scan` use the strict JSON reader;
+  13.11 lists every unruled choice, the proposed limit and `reason` words included.
+- `survey-validate` notes (`receipts-covered`) a gate whose `covers` lists a file in the receipts folder (ruling Q5a).
+- `scripts/survey/study.schema.json` is regenerated (`fetch_hosts`, version 2 only). Bridge arm `survey-fetch`.
+  Tests: `tests/test_survey_fetch.py` (no network: `socket` is patched to raise; fake resolver, opener and clock).
 ### added (survey toolkit: the query-plan runner)
 
 - **`survey-queryplan`** (new modules `scripts/survey/survey_plan.py`, `scripts/survey/survey_plan_launch.py`,
@@ -20,7 +39,7 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   re-run). A hand-given `query-plan` method is still refused.
 - **`docs/survey-toolkit.md`**: 5.4 amended (operator ruling, 2026-12-12) to let the runner count wider-fold hits
   separately; a receipt's `found` stays on the standard fold. 4.4 and section 7 gain status notes; 13.9 lists the
-  runner's unruled choices. The clock test names the launcher as its one exemption.
+  runner's unruled choices. The clock test names the launcher as an exemption (with `survey_fetch`, above).
 - Tests: `tests/test_survey_queryplan.py`, with a second invented study (`tests/fixtures/survey/plan_example/`) that
   has a text store and a JSON plan; the first study's prose plan stays a refusal case.
 
@@ -47,7 +66,8 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   1.10's fold, receipt ids and quotation hashes are unchanged. The long s as a separate comparison fold is the
   operator's ruling (2026-12-12); the ligatures `æ`, `œ` and U+FB00 to U+FB06 are not ruled (the tool's choice).
   Tests: `tests/test_survey_quotecheck.py`.
-- Not built in step G: the fetcher and the writing of fetch receipts (no module imports a network library).
+- Not built in step G's offline parts: the fetcher and the writing of fetch receipts (since added as
+  `survey-fetch`, above).
 
 ### fixed (a killed `update`/`materialize` no longer loses a frozen `AGENTS.md`, plan W50-P11)
 

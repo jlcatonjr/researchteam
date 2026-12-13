@@ -131,6 +131,13 @@ Commands:
                 with no receipt is marked as needing one, and fails the run in a counted tier
                 of a draft or active study. Writes nothing; exit 1 when a counted
                 quotation is not re-found (reported only in a legacy study).
+  survey-fetch <project> [--network] [--limit N]  |  survey-fetch <project> --scan
+                Fetch the page of each evidence row that cites a fetch receipt and has none, and write
+                its receipt (4.4). Without --network a dry run: prints what it would fetch, writes
+                nothing. With --network: https only, hosts from the fetch_hosts allow-list (a version 2
+                field), gate S0 CLEARED, robots.txt obeyed, at most N rows (default 50, at most 500).
+                Never overwrites a receipt; keeps no page. --scan checks the receipts for secrets,
+                machine detail and injected instructions before they are committed (offline).
   briefing-ingest <store> <briefing.json> [--as-of DATE]
                 Add one topic's briefing (dated external claims) to a gitignored briefing library;
                 replaces that topic's earlier records and prunes expired ones. Refuses a tracked store.
@@ -472,6 +479,10 @@ case "$cmd" in
   survey-quotecheck)
     shift
     command_survey survey_quotecheck.py "$@"
+    ;;
+  survey-fetch)
+    shift
+    command_survey survey_fetch.py "$@"
     ;;
   briefing-ingest)
     shift

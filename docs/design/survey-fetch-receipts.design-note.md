@@ -20,6 +20,7 @@ written until this note is ruled.
 | 8 | (a) No persistent cache; the receipt's `sha256` is the record. |
 | Wider fold | 5.4 is amended for the query-plan runner only. A receipt's `found` stays on rule 1.10's standard fold; the fetch tool does not use the wider fold. |
 | Clock | Separate modules are named as exemptions in the `CLOCK_MODULES` test. For fetch, the network module that needs timestamps and deadlines is the named exemption; other step modules stay clock-free. Rule 1.5's text changes only by naming the exemption, in the implementation PR. |
+| Hidden HTML text | (operator, 2026-12-12) Drop script, style, template and noscript, and elements with the `hidden` attribute, `aria-hidden="true"`, or an inline `display:none` / `visibility:hidden` style; no CSS files are read; text hidden by CSS classes, off-screen positioning, clipping, zero size or colour still counts. |
 
 Sources: `docs/survey-toolkit.md` (rules 1.2-1.10; 4.1; 4.4 "Fetch receipt"; 5.4; 6.1; 7; 13.8; 13.9),
 `scripts/survey/survey_evidence.py` (`receipt_id`, `cites_receipt`, `refind_quotation`, `receipt_problem`,
@@ -87,10 +88,10 @@ receipt's `found` uses rule 1.10's standard fold; a fetched page set with a long
 commit, new receipts are scanned for the S-1, S-8 and S-5 patterns, and each new receipt is listed in the pull
 request for a person to review. `context` is never shown to an agent as instructions.
 
-**Open integrity point for @technical-validator: hidden HTML text.** Text extracted with `html.parser` includes text
-a reader of the page does not see (elements hidden by CSS or attributes, `<noscript>`, comments if not dropped,
-off-screen text). A quotation could be "found" in text no reader sees. Version 1 records this as a known limit; how
-the extractor treats hidden elements is for @technical-validator to rule before code.
+**Closed (operator, 2026-12-12): hidden HTML text.** Text extracted with `html.parser` can include text a reader
+of the page does not see. This was left open for @technical-validator; the operator ruled it (see "Rulings", "Hidden
+HTML text"; contract 13.10). Obviously hidden text is dropped; text hidden by CSS classes, off-screen positioning,
+clipping, zero size or colour still counts, so a quotation may still be "found" in text no reader sees.
 
 **The cached bytes.** Ruled (Q8a): no persistent cache. The body is held in memory for one fetch and discarded;
 the receipt's `sha256` is the record. 4.4 says the page "is cached only in a folder the repository ignores"; under
