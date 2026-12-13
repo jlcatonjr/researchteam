@@ -140,3 +140,9 @@ scan and the bridge's validate.
 Not determined: what agentteams does when one of the first three keys is missing; whether `--sync-init` can be
 re-run after a later render; what any of the 15 repositories has now. Step (5) is advised against until plan
 P10 is settled (ruling R3).
+
+## Progress, 2026-12-12
+
+- agentteams v1.5.3 fixes GHSA-f5r8-788f-39f9 and GHSA-c747-wgxg-pgcw; v1.4.5 is affected. Operator ruling: plan
+  the pin move now. PR #331 is open (row P3.14) with `@security` conditions C1 to C7; C2 (except pip-audit), C3, C5
+  and C6 done; C1, C4, the pip-audit part of C2 and C7 are with the operator. The release (P3.12) waits on #331.
