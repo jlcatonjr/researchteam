@@ -856,7 +856,69 @@ def test_usage_errors_exit_2(tmp_path):
     for args in (["--date"], ["--verify", "--date", "d"], ["--verify", "--note", "n"], [],
                  ["--strict"], ["--date", "d", "--strict"], ["--verify", "--strict", "--strict"],
                  ["--date", "d", "--time-limit", "0"]):
-        assert _qp(root, *args)[0] == 2
+        code, out, err = _qp(root, *args)
+        assert code == 2 and out == "", (args, out)
+        if "--time-limit" in args:
+            assert "--time-limit is a whole number of seconds from 1 to" in err, err
+        else:
+            assert err.startswith(f"error: usage: {qp.PROG} [--root DIR] <project> <enumeration id>"), (args, err)
+
+
+# --------------------------------------------------------------------------- survey_core.split_flags
+def test_split_flags_takes_values_and_switches():
+    from survey_core import split_flags
+    rest, found = split_flags(["a", "--x", "1", "--s", "b"], ("--x", "--y"), ("--s", "--t"), "U")
+    assert rest == ["a", "b"] and found == {"--x": "1", "--s": True}
+
+
+@pytest.mark.parametrize("argv", [["--x", "1", "--x", "2"], ["a", "--x"], ["--s", "--s"]])
+def test_split_flags_refuses_a_repeat_or_a_missing_value(argv):
+    from survey_core import SurveyUsageError, split_flags
+    with pytest.raises(SurveyUsageError) as exc:
+        split_flags(argv, ("--x",), ("--s",), "U")
+    assert str(exc.value) == "U"
+
+
+def test_split_flags_leaves_an_unknown_flag_in_rest():
+    from survey_core import split_flags
+    rest, found = split_flags(["--z", "v", "a"], ("--x",), ("--s",), "U")
+    assert rest == ["--z", "v", "a"] and found == {}
+
+
+def test_an_unknown_flag_is_a_usage_error(tmp_path):
+    root = make_plan_repo(tmp_path)
+    code, _out, err = _qp(root, "--date", "d", "--bogus")
+    assert code == 2 and err.startswith("error:"), err
+
+
+# --------------------------------------------------------------------------- locating the enumeration
+def test_an_unknown_enumeration_is_refused(tmp_path):
+    root, v = _ready(tmp_path)
+    before = tree(root)
+    code, out, _ = _call(qp.main, "--root", str(root), "lampwick", "no-such-enum", "--date", "d", verifier=v)
+    assert code == 1 and "[enumeration-unknown]" in out and "REFUSED: no such enumeration; nothing was written" in out
+    assert tree(root) == before
+
+
+def test_a_malformed_specification_is_refused(tmp_path):
+    root = make_plan_repo(tmp_path, lambda s: s.pop("enumerations"))
+    before = tree(root)
+    for args in (["--date", "d"], ["--verify"]):
+        code, out, _ = _qp(root, *args)
+        assert code == 1 and "[required]" in out and "is malformed; nothing was written" in out, out
+    assert tree(root) == before
+
+
+def test_a_symbolic_link_in_the_log_path_is_refused_by_run_and_verify(tmp_path):
+    root, v = _ready(tmp_path)
+    rows = root / PLAN_STUDY_REL / "rows"
+    os.rename(rows, root / PLAN_STUDY_REL / "rows-real")
+    os.symlink("rows-real", rows)
+    before = tree(root)
+    for args in (["--date", "d"], ["--verify"]):
+        code, out, _ = _qp(root, *args, verifier=v)
+        assert code == 1 and f"REFUSED: a component of {LOG!r}" in out and "is a symbolic link" in out, out
+    assert tree(root) == before
 
 
 def test_the_launcher_kills_at_the_limit_and_reports_it():

@@ -496,6 +496,12 @@ def split_flags(argv: list, value_flags: tuple, switches: tuple, usage: str) -> 
     return args, found
 
 
+def refuse(msg: str) -> int:
+    """Print ``REFUSED: <msg>`` and return exit code 1. Shared by ``survey-enumerate`` and ``survey-queryplan``."""
+    print(safe(f"REFUSED: {msg}"))
+    return 1
+
+
 def usage_exit(exc: Exception) -> int:
     print(safe(f"error: {exc}"), file=sys.stderr)
     return 2
