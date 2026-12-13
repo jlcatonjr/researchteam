@@ -5,6 +5,12 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.5.0 (tag `v1.5.0`, on `release/1.5`)
+
+First release of the researchteam 1.5 line. Pins signed **agentteams `v1.5.3`**
+(`d616ea9ef8146d5aa69fa8fa531025316baa041c`), which fixes GHSA-f5r8-788f-39f9 and GHSA-c747-wgxg-pgcw, and carries
+everything merged to `main` since `v1.4.2`. Tagged directly, with no release candidate (operator ruling, 2026-12-13).
+
 ### security (agentteams 1.5.3)
 
 - **agentteams 1.5.3.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
