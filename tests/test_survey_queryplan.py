@@ -758,6 +758,39 @@ def test_verify_with_no_rounds_and_with_an_earlier_plan_or_corpus(tmp_path):
     assert code == 0 and "ran an earlier plan; not re-run" in out
 
 
+def test_strict_verify_passes_an_honest_round_with_s0_checked(tmp_path):
+    root, v = _ran(tmp_path)
+    code, out, _ = _qp(root, "--verify", "--strict", verifier=v)
+    assert code == 0 and "the record matches" in out and "S0 not checked" not in out, out
+
+
+def test_strict_verify_fails_when_s0_is_not_checked(tmp_path):
+    root, _v = _ran(tmp_path)
+    code, out, _ = _qp(root, "--verify", "--strict", verifier=fake_verifier("uncleared"))
+    assert code == 1 and "S0 not checked" in out and "REFUSED: --strict" in out, out
+
+
+def test_strict_verify_fails_on_a_forged_record(tmp_path):
+    root, v = _ran(tmp_path)
+    _forge(root, lambda d: d.update(s0="f" * 64))
+    code, out, _ = _qp(root, "--verify", "--strict", verifier=v)
+    assert code == 1 and "[query-plan-verify]" in out, out
+
+
+def test_strict_verify_fails_on_a_round_not_re_run_and_passes_with_no_rounds(tmp_path):
+    root, v = _ready(tmp_path)
+    code, out, _ = _qp(root, "--verify", "--strict", verifier=v)
+    assert code == 0 and "no query-plan round to verify" in out
+    assert _run(root, v)[0] == 0
+    with open(root / PLAN_STUDY_REL / "corpus/text/north-ledger.jsonl", "a", encoding="utf-8") as fh:
+        fh.write('{"locus_id": "north-ledger#p4", "text": "More."}\n')
+    code, out, _ = _qp(root, "--verify", "--strict", verifier=v)
+    assert code == 1 and "ran an earlier corpus; not re-run" in out and "REFUSED: --strict" in out, out
+    (root / PLAN).write_text((root / PLAN).read_text(encoding="utf-8").replace("bells?", "bell"), encoding="utf-8")
+    code, out, _ = _qp(root, "--verify", "--strict", verifier=v)
+    assert code == 1 and "ran an earlier plan; not re-run" in out, out
+
+
 def test_a_word_boundary_inside_a_group_is_accepted():
     assert sp.check_pattern("(?:\\ba|b)").product == 2
 
@@ -816,6 +849,7 @@ def test_the_matching_and_command_modules_read_no_clock(module):
 def test_usage_errors_exit_2(tmp_path):
     root = make_plan_repo(tmp_path)
     for args in (["--date"], ["--verify", "--date", "d"], ["--verify", "--note", "n"], [],
+                 ["--strict"], ["--date", "d", "--strict"], ["--verify", "--strict", "--strict"],
                  ["--date", "d", "--time-limit", "0"]):
         assert _qp(root, *args)[0] == 2
 

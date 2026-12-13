@@ -5,6 +5,16 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### ci (survey-queryplan --verify in CI; plan row S2qv)
+
+- `survey-queryplan --verify --strict`: exits 1 when S0 is not checked ("S0 not checked" no longer passes) and
+  when a query-plan round is not re-run because it names an earlier plan or corpus; a log with no query-plan
+  round still exits 0. Plain `--verify` is unchanged.
+- The `survey sign-off` job of `.github/workflows/tests.yml` runs `--verify --strict` for every enumeration with a
+  `query_plan` in every `Projects/*/study.json`, where agentteams can read gate S0; a record that no longer
+  verifies, or an unreadable specification, fails the build. No new action, no secret; the workflow stays
+  `contents: read`. Contract section 13.9's status note and 4.4's text say so.
+
 ### fix (survey-fetch hidden text; plan row S2fl)
 
 - `survey-fetch` closes @security's five advisories on PR #329 (contract 13.10 and 13.11). Mis-nested formatting

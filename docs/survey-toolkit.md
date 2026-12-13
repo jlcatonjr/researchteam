@@ -490,7 +490,8 @@ path built from the enumeration's slug and the round number, has the named hash,
 `query_plan` as its plan, and agrees with the row's hashes, `candidates` and `new_ids`. `exhaustive-corpus` is met
 by such a round whose plan and corpus hashes equal the current plan's and corpus listing's; this is checked for
 consistency, not re-run, and is reported so. A record and row forged together by direct file edit pass that check;
-`survey-queryplan --verify` re-runs the plan and finds them; it is to be run in CI before any freeze (wiring owed: not yet in any workflow). A run with no
+`survey-queryplan --verify` re-runs the plan and finds them; CI runs it as `--verify --strict` over every study in
+`Projects/` whose enumeration declares a query plan (the `survey sign-off` job of `.github/workflows/tests.yml`). A run with no
 candidates is refused as above: no record, no row, its counts printed only (operator ruling, 2026-12-12).
 
 **Frame-change log** (`frame_rules.change_log`; JSON Lines), one entry per change to the frame:
@@ -1580,7 +1581,11 @@ ruled; the tool's choice.
   reported with that caveat, never as a plain match. It exits 0 when the log has no query-plan round. It re-runs only
   when some round names the current plan; a round naming an earlier plan or corpus is reported as not re-run and
   does not fail it. The Unicode version recorded is kept in the comparison and reported when it differs. It is to be
-  run in CI before any freeze; that wiring is owed and not yet in any workflow.
+  run in CI before any freeze.
+- `--verify --strict` (plan row S2qv) also fails (exit 1) when S0 is not checked and when any query-plan round is
+  not re-run because it names an earlier plan or corpus; a log with no query-plan round still exits 0. CI runs it,
+  in the `survey sign-off` job where agentteams is installed, for every enumeration with a `query_plan` in every
+  `Projects/*/study.json`; an unreadable specification fails the job.
 - `exhaustive-corpus`, when the current plan or corpus cannot be read or does not load, is reported not met with the
   reason.
 - The counting harness in the tests bounds the steps from one start by the branch product times one more than the
