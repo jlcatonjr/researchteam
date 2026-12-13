@@ -415,8 +415,20 @@ def failure_word(exc: BaseException) -> str:
 #: ``title`` start tag in the body, which HTML's parser treats as a head element). ``xmp`` is not dropped: it is a raw
 #: text element that is rendered, as preformatted text. Inside ``svg``, :data:`_SVG_SKIPPED` applies instead.
 _SKIPPED = {"script", "style", "template", "noscript", "iframe", "noembed", "noframes", "title"}
-#: Inside ``svg`` (not inside its ``foreignObject``), ``desc`` and ``title`` hold descriptions, never rendered text.
-_SVG_SKIPPED = {"desc", "title"}
+#: Inside ``svg`` (not inside its ``foreignObject``), ``desc`` and ``title`` hold descriptions, never rendered text,
+#: and ``script`` and ``style`` are code, as outside it.
+_SVG_SKIPPED = {"desc", "title", "script", "style"}
+#: HTML start tags that break out of ``svg`` (HTML's rules for foreign content): the open SVG elements are closed and
+#: the tag is read as HTML; ``font`` does so only with a ``color``, ``face`` or ``size`` attribute.
+_BREAKS_OUT = {"b", "big", "blockquote", "body", "br", "center", "code", "dd", "div", "dl", "dt", "em", "embed", "h1",
+               "h2", "h3", "h4", "h5", "h6", "head", "hr", "i", "img", "li", "listing", "menu", "meta", "nobr", "ol",
+               "p", "pre", "ruby", "s", "small", "span", "strong", "strike", "sub", "sup", "table", "tt", "u", "ul",
+               "var"}
+#: Bounds that keep the parse linear on hostile input (follow-up S2fl, @security): past :data:`MAX_DEPTH` open
+#: elements, or once the scans of the open-element stack have cost :data:`MAX_WORK` steps, the rest of the page is
+#: treated as hidden (erring toward hiding; never toward a leak).
+MAX_DEPTH = 10_000
+MAX_WORK = 20_000_000
 #: Raw text and RCDATA elements (HTML's parsing rules): no tag inside one is markup, and only its own end tag closes
 #: it. Python's ``html.parser`` treats only some of them so (only ``script`` and ``style`` in older versions), so every
 #: tag inside one is ignored here whatever the version; inside ``xmp``, which is rendered, a tag is kept as text.
@@ -513,11 +525,12 @@ class _El:
     visibility or None; *own_hides*: hidden by its own attributes; *raw*: a raw text element) and the state it has
     under its parent (*hard*, *vis*, and *svg*: whether its children are in SVG)."""
 
-    __slots__ = ("tag", "own_hard", "own_vis", "own_hides", "raw", "hard", "vis", "svg", "open")
+    __slots__ = ("tag", "own_hard", "own_vis", "own_hides", "raw", "hard", "vis", "svg", "open", "depth", "p")
 
     def __init__(self, tag, own_hard, own_vis, own_hides, raw):
         self.tag, self.own_hard, self.own_vis, self.own_hides, self.raw = tag, own_hard, own_vis, own_hides, raw
         self.hard = self.vis = self.svg = self.open = False
+        self.depth, self.p = 0, None
 
     def place(self, parent):
         """Take its state under *parent* (None at the root): hidden outright if either is, its visibility inherited
@@ -525,7 +538,15 @@ class _El:
         p_hard, p_vis, p_svg = (parent.hard, parent.vis, parent.svg) if parent else (False, False, False)
         self.hard = p_hard or self.own_hard
         self.vis = p_vis if self.own_vis is None else self.own_vis == "hidden"
-        self.svg = self.tag == "svg" or (p_svg and self.tag != "foreignobject")
+        # SVG's HTML integration points: their children are HTML (and desc and title are skipped in any case)
+        self.svg = self.tag == "svg" or (p_svg and self.tag not in ("foreignobject", "desc", "title"))
+        # the nearest open ``p`` a start tag in _CLOSES_P closes from here: none past an element that keeps it open
+        if self.tag == "p":
+            self.p = self
+        elif self.tag in _KEEPS_P_OPEN or self.own_hides:
+            self.p = None
+        else:
+            self.p = parent.p if parent else None
         return self
 
     def clone(self):
@@ -544,17 +565,35 @@ class _TextOf(html.parser.HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.parts, self._stack, self._active = [], [], []
+        self._work, self._overflow = 0, False
+
+    def _spend(self, steps: int) -> bool:
+        """Count *steps* of stack scanning; True once over :data:`MAX_WORK` (the rest of the page is then hidden)."""
+        self._work += steps
+        if self._work > MAX_WORK:
+            self._overflow = True
+        return self._overflow
 
     def _hidden(self) -> bool:
-        return bool(self._stack) and (self._stack[-1].hard or self._stack[-1].vis)
+        return self._overflow or (bool(self._stack) and (self._stack[-1].hard or self._stack[-1].vis))
 
     def _boundary(self, tag):
         if tag not in _INLINE and not self._hidden():
             self.parts.append(" ")
 
     def _push(self, el) -> None:
+        if len(self._stack) >= MAX_DEPTH:
+            self._overflow = True
+            return
         el.place(self._stack[-1] if self._stack else None).open = True
+        el.depth = len(self._stack)
         self._stack.append(el)
+
+    def _restack(self, i: int) -> None:
+        """Let every element from index *i* up take its state and place again from its (new) parent."""
+        self._spend(len(self._stack) - i)
+        for n in range(i, len(self._stack)):
+            self._stack[n].place(self._stack[n - 1] if n else None).depth = n
 
     def _pop_from(self, i: int) -> None:
         """Pop every element from index *i* up; a marker element takes the formatting list back to its marker."""
@@ -578,12 +617,31 @@ class _TextOf(html.parser.HTMLParser):
     def _raw_top(self):
         return self._stack[-1] if self._stack and self._stack[-1].raw else None
 
-    def handle_starttag(self, tag, attrs):
+    def _swallowed_by_raw(self) -> bool:
+        """Whether the current start tag is inside a raw text element, where no tag is markup; inside ``xmp``, which
+        is rendered, the tag is kept as text."""
         raw = self._raw_top()
-        if raw is not None:  # no tag inside a raw text element is markup
-            if raw.tag == "xmp":
-                self.handle_data(self.get_starttag_text() or "")
+        if raw is not None and raw.tag == "xmp":
+            self.handle_data(self.get_starttag_text() or "")
+        return raw is not None
+
+    def _break_out(self, tag, attrs) -> None:
+        """An HTML start tag inside ``svg`` closes the open SVG elements first, as HTML's foreign-content rules do."""
+        if not (self._stack and self._stack[-1].svg):
             return
+        if tag not in _BREAKS_OUT and not (tag == "font" and any((n or "").lower() in ("color", "face", "size")
+                                                                  for n, _ in attrs)):
+            return
+        i = len(self._stack)
+        while i > 0 and self._stack[i - 1].svg:
+            i -= 1
+        self._spend(len(self._stack) - i)
+        self._pop_from(i)
+
+    def handle_starttag(self, tag, attrs):
+        if self._overflow or self._swallowed_by_raw():
+            return
+        self._break_out(tag, attrs)
         if tag in _CLOSES_P:
             self._close_p()
         if tag not in _SPECIAL:
@@ -596,12 +654,20 @@ class _TextOf(html.parser.HTMLParser):
         skipped = tag in (_SVG_SKIPPED if in_svg else _SKIPPED)
         el = _El(tag, hides or skipped, visibility, hides or visibility == "hidden", tag in _RAW and not in_svg)
         self._push(el)
+        if self._overflow:
+            return
         if tag in _FORMATTING:
-            marker = max((k for k, a in enumerate(self._active) if a is _MARKER), default=-1)
-            alike = [k for k, a in enumerate(self._active) if k > marker and a.tag == tag
-                     and (a.own_hard, a.own_vis) == (el.own_hard, el.own_vis)]
-            if len(alike) >= 3:  # HTML's Noah's Ark clause: at most three alike, which also bounds the list
-                del self._active[alike[0]]
+            # HTML's Noah's Ark clause: at most three alike since the last marker. Scanning back only to that marker
+            # keeps this bounded, as the clause bounds the entries after a marker (14 tags x 6 states x 3).
+            alike, k = [], len(self._active) - 1
+            while k >= 0 and self._active[k] is not _MARKER:
+                a = self._active[k]
+                if a.tag == tag and (a.own_hard, a.own_vis) == (el.own_hard, el.own_vis):
+                    alike.append(k)
+                    if len(alike) == 3:
+                        del self._active[k]
+                        break
+                k -= 1
             self._active.append(el)
         elif tag in _MARKER_TAGS:
             self._active.append(_MARKER)
@@ -609,22 +675,21 @@ class _TextOf(html.parser.HTMLParser):
     def _close_p(self) -> None:
         """Close the nearest open ``p``, as a browser does, only when every element above it is plain: none is skipped,
         hidden by its own attributes, a formatting element (a browser rebuilds those) or a scope element. Otherwise the
-        stack is left as it is, which errs toward hiding (@security, 2026-12-12)."""
-        for i in range(len(self._stack) - 1, -1, -1):
-            if self._stack[i].tag == "p":
-                if all(e.tag not in _KEEPS_P_OPEN and not e.own_hides for e in self._stack[i + 1:]):
-                    self._pop_from(i)
-                return
+        stack is left as it is, which errs toward hiding (@security, 2026-12-12). Each element carries that ``p``
+        (:meth:`_El.place`), so this costs no scan."""
+        p = self._stack[-1].p if self._stack else None
+        if p is not None:
+            self._pop_from(p.depth)
 
     def handle_startendtag(self, tag, attrs):
-        raw = self._raw_top()
-        if raw is not None:
-            if raw.tag == "xmp":
-                self.handle_data(self.get_starttag_text() or "")
+        if self._overflow or self._swallowed_by_raw():
             return
+        self._break_out(tag, attrs)
         self._boundary(tag)
 
     def handle_endtag(self, tag):
+        if self._overflow:
+            return
         raw = self._raw_top()
         if raw is not None and raw.tag != tag:
             if raw.tag == "xmp":
@@ -633,6 +698,8 @@ class _TextOf(html.parser.HTMLParser):
         if not (tag in _FORMATTING and self._adoption(tag)):
             stop = _SCOPE if tag in _SPECIAL else _SPECIAL  # in scope; or HTML's "any other end tag"
             for i in range(len(self._stack) - 1, -1, -1):
+                if self._spend(1):
+                    return
                 if self._stack[i].tag == tag:
                     self._pop_from(i)
                     break
@@ -641,12 +708,15 @@ class _TextOf(html.parser.HTMLParser):
         self._boundary(tag)
 
     def _adoption(self, tag) -> bool:
-        """A formatting element's end tag (HTML's adoption agency, simplified). False when no such element is active
-        (the end tag is then any other end tag). One that is open but not in scope is ignored; one no longer open only
-        leaves the list. With no special element above it, it and everything above it are popped (formatting elements
-        popped so stay active and are re-created). With one (the furthest block, which a browser moves out of it), only
-        the element leaves the stack, and everything above it takes its state again from its new parent; the elements
-        between stay, erring toward hiding."""
+        """A formatting element's end tag (HTML's adoption agency, one pass of its outer loop). False when no such
+        element is active (the end tag is then any other end tag). One that is open but not in scope is ignored; one
+        no longer open only leaves the list. With no special element above it, it and everything above it are popped
+        (formatting elements popped so stay active and are re-created). With one, the lowest (the furthest block):
+        of the elements between, the formatting ones still active stay (as HTML's clones, at most three) and the
+        others leave the stack; the formatting element leaves the stack, and a clone of it, carrying its attributes,
+        is put just above the furthest block (and left off the list), so the furthest block's following content stays
+        inside it. A browser's second pass then closes that clone, so the content after the end tag is not inside it;
+        leaving it open errs toward hiding (@security, 2026-12-13)."""
         k = len(self._active) - 1
         while k >= 0 and self._active[k] is not _MARKER and self._active[k].tag != tag:
             k -= 1
@@ -656,22 +726,39 @@ class _TextOf(html.parser.HTMLParser):
         if not el.open:
             del self._active[k]
             return True
-        i = next(n for n in range(len(self._stack) - 1, -1, -1) if self._stack[n] is el)
-        above = self._stack[i + 1:]
-        if any(e.tag in _SCOPE for e in above):
+        i = el.depth
+        if self._spend(len(self._stack) - i):
+            return True
+        if any(e.tag in _SCOPE for e in self._stack[i + 1:]):
             return True  # not in scope: ignored, as a browser does
-        del self._active[k]
-        if not any(e.tag in _SPECIAL for e in above):
+        fb = next((n for n in range(i + 1, len(self._stack)) if self._stack[n].tag in _SPECIAL), None)
+        if fb is None:
+            del self._active[k]
             self._pop_from(i)
             return True
+        kept, count = [], 0
+        for n in range(fb - 1, i, -1):  # HTML's inner loop, from the furthest block up to the formatting element
+            node, count = self._stack[n], count + 1
+            at = next((j for j in range(len(self._active) - 1, -1, -1) if self._active[j] is node), None)
+            if at is not None and count > 3:
+                del self._active[at]
+                at = None
+            node.open = False
+            if at is not None:
+                clone = node.clone()
+                clone.open = True
+                self._active[at] = clone
+                kept.append(clone)
         el.open = False
-        del self._stack[i]
-        for n in range(i, len(self._stack)):
-            self._stack[n].place(self._stack[n - 1] if n else None)
+        clone = el.clone()
+        clone.open = True
+        del self._active[self._active.index(el)]  # as a browser's second pass does: the clone is not re-created
+        self._stack[i:fb + 1] = list(reversed(kept)) + [self._stack[fb], clone]
+        self._restack(i)
         return True
 
     def handle_data(self, data):
-        if data and self._raw_top() is None:
+        if data and not self._overflow and self._raw_top() is None:
             self._reconstruct()
         if not self._hidden():
             self.parts.append(data)

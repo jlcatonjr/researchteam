@@ -11,9 +11,11 @@ import csv
 import io
 import json
 import os
+import re
 import socket
 import ssl
 import sys
+import time
 
 import pytest
 
@@ -1274,16 +1276,29 @@ def _shown_and_hidden(page, shown=("VISIBLE",), hidden=("SECRET",)):
     "<div hidden><i><a href=x>SECRET</div>VISIBLE",
     "<b><div hidden>SECRET</b>SECRET2</div>VISIBLE",  # adoption agency: the text stays in the hidden div
     "<span><div hidden>SECRET</span>SECRET2</div>VISIBLE",  # a stray end tag stops at a special element
-    "<b hidden><div>SECRET</b>VISIBLE</div>",  # the div is moved out of the hidden b
     "<p><b hidden>SECRET</p>SECRET2<i>SECRET3</i></b>VISIBLE",  # the hidden b is re-created with its hiding
     "<table><tr><td><b hidden>SECRET</td><td>VISIBLE</td></tr></table>",  # a cell's marker ends the list
     "<div hidden><table><td>SECRET</div>SECRET2</td></table></div>VISIBLE",  # an end tag stops at its scope
-], ids=["recreate", "recreate-2", "adopt-in", "stray-end", "adopt-out", "recreate-hidden", "cell", "scope"])
+], ids=["recreate", "recreate-2", "adopt-in", "stray-end", "recreate-hidden", "cell", "scope"])
 def test_mis_nested_formatting_neither_loses_nor_leaks_text(page):
     _shown_and_hidden(page, hidden=("SECRET",))
 
 
+@pytest.mark.parametrize("page", [
+    "<b hidden><div>x</b>SECRET</div>VISIBLE",  # @security: the clone of b in the furthest block keeps SECRET hidden
+    '<b style="visibility:hidden"><div>x</b>SECRET</div>VISIBLE',
+    "<b hidden><i><div>x</b>SECRET</div>VISIBLE",  # a formatting element between stays, as HTML's clone does
+    # a non-formatting element between leaves the stack, so its visibility:visible cannot show what follows
+    '<p style="visibility:hidden"><b><span style="visibility:visible"><div>x</b>SECRET</div>SECRET2',
+], ids=["hidden", "visibility", "between-formatting", "between-plain"])
+def test_the_adoption_agency_keeps_the_furthest_block_inside_a_clone(page):
+    # One pass of the adoption agency: a browser's second pass closes the clone, so it shows the text after the end
+    # tag; keeping it hidden errs toward hiding (contract 13.10).
+    _shown_and_hidden(page, shown=("VISIBLE",) if "VISIBLE" in page else ())
+
+
 def test_a_long_run_of_formatting_elements_stays_bounded():
+    # This checks the size limit on ``_active`` (the Noah's Ark clause) directly, deliberately.
     parser = sf._TextOf()
     parser.feed("<p>" + "<b>x</p><p>" * 50)
     assert len(parser._active) <= 3
@@ -1311,6 +1326,54 @@ def test_presentation_attributes_count_only_in_svg():
 ], ids=["title-desc", "nested"])
 def test_svg_desc_and_title_are_dropped(page):
     _shown_and_hidden(page)
+
+
+def test_svg_script_and_style_are_dropped():
+    _shown_and_hidden("<svg><style>SECRET</style><script>SECRET</script><text>VISIBLE</text></svg>")
+
+
+@pytest.mark.parametrize("page", [
+    '<svg display="none"><b>VISIBLE</b></svg>',  # a browser shows it: b breaks out of the svg
+    '<svg visibility="hidden"><g><p>VISIBLE</p></g></svg>',
+    '<svg display="none"><font size="2">VISIBLE</font></svg>',
+], ids=["b", "p", "font"])
+def test_an_html_start_tag_breaks_out_of_svg(page):
+    _shown_and_hidden(page, hidden=())
+
+
+@pytest.mark.parametrize("page", [
+    '<svg display="none"><font>SECRET</font><span2>SECRET2</span2></svg>',  # not breakout tags: stay in the svg
+    "<svg><title><b>SECRET</b></title></svg><p>VISIBLE</p>",  # title is an integration point: b stays inside it
+    '<svg display="none"><foreignObject><b>SECRET</b></foreignObject></svg>',
+], ids=["no-breakout", "title", "foreignobject"])
+def test_what_does_not_break_out_of_svg_stays_hidden(page):
+    _shown_and_hidden(page, shown=("VISIBLE",) if "VISIBLE" in page else ())
+
+
+@pytest.mark.parametrize("build", [
+    lambda: "<td>" * 650_000 + "<b>" * 870_000,  # @security: markers and formatting start tags
+    lambda: "<span>" * 460_000 + "<div>" * 460_000,  # @security: closing a p on each div
+    lambda: "<p>" + "<span>" * 460_000 + "<div>" * 460_000,
+    lambda: "<b>" + "<div>" * 2_000 + "</x>" * 1_250_000,  # end tags that never match
+], ids=["cells-and-formatting", "spans-and-divs", "p-spans-and-divs", "stray-end-tags"])
+def test_hostile_pages_parse_in_linear_time(build):
+    page = build()
+    assert len(page) >= 5_000_000  # about 5 MiB
+    start = time.monotonic()
+    sf.html_text(page)
+    assert time.monotonic() - start < 10
+
+
+def test_a_page_past_the_depth_limit_is_hidden_from_there(monkeypatch):
+    monkeypatch.setattr(sf, "MAX_DEPTH", 5)
+    text = sf.html_text("VISIBLE<span><span><span><span><span><span>SECRET")
+    assert "VISIBLE" in text and "SECRET" not in text
+
+
+def test_a_page_past_the_work_limit_is_hidden_from_there(monkeypatch):
+    monkeypatch.setattr(sf, "MAX_WORK", 50)
+    text = sf.html_text("VISIBLE<b>" + "</x>" * 100 + "SECRET")
+    assert "VISIBLE" in text and "SECRET" not in text
 
 
 def test_desc_outside_svg_is_kept():
@@ -1368,16 +1431,18 @@ def test_a_temporary_file_that_cannot_be_removed_is_named(tmp_path, monkeypatch)
             sf.write_receipt(fd, "0123456789abcdef01234567", b"{}\n", leftovers)
         monkeypatch.undo()
         assert [p.name for p in folder.iterdir()] == leftovers and len(leftovers) == 1
-        assert sf.re.fullmatch(r"\.0123456789abcdef01234567\.[0-9a-f]{16}\.tmp", leftovers[0])
+        assert re.fullmatch(r"\.0123456789abcdef01234567\.[0-9a-f]{16}\.tmp", leftovers[0])
     finally:
         os.close(fd)
 
 
 def test_the_run_reports_a_leftover_temporary_file_by_name(tmp_path, monkeypatch):
     root, verifier = _study(tmp_path)
-    real_unlink = os.unlink
-    monkeypatch.setattr(sf.os, "unlink", lambda *_a, **_k: (_ for _ in ()).throw(PermissionError("no")))
+
+    def refuse(*_a, **_k):
+        raise PermissionError("no")
+    monkeypatch.setattr(sf.os, "unlink", refuse)
     code, out, _ = _fetch(root, verifier, Net({(HOST, TARGET): [html()]}))
-    monkeypatch.setattr(sf.os, "unlink", real_unlink)
+    monkeypatch.undo()
     left = [p.name for p in (root / RECEIPTS).iterdir() if p.name.endswith(".tmp")]
     assert len(left) == 1 and f"{RECEIPTS}/{left[0]} could not be removed" in out and len(_receipts(root)) == 1
