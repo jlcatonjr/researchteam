@@ -473,6 +473,29 @@ def parse_args(argv: list, prog: str, extra: tuple = ()) -> tuple:
     return root, args[0], args[1:]
 
 
+def split_flags(argv: list, value_flags: tuple, switches: tuple, usage: str) -> tuple:
+    """``(rest, found)``: each of *value_flags* given at most once with a value, each of *switches* at most once
+    (``found[switch] = True``), both removed from *rest*. Any repeat, or a value flag with no value, raises
+    ``SurveyUsageError(usage)``. Shared by ``survey-enumerate`` and ``survey-queryplan``."""
+    args = list(argv)
+    found = {}
+    for flag in value_flags:
+        if flag not in args:
+            continue
+        if args.count(flag) != 1 or args.index(flag) == len(args) - 1:
+            raise SurveyUsageError(usage)
+        i = args.index(flag)
+        found[flag] = args[i + 1]
+        del args[i:i + 2]
+    for flag in switches:
+        if args.count(flag) > 1:
+            raise SurveyUsageError(usage)
+        if flag in args:
+            found[flag] = True
+            args.remove(flag)
+    return args, found
+
+
 def usage_exit(exc: Exception) -> int:
     print(safe(f"error: {exc}"), file=sys.stderr)
     return 2

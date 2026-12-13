@@ -48,10 +48,11 @@ import survey_ledger  # noqa: E402
 import survey_plan_launch  # noqa: E402
 from survey_core import (  # noqa: E402
     Finding, SurveyUsageError, canonical_json, load_json_strict, parse_args, print_findings, q, safe, sha256_bytes,
-    symlink_components, usage_exit,
+    split_flags, symlink_components, usage_exit,
 )
 from survey_enumerate import (  # noqa: E402
-    QUERY_PLAN, check_facts, current_hashes, log_bytes, plan_checker, read_log, report_rule, share,
+    QUERY_PLAN, check_facts, current_hashes, locate_enumeration, log_bytes, plan_checker, read_log, report_rule,
+    share,
 )
 from survey_gates import CLEARED, RUNS, cleared_bytes, manifest_rel, require_gate  # noqa: E402
 from survey_plan import (  # noqa: E402
@@ -77,21 +78,7 @@ def parse(argv: list) -> tuple:
     args = list(argv)
     usage = (f"usage: {PROG} [--root DIR] <project> <enumeration id> (--date <date> [--note <text>] | --verify [--strict]) "
              "[--time-limit <seconds>]")
-    found = {}
-    for flag in VALUE_FLAGS:
-        if flag not in args:
-            continue
-        if args.count(flag) != 1 or args.index(flag) == len(args) - 1:
-            raise SurveyUsageError(usage)
-        i = args.index(flag)
-        found[flag] = args[i + 1]
-        del args[i:i + 2]
-    for flag in SWITCHES:
-        if args.count(flag) > 1:
-            raise SurveyUsageError(usage)
-        if flag in args:
-            found[flag] = True
-            args.remove(flag)
+    args, found = split_flags(args, VALUE_FLAGS, SWITCHES, usage)
     root, project, extra = parse_args(args, PROG, ("enumeration id",))
     verify = "--verify" in found
     if verify == ("--date" in found) or (verify and "--note" in found) or ("--strict" in found and not verify):
@@ -140,19 +127,10 @@ def run_child(root: Path, study, plan_data: bytes, limit: float, launcher) -> tu
 def _setup(root, project, enum_id):
     """``(study, index, enumeration, log_rp, log_data, rows, code)``; *code* is None when all is well."""
     study = load_study(project, root)
-    if study.spec is None or not study.ok:
-        print_findings(study.findings)
-        return None, refuse(f"{study.spec_rel} is malformed; nothing was written")
-    index = next((i for i, e in enumerate(study.spec["enumerations"]) if e["id"] == enum_id), None)
-    if index is None:
-        print_findings([Finding("enumeration-unknown", f"{study.spec_rel}#/enumerations",
-                                f"the study declares no enumeration {q(enum_id)}")])
-        return None, refuse("no such enumeration; nothing was written")
-    enumeration = study.spec["enumerations"][index]
-    log_rp = study.paths[f"/enumerations/{index}/log"]
-    log_path = root.joinpath(*log_rp.repo_rel.split("/"))
-    if symlink_components(root, log_rp.repo_rel):
-        return None, refuse(f"a component of {q(log_rp.repo_rel)} is a symbolic link; nothing was written")
+    located, why = locate_enumeration(root, study, enum_id)
+    if located is None:
+        return None, refuse(why)
+    index, enumeration, log_rp, log_path = located
     log_data = None
     if os.path.lexists(log_path):
         log_data, errs = read_contained(study, log_rp.repo_rel, MAX_INPUT_BYTES, "enumeration-log-form")

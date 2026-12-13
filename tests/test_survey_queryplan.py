@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 
 import pytest
@@ -544,8 +545,12 @@ def test_a_symbolic_link_in_a_read_path_is_refused(tmp_path, target):
     before = tree(root)
     code, out, _ = _run(root, v)
     assert code == 1, out
-    assert {"plan": "[query-plan-read]", "works": "[query-plan-works]", "text": "[corpus-file]",
-            "log": "is a symbolic link", "manifest": "is a symbolic link"}[target] in out, out
+    if target in ("log", "manifest"):
+        # These two refusals carry no finding code: the stable signal is exit 1 and no run record or log row.
+        assert not os.path.lexists(root / RECORD1), out
+        assert "wrote:" not in out and "appended one entry" not in out, out
+    else:
+        assert {"plan": "[query-plan-read]", "works": "[query-plan-works]", "text": "[corpus-file]"}[target] in out, out
     assert tree(root) == before
 
 
@@ -907,6 +912,23 @@ def test_an_oversized_works_file_is_refused(tmp_path, monkeypatch):
     plan, _ = sp.load_plan((root / PLAN).read_bytes(), "plan")
     monkeypatch.setattr(sp, "MAX_JSON_BYTES", 50)  # the child reads the module's own value; checked in-process
     assert "query-plan-works" in {f[0] for f in sp.match(study, plan)["findings"]}
+
+
+def test_an_oversized_works_file_is_refused_by_the_real_cli(tmp_path):
+    """The cap as the child process applies it, not a patched module value: the real CLI, run as a subprocess,
+    re-runs a recorded round (--verify needs no S0 signature) over a works file one byte over the cap."""
+    root, v = _ready(tmp_path)
+    assert _run(root, v)[0] == 0
+    works = root / PLAN_STUDY_REL / "corpus/works/north-ledger.json"
+    data = works.read_bytes()
+    works.write_bytes(data + b" " * (sp.MAX_JSON_BYTES + 1 - len(data)))
+    before = tree(root)
+    env = {k: val for k, val in os.environ.items() if not k.startswith("PYTHON")}
+    proc = subprocess.run([sys.executable, str(SURVEY / "survey_queryplan.py"), "--root", str(root), "lampwick", ENUM,
+                           "--verify"], capture_output=True, text=True, env=env, timeout=300)
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert "[query-plan-works]" in proc.stdout and "REFUSED:" in proc.stdout, proc.stdout
+    assert tree(root) == before
 
 
 @pytest.mark.parametrize("target", ["plan", "log", "manifest"])

@@ -49,7 +49,7 @@ sys.dont_write_bytecode = True
 
 from survey_core import (  # noqa: E402
     Finding, SurveyUsageError, parse_args, print_findings, q, read_capped, reason, safe, sha256_bytes,
-    symlink_components, unsafe_chars, usage_exit,
+    split_flags, symlink_components, unsafe_chars, usage_exit,
 )
 from survey_final import locate_in_study  # noqa: E402
 from survey_finalize import write_outputs  # noqa: E402
@@ -79,21 +79,7 @@ def parse(argv: list) -> tuple:
     args = list(argv)
     usage = (f"usage: {PROG} [--root DIR] <project> <enumeration id> [--date <date> (--candidates <file> "
              "(--method <text> [--queries <text>] | --closed-list)) [--note <text>]]")
-    found = {}
-    for flag in VALUE_FLAGS:
-        if flag not in args:
-            continue
-        if args.count(flag) != 1 or args.index(flag) == len(args) - 1:
-            raise SurveyUsageError(usage)
-        i = args.index(flag)
-        found[flag] = args[i + 1]
-        del args[i:i + 2]
-    for flag in SWITCHES:
-        if args.count(flag) > 1:
-            raise SurveyUsageError(usage)
-        if flag in args:
-            found[flag] = True
-            args.remove(flag)
+    args, found = split_flags(args, VALUE_FLAGS, SWITCHES, usage)
     root, project, extra = parse_args(args, PROG, ("enumeration id",))
     if not found:
         return root, project, extra[0], None
@@ -316,27 +302,34 @@ def check_facts(found: dict) -> list:
 
 
 # --------------------------------------------------------------------------- the command
+def locate_enumeration(root: Path, study, enum_id: str) -> tuple:
+    """``((index, enumeration, log repo path, log path), "")``, or ``(None, refusal message)`` with any findings
+    printed: the study is well formed, declares *enum_id*, and no component of its log path is a symbolic link.
+    Shared by ``survey-enumerate`` and ``survey-queryplan``."""
+    if study.spec is None or not study.ok:
+        print_findings(study.findings)
+        return None, f"{study.spec_rel} is malformed; nothing was written"
+    index = next((i for i, e in enumerate(study.spec["enumerations"]) if e["id"] == enum_id), None)
+    if index is None:
+        print_findings([Finding("enumeration-unknown", f"{study.spec_rel}#/enumerations",
+                                f"the study declares no enumeration {q(enum_id)}")])
+        return None, "no such enumeration; nothing was written"
+    log_rp = study.paths[f"/enumerations/{index}/log"]
+    if symlink_components(root, log_rp.repo_rel):
+        return None, f"a component of {q(log_rp.repo_rel)} is a symbolic link; nothing was written"
+    return (index, study.spec["enumerations"][index], log_rp, root.joinpath(*log_rp.repo_rel.split("/"))), ""
+
+
 def main(argv=None, verifier=None) -> int:
     try:
         root, project, enum_id, found = parse(sys.argv[1:] if argv is None else argv)
         study = load_study(project, root)
     except SurveyUsageError as exc:
         return usage_exit(exc)
-    if study.spec is None or not study.ok:
-        print_findings(study.findings)
-        return refuse(f"{study.spec_rel} is malformed; nothing was written")
-    spec = study.spec
-    index = next((i for i, e in enumerate(spec["enumerations"]) if e["id"] == enum_id), None)
-    if index is None:
-        print_findings([Finding("enumeration-unknown", f"{study.spec_rel}#/enumerations",
-                                f"the study declares no enumeration {q(enum_id)}")])
-        return refuse("no such enumeration; nothing was written")
-    enumeration = spec["enumerations"][index]
-    log_rp = study.paths[f"/enumerations/{index}/log"]
-    log_path = root.joinpath(*log_rp.repo_rel.split("/"))
-    links = symlink_components(root, log_rp.repo_rel)
-    if links:
-        return refuse(f"a component of {q(log_rp.repo_rel)} is a symbolic link; nothing was written")
+    located, why = locate_enumeration(root, study, enum_id)
+    if located is None:
+        return refuse(why)
+    index, enumeration, log_rp, log_path = located
     try:
         log_data = read_capped(log_path, MAX_INPUT_BYTES) if os.path.lexists(log_path) else None
     except OSError as exc:

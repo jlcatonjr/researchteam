@@ -132,10 +132,17 @@ jobs:
       - name: Verify every query-plan run record (survey-queryplan --verify --strict)
         shell: bash
         run: |
-          python -I -c 'import json, pathlib
+          python -I -c 'import json, pathlib, re, sys
+          folder = re.compile(r"[A-Za-z0-9][A-Za-z0-9._ -]*")  # survey_spec.PROJECT_NAME
+          slug = re.compile(r"[a-z0-9][a-z0-9_-]*")  # survey_spec.SLUG, the id pattern
           for p in sorted(pathlib.Path("Projects").glob("*/study.json")):
+              if not folder.fullmatch(p.parent.name):
+                  sys.exit(f"error: project folder {p.parent.name!r} is not a project name ({folder.pattern})")
               for e in json.loads(p.read_text(encoding="utf-8")).get("enumerations", []):
                   if e.get("query_plan"):
+                      eid = e.get("id")
+                      if not isinstance(eid, str) or not slug.fullmatch(eid):
+                          sys.exit(f"error: {p}: enumeration id {eid!r} does not match {slug.pattern}")
                       print(p.parent.name + "\t" + e["id"])' > "$RUNNER_TEMP/queryplans.tsv"
           echo "enumerations with a query plan: $(wc -l < "$RUNNER_TEMP/queryplans.tsv")"
           while IFS=$'\t' read -r project enumeration; do

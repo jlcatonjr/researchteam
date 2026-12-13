@@ -5,6 +5,19 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### refactor (survey-queryplan follow-ups from PR #330; plan row S2ql)
+
+- `survey_core.split_flags` now parses the value flags and switches for both `survey-enumerate` and
+  `survey-queryplan`, and `survey_enumerate.locate_enumeration` does the shared setup: the study is well formed,
+  the enumeration exists, and its log path has no symbolic link. Usage errors, exit codes and messages are
+  unchanged.
+- Tests: the cap on an oversized works file is now also checked through the real CLI in a subprocess
+  (`--verify`, exit 1, `[query-plan-works]`, nothing written). The log and manifest symbolic-link refusals now
+  check exit 1 and that no run record or log row is written, instead of the message text.
+- CI (`survey-signoff`, the query-plan verify step): the `(project, enumeration id)` listing fails with a clear
+  error when a project folder does not match `survey_spec.PROJECT_NAME` or an enumeration id does not match the
+  spec's id pattern `^[a-z0-9][a-z0-9_-]*$`. Suggested by `@security` on PR #339. No actions or permissions added.
+
 ### ci (survey-queryplan --verify in CI; plan row S2qv)
 
 - `survey-queryplan --verify --strict`: exits 1 when S0 is not checked ("S0 not checked" no longer passes) and
