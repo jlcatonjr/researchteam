@@ -5,6 +5,25 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### fix (survey-fetch hidden text; plan row S2fl)
+
+- `survey-fetch` closes @security's five advisories on PR #329 (contract 13.10 and 13.11). Mis-nested formatting
+  elements are modelled as HTML does (the list of active formatting elements, re-creation, a simplified adoption
+  agency, end tags that stop at special elements and scope), so visible text after a hidden region is kept and hidden
+  text cannot leak. The adoption agency puts a clone of the formatting element inside the furthest block, so
+  `<b hidden><div>x</b>LEAK</div>` shows no `LEAK`. Inside `svg`, `display="none"` and `visibility="hidden"` hide, and
+  `desc`, `title`, `script` and `style` are dropped; an HTML start tag such as `b` breaks out of `svg`, as in a
+  browser. The parse stays linear on hostile pages: the Noah's Ark check scans back only to the last marker, an open
+  `p` is found without a scan, and past 10,000 open elements or 20 million scan steps the rest of the page is hidden. `iframe`, `noembed`, `noframes` and `title` text is dropped; `xmp` is kept, as it is rendered; no tag
+  inside a raw text element is read as markup on any Python version. A receipt's temporary file is removed on every
+  failure path, and one that cannot be removed is reported by name.
+- SVG elements stay out of HTML's structures: an SVG `a` or `font` never joins the formatting list (a breakout
+  `font` with `color`, `face` or `size` is HTML and does), formatting elements are not re-created inside `svg`, an
+  end tag inside `svg` closes the nearest SVG element of that name before it is read as HTML, and a hidden-outright
+  element or an SVG integration point (`foreignObject`, `desc`, `title`) keeps an open `p` open, so
+  `<p><svg><desc><div>LEAK` shows no `LEAK`. The adoption agency searches the formatting list only after the
+  formatting element, and every list walk counts toward the 20 million scan steps.
+
 ## 1.5.0 (tag `v1.5.0`, on `release/1.5`)
 
 First release of the researchteam 1.5 line. Pins signed **agentteams `v1.5.3`**

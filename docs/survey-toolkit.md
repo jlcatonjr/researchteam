@@ -1623,6 +1623,28 @@ summary is shorter.
   a formatting element (`a`, `b`, `big`, `code`, `em`, `font`, `i`, `nobr`, `s`, `small`, `strike`, `strong`, `tt`,
   `u`) or an HTML scope element (`applet`, `button`, `caption`, `html`, `marquee`, `object`, `table`, `td`, `th`,
   `template`; SVG and MathML are not modelled); otherwise the `p` stays open, erring toward hiding; `display:none` and `visibility` are matched as whole declarations only.)
+  (Follow-up S2fl, @security's advisories on PR #329, 2026-12-13; the tool's reading of HTML's rules, not a new
+  ruling.) **Elements whose text is not rendered** are dropped too: `iframe`, `noembed` and `noframes` (raw text
+  elements a browser never shows: an iframe shows its `src` document, the other two are fallbacks for features every
+  browser has, and HTML's rendering rules give them `display: none`) and `title` wherever it is (the head's title,
+  `display: none`; a `title` start tag in the body is a head element to HTML's parser). `xmp` is kept: it is a raw
+  text element that is rendered, as preformatted text, and a tag inside it is kept as text. No tag inside a raw text
+  or RCDATA element (`script`, `style`, `noscript`, `iframe`, `noembed`, `noframes`, `xmp`, `title`, `textarea`) is
+  read as markup, whatever Python's version. **SVG:** inside `svg` (not inside its `foreignObject`), `desc`,
+  `title`, `script` and `style` are dropped, and the presentation attributes `display="none"` and `visibility="hidden"` (or `collapse`)
+  hide as their inline-style forms do; an inline `visibility` overrides the attribute, as in CSS. Outside `svg` those
+  attributes and a `desc` mean nothing. An HTML start tag that HTML's foreign-content rules break out of `svg` (`b`,
+  `div`, `p`, `span`, `table` and the rest of that list; `font` with `color`, `face` or `size`) closes the open SVG
+  elements first, as a browser does, so text a browser shows after a hidden `svg` is kept; inside `foreignObject`,
+  `desc` and `title` nothing breaks out. **Mis-nested tags:** formatting elements (the list above) are kept on HTML's
+  list of active formatting elements; one that another element's end tag closed is re-created before the next text
+  with its own attributes, so a hidden one stays hidden and the end of a hidden region takes no visible text with it;
+  a mis-nested end tag of one runs one pass of HTML's adoption agency, in which a clone of the formatting element,
+  with its attributes, is put inside the furthest block, so the text after the end tag stays hidden; an end tag stops where HTML's does (at a special
+  element, or at the edge of its scope), so a stray end tag cannot end a hidden region early. Where the model is
+  simplified it errs toward hiding. **Bounds:** past 10,000 open elements, or once scanning the open elements has
+  cost 20 million steps, the rest of the page is treated as hidden, so a hostile page parses in linear time and the
+  bound errs toward hiding.
 - **The deadline (SN-7).** The 30 s deadline is enforced at the socket: before every receive and send, the time left
   is checked and the wait is at most 10 s or the time left, so the status line, headers, 1xx responses, chunk framing
   and trailers are all inside it.
@@ -1646,7 +1668,17 @@ proposes. None is an operator ruling; each is listed so that it can be ruled.
 - Hidden text: the start tags that close an open `p` are those of the HTML parsing rule for `p` (address, article,
   aside, blockquote, details, dialog, div, dl, fieldset, figcaption, figure, footer, form, h1 to h6, header, hgroup,
   hr, main, menu, nav, ol, p, pre, section, table, ul), applied to the nearest open `p`; no other implied end tag is
-  modelled. `visibility:collapse` counts as hidden. The separator is U+FFFC.
+  modelled. `visibility:collapse` counts as hidden. The separator is U+FFFC. The adoption agency is simplified (one
+  pass of its outer loop: the formatting element's clone stays open inside the furthest block until that block
+  closes, where a browser's second pass closes it at once, so text after the end tag inside the furthest block is
+  hidden; HTML's bookmark is not modelled), the end tags `</p>` and `</br>` do not break out of `svg`, and an SVG
+  `display="none"` hides even where an inline style gives another `display`; each simplification errs toward
+  hiding. The depth and work bounds (10,000 and 20 million) are the tool's choice. At most three alike entries are kept on the list of active formatting elements (HTML's rule), and
+  table cells, captions, `applet`, `object`, `marquee` and `template` mark it as HTML does.
+- **The temporary file.** A receipt is written to `.<receipt id>.<16 hex>.tmp` first; it is removed on every path
+  out, a failed write or link and an interruption included. When it cannot be removed, the run prints its name and
+  says to delete it (S-4); it is never a receipt and nothing reads it. Only a process killed outright leaves one
+  unreported.
 - The allow-list's form (13.10's "The file") and its field name `terms_of_use`; the allow-list's shape is checked by
   `survey-fetch`, not by `survey-validate`. It is read with the toolkit's strict JSON reader (no duplicate key, no
   `NaN` or `Infinity`, no nesting too deep to read).

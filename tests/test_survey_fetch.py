@@ -11,9 +11,11 @@ import csv
 import io
 import json
 import os
+import re
 import socket
 import ssl
 import sys
+import time
 
 import pytest
 
@@ -1260,3 +1262,219 @@ def test_receipt_exists_does_not_leak_other_errors(monkeypatch):
         raise PermissionError(13, "Permission denied")
     monkeypatch.setattr(os, "stat", denied)
     assert sf.receipt_exists(0, "a" * 24) is None
+
+
+# --------------------------------------------------------------------------- follow-up S2fl (@security advisories)
+def _shown_and_hidden(page, shown=("VISIBLE",), hidden=("SECRET",)):
+    text = sf.html_text(page)
+    assert all(s in text for s in shown), text
+    assert not any(h in text for h in hidden), text
+
+
+@pytest.mark.parametrize("page", [
+    "<div hidden><b>SECRET</div>VISIBLE</b>",  # b re-created outside the hidden div, without its hiding
+    "<div hidden><i><a href=x>SECRET</div>VISIBLE",
+    "<b><div hidden>SECRET</b>SECRET2</div>VISIBLE",  # adoption agency: the text stays in the hidden div
+    "<span><div hidden>SECRET</span>SECRET2</div>VISIBLE",  # a stray end tag stops at a special element
+    "<p><b hidden>SECRET</p>SECRET2<i>SECRET3</i></b>VISIBLE",  # the hidden b is re-created with its hiding
+    "<table><tr><td><b hidden>SECRET</td><td>VISIBLE</td></tr></table>",  # a cell's marker ends the list
+    "<div hidden><table><td>SECRET</div>SECRET2</td></table></div>VISIBLE",  # an end tag stops at its scope
+], ids=["recreate", "recreate-2", "adopt-in", "stray-end", "recreate-hidden", "cell", "scope"])
+def test_mis_nested_formatting_neither_loses_nor_leaks_text(page):
+    _shown_and_hidden(page, hidden=("SECRET",))
+
+
+@pytest.mark.parametrize("page", [
+    "<b hidden><div>x</b>SECRET</div>VISIBLE",  # @security: the clone of b in the furthest block keeps SECRET hidden
+    '<b style="visibility:hidden"><div>x</b>SECRET</div>VISIBLE',
+    "<b hidden><i><div>x</b>SECRET</div>VISIBLE",  # a formatting element between stays, as HTML's clone does
+    # a non-formatting element between leaves the stack, so its visibility:visible cannot show what follows
+    '<p style="visibility:hidden"><b><span style="visibility:visible"><div>x</b>SECRET</div>SECRET2',
+], ids=["hidden", "visibility", "between-formatting", "between-plain"])
+def test_the_adoption_agency_keeps_the_furthest_block_inside_a_clone(page):
+    # One pass of the adoption agency: a browser's second pass closes the clone, so it shows the text after the end
+    # tag; keeping it hidden errs toward hiding (contract 13.10).
+    _shown_and_hidden(page, shown=("VISIBLE",) if "VISIBLE" in page else ())
+
+
+def test_a_long_run_of_formatting_elements_stays_bounded():
+    # This checks the size limit on ``_active`` (the Noah's Ark clause) directly, deliberately.
+    parser = sf._TextOf()
+    parser.feed("<p>" + "<b>x</p><p>" * 50)
+    assert len(parser._active) <= 3
+
+
+@pytest.mark.parametrize("page", [
+    '<svg><g display="none"><text>SECRET</text></g><text>VISIBLE</text></svg>',
+    '<svg display=" NONE "><text>SECRET</text></svg><p>VISIBLE</p>',
+    '<svg><text visibility="hidden">SECRET</text><text>VISIBLE</text></svg>',
+    '<svg><g visibility="collapse"><text>SECRET</text><text visibility="visible">VISIBLE</text></g></svg>',
+    '<svg><text visibility="hidden" style="visibility:visible">VISIBLE</text></svg>',
+    '<svg><text visibility="visible" style="visibility:hidden">SECRET</text></svg><p>VISIBLE</p>',
+], ids=["g-display", "svg-display", "visibility", "collapse", "style-shows", "style-hides"])
+def test_svg_presentation_attributes_hide(page):
+    _shown_and_hidden(page)
+
+
+def test_presentation_attributes_count_only_in_svg():
+    _shown_and_hidden('<div display="none" visibility="hidden">VISIBLE</div>', hidden=())
+
+
+@pytest.mark.parametrize("page", [
+    "<svg><title>SECRET</title><desc>SECRET</desc><text>VISIBLE</text></svg>",
+    "<svg><g><desc><b>SECRET</b></desc></g></svg><p>VISIBLE</p>",
+], ids=["title-desc", "nested"])
+def test_svg_desc_and_title_are_dropped(page):
+    _shown_and_hidden(page)
+
+
+def test_svg_script_and_style_are_dropped():
+    _shown_and_hidden("<svg><style>SECRET</style><script>SECRET</script><text>VISIBLE</text></svg>")
+
+
+@pytest.mark.parametrize("page", [
+    '<svg display="none"><b>VISIBLE</b></svg>',  # a browser shows it: b breaks out of the svg
+    '<svg visibility="hidden"><g><p>VISIBLE</p></g></svg>',
+    '<svg display="none"><font size="2">VISIBLE</font></svg>',
+], ids=["b", "p", "font"])
+def test_an_html_start_tag_breaks_out_of_svg(page):
+    _shown_and_hidden(page, hidden=())
+
+
+@pytest.mark.parametrize("page", [
+    '<svg display="none"><font>SECRET</font><span2>SECRET2</span2></svg>',  # not breakout tags: stay in the svg
+    "<svg><title><b>SECRET</b></title></svg><p>VISIBLE</p>",  # title is an integration point: b stays inside it
+    '<svg display="none"><foreignObject><b>SECRET</b></foreignObject></svg>',
+], ids=["no-breakout", "title", "foreignobject"])
+def test_what_does_not_break_out_of_svg_stays_hidden(page):
+    _shown_and_hidden(page, shown=("VISIBLE",) if "VISIBLE" in page else ())
+
+
+@pytest.mark.parametrize("build", [
+    lambda: "<td>" * 650_000 + "<b>" * 870_000,  # @security: markers and formatting start tags
+    lambda: "<span>" * 460_000 + "<div>" * 460_000,  # @security: closing a p on each div
+    lambda: "<p>" + "<span>" * 460_000 + "<div>" * 460_000,
+    lambda: "<b>" + "<div>" * 2_000 + "</x>" * 1_250_000,  # end tags that never match
+], ids=["cells-and-formatting", "spans-and-divs", "p-spans-and-divs", "stray-end-tags"])
+def test_hostile_pages_parse_in_linear_time(build):
+    page = build()
+    assert len(page) >= 5_000_000  # about 5 MiB
+    start = time.monotonic()
+    sf.html_text(page)
+    assert time.monotonic() - start < 10
+
+
+def test_a_page_past_the_depth_limit_is_hidden_from_there(monkeypatch):
+    monkeypatch.setattr(sf, "MAX_DEPTH", 5)
+    text = sf.html_text("VISIBLE<span><span><span><span><span><span>SECRET")
+    assert "VISIBLE" in text and "SECRET" not in text
+
+
+def test_a_page_past_the_work_limit_is_hidden_from_there(monkeypatch):
+    monkeypatch.setattr(sf, "MAX_WORK", 50)
+    text = sf.html_text("VISIBLE<b>" + "</x>" * 100 + "SECRET")
+    assert "VISIBLE" in text and "SECRET" not in text
+
+
+def test_desc_outside_svg_is_kept():
+    _shown_and_hidden("<desc>VISIBLE</desc><svg><foreignObject><desc>KEPT</desc></foreignObject></svg>",
+                      shown=("VISIBLE", "KEPT"), hidden=())
+
+
+@pytest.mark.parametrize("page", [
+    "<iframe>SECRET</iframe>VISIBLE", "<iframe>SECRET</div><p>SECRET2</iframe>VISIBLE",
+    "<noembed>SECRET</noembed>VISIBLE", "<noframes><b>SECRET</b></noframes>VISIBLE",
+    "<html><head><title>SECRET</title></head><body>VISIBLE</body></html>", "<p>VISIBLE<title>SECRET</title></p>",
+    "<noscript></div>SECRET</noscript>VISIBLE",
+], ids=["iframe", "iframe-tags", "noembed", "noframes", "head-title", "body-title", "noscript-tags"])
+def test_raw_text_elements_that_are_not_rendered_are_dropped(page):
+    _shown_and_hidden(page)
+
+
+def test_xmp_is_rendered_and_its_tags_are_text():
+    text = sf.html_text("<xmp>VISIBLE <b>bold</b></div></xmp>AFTER")
+    assert "VISIBLE <b>bold</b></div>" in text and "AFTER" in text
+
+
+def _folder(tmp_path):
+    folder = tmp_path / "r"
+    folder.mkdir()
+    return folder, os.open(folder, os.O_RDONLY)
+
+
+@pytest.mark.parametrize("fail", ["write", "fsync", "link", "interrupt"])
+def test_a_failed_receipt_write_leaves_no_temporary_file(tmp_path, monkeypatch, fail):
+    folder, fd = _folder(tmp_path)
+
+    def boom(*_a, **_k):
+        raise KeyboardInterrupt if fail == "interrupt" else OSError(28, "No space left on device")
+    try:
+        monkeypatch.setattr(sf.os, "write" if fail == "interrupt" else fail, boom)
+        with pytest.raises((OSError, KeyboardInterrupt)):
+            sf.write_receipt(fd, "0123456789abcdef01234567", b"{}\n", [])
+        monkeypatch.undo()
+        assert list(folder.iterdir()) == []
+    finally:
+        os.close(fd)
+
+
+def test_a_temporary_file_that_cannot_be_removed_is_named(tmp_path, monkeypatch):
+    folder, fd = _folder(tmp_path)
+    leftovers = []
+
+    def refuse(*_a, **_k):
+        raise PermissionError("no")
+    try:
+        monkeypatch.setattr(sf.os, "link", refuse)
+        monkeypatch.setattr(sf.os, "unlink", refuse)
+        with pytest.raises(PermissionError):
+            sf.write_receipt(fd, "0123456789abcdef01234567", b"{}\n", leftovers)
+        monkeypatch.undo()
+        assert [p.name for p in folder.iterdir()] == leftovers and len(leftovers) == 1
+        assert re.fullmatch(r"\.0123456789abcdef01234567\.[0-9a-f]{16}\.tmp", leftovers[0])
+    finally:
+        os.close(fd)
+
+
+def test_the_run_reports_a_leftover_temporary_file_by_name(tmp_path, monkeypatch):
+    root, verifier = _study(tmp_path)
+
+    def refuse(*_a, **_k):
+        raise PermissionError("no")
+    monkeypatch.setattr(sf.os, "unlink", refuse)
+    code, out, _ = _fetch(root, verifier, Net({(HOST, TARGET): [html()]}))
+    monkeypatch.undo()
+    left = [p.name for p in (root / RECEIPTS).iterdir() if p.name.endswith(".tmp")]
+    assert len(left) == 1 and f"{RECEIPTS}/{left[0]} could not be removed" in out and len(_receipts(root)) == 1
+
+
+@pytest.mark.parametrize("page", [
+    # @security, 2026-12-13: an SVG a or font never joins HTML's formatting list, so it is not re-created later
+    "VISIBLE<svg><a visibility=visible></svg><div style=visibility:hidden>SECRET",
+    "VISIBLE<svg><font style=visibility:visible></svg><div style=visibility:hidden>SECRET",
+    # a hidden-outright SVG element and SVG's integration points keep an open p (and the svg) open
+    "VISIBLE<p><svg><desc><div>SECRET",
+    "VISIBLE<p><svg><title><div>SECRET",
+    # an SVG </a> closes the SVG a, not an HTML a around the svg
+    "VISIBLE<a style=visibility:hidden><svg><a></a>SECRET",
+    # a breakout font is HTML, so it stays on the list and its hiding is re-created
+    "VISIBLE<div><svg><font color=red style=visibility:hidden></div>SECRET",
+    # @security, 2026-12-13: an SVG element named like a p-closing HTML tag does not close the p (or the svg)
+    "VISIBLE<p><svg visibility=hidden><section>SECRET",
+    "VISIBLE<p><svg><g style=visibility:hidden><article>SECRET",
+], ids=["svg-a", "svg-font", "desc", "title", "svg-end-a", "breakout-font", "svg-section", "svg-article"])
+def test_svg_elements_stay_out_of_html_structures(page):
+    _shown_and_hidden(page)
+
+
+def test_foreign_object_content_closing_a_p_is_shown():
+    _shown_and_hidden("<p><svg><foreignObject><div>VISIBLE", hidden=())
+
+
+def test_adoption_past_many_markers_stays_bounded():
+    unit = "<b>" + "<span>" * 4_990 + "<div></b></div>"  # @security: the list holds 4,990 markers below b
+    page = "<object>" * 4_990 + unit * (5_000_000 // len(unit) + 1)
+    assert len(page) >= 5_000_000  # about 5 MiB
+    start = time.monotonic()
+    sf.html_text(page)
+    assert time.monotonic() - start < 10
