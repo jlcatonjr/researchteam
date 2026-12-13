@@ -17,6 +17,12 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   `p` is found without a scan, and past 10,000 open elements or 20 million scan steps the rest of the page is hidden. `iframe`, `noembed`, `noframes` and `title` text is dropped; `xmp` is kept, as it is rendered; no tag
   inside a raw text element is read as markup on any Python version. A receipt's temporary file is removed on every
   failure path, and one that cannot be removed is reported by name.
+- SVG elements stay out of HTML's structures: an SVG `a` or `font` never joins the formatting list (a breakout
+  `font` with `color`, `face` or `size` is HTML and does), formatting elements are not re-created inside `svg`, an
+  end tag inside `svg` closes the nearest SVG element of that name before it is read as HTML, and a hidden-outright
+  element or an SVG integration point (`foreignObject`, `desc`, `title`) keeps an open `p` open, so
+  `<p><svg><desc><div>LEAK` shows no `LEAK`. The adoption agency searches the formatting list only after the
+  formatting element, and every list walk counts toward the 20 million scan steps.
 
 ## 1.5.0 (tag `v1.5.0`, on `release/1.5`)
 

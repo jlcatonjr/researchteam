@@ -525,11 +525,12 @@ class _El:
     visibility or None; *own_hides*: hidden by its own attributes; *raw*: a raw text element) and the state it has
     under its parent (*hard*, *vis*, and *svg*: whether its children are in SVG)."""
 
-    __slots__ = ("tag", "own_hard", "own_vis", "own_hides", "raw", "hard", "vis", "svg", "open", "depth", "p")
+    __slots__ = ("tag", "own_hard", "own_vis", "own_hides", "raw", "hard", "vis", "svg", "foreign", "open", "depth",
+                 "p")
 
     def __init__(self, tag, own_hard, own_vis, own_hides, raw):
         self.tag, self.own_hard, self.own_vis, self.own_hides, self.raw = tag, own_hard, own_vis, own_hides, raw
-        self.hard = self.vis = self.svg = self.open = False
+        self.hard = self.vis = self.svg = self.foreign = self.open = False
         self.depth, self.p = 0, None
 
     def place(self, parent):
@@ -540,10 +541,14 @@ class _El:
         self.vis = p_vis if self.own_vis is None else self.own_vis == "hidden"
         # SVG's HTML integration points: their children are HTML (and desc and title are skipped in any case)
         self.svg = self.tag == "svg" or (p_svg and self.tag not in ("foreignobject", "desc", "title"))
+        # an SVG element itself (not HTML), integration points included
+        self.foreign = self.tag == "svg" or p_svg
         # the nearest open ``p`` a start tag in _CLOSES_P closes from here: none past an element that keeps it open
         if self.tag == "p":
             self.p = self
-        elif self.tag in _KEEPS_P_OPEN or self.own_hides:
+        elif self.tag in _KEEPS_P_OPEN or self.own_hard or (self.foreign and self.tag in _SCOPE):
+            # a skipped or hidden element bounds the p (erring toward hiding), and SVG's integration points are
+            # scope boundaries in HTML (@security, 2026-12-13)
             self.p = None
         else:
             self.p = parent.p if parent else None
@@ -605,10 +610,14 @@ class _TextOf(html.parser.HTMLParser):
         del self._stack[i:]
 
     def _reconstruct(self) -> None:
-        """Re-create, in order, the active formatting elements after the last one still open (or the last marker)."""
+        """Re-create, in order, the active formatting elements after the last one still open (or the last marker).
+        Not inside ``svg``: HTML's foreign-content rules put text there without re-creating any."""
+        if self._stack and self._stack[-1].svg:
+            return
         i = len(self._active)
         while i > 0 and self._active[i - 1] is not _MARKER and not self._active[i - 1].open:
             i -= 1
+        self._spend(len(self._active) - i + 1)
         for j in range(i, len(self._active)):
             el = self._active[j].clone()
             self._push(el)
@@ -656,12 +665,13 @@ class _TextOf(html.parser.HTMLParser):
         self._push(el)
         if self._overflow:
             return
-        if tag in _FORMATTING:
+        if tag in _FORMATTING and not in_svg:  # an SVG ``a`` or ``font`` is not HTML's (@security, 2026-12-13)
             # HTML's Noah's Ark clause: at most three alike since the last marker. Scanning back only to that marker
             # keeps this bounded, as the clause bounds the entries after a marker (14 tags x 6 states x 3).
             alike, k = [], len(self._active) - 1
             while k >= 0 and self._active[k] is not _MARKER:
                 a = self._active[k]
+                self._spend(1)
                 if a.tag == tag and (a.own_hard, a.own_vis) == (el.own_hard, el.own_vis):
                     alike.append(k)
                     if len(alike) == 3:
@@ -695,6 +705,18 @@ class _TextOf(html.parser.HTMLParser):
             if raw.tag == "xmp":
                 self.handle_data(f"</{tag}>")
             return
+        if self._stack and self._stack[-1].foreign:
+            # HTML's rules for an end tag in foreign content: the nearest SVG element of that name is closed; at the
+            # first HTML element the end tag is read as HTML (so an SVG ``</a>`` cannot close an HTML ``a``)
+            for i in range(len(self._stack) - 1, -1, -1):
+                if self._spend(1):
+                    return
+                if not self._stack[i].foreign:
+                    break
+                if self._stack[i].tag == tag:
+                    self._pop_from(i)
+                    self._boundary(tag)
+                    return
         if not (tag in _FORMATTING and self._adoption(tag)):
             stop = _SCOPE if tag in _SPECIAL else _SPECIAL  # in scope; or HTML's "any other end tag"
             for i in range(len(self._stack) - 1, -1, -1):
@@ -720,6 +742,7 @@ class _TextOf(html.parser.HTMLParser):
         k = len(self._active) - 1
         while k >= 0 and self._active[k] is not _MARKER and self._active[k].tag != tag:
             k -= 1
+        self._spend(len(self._active) - k)
         if k < 0 or self._active[k] is _MARKER:
             return False
         el = self._active[k]
@@ -739,7 +762,11 @@ class _TextOf(html.parser.HTMLParser):
         kept, count = [], 0
         for n in range(fb - 1, i, -1):  # HTML's inner loop, from the furthest block up to the formatting element
             node, count = self._stack[n], count + 1
-            at = next((j for j in range(len(self._active) - 1, -1, -1) if self._active[j] is node), None)
+            # every entry for an element above the formatting element comes after it on the list (a marker above it
+            # would be a scope element, so the end tag would have been ignored): only that part is searched
+            if self._spend(len(self._active) - k):
+                return True
+            at = next((j for j in range(len(self._active) - 1, k, -1) if self._active[j] is node), None)
             if at is not None and count > 3:
                 del self._active[at]
                 at = None
@@ -752,7 +779,7 @@ class _TextOf(html.parser.HTMLParser):
         el.open = False
         clone = el.clone()
         clone.open = True
-        del self._active[self._active.index(el)]  # as a browser's second pass does: the clone is not re-created
+        del self._active[k]  # entries after k only were removed or replaced, so el is still at k; as a browser's second pass does: the clone is not re-created
         self._stack[i:fb + 1] = list(reversed(kept)) + [self._stack[fb], clone]
         self._restack(i)
         return True

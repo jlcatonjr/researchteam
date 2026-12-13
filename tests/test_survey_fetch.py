@@ -1446,3 +1446,32 @@ def test_the_run_reports_a_leftover_temporary_file_by_name(tmp_path, monkeypatch
     monkeypatch.undo()
     left = [p.name for p in (root / RECEIPTS).iterdir() if p.name.endswith(".tmp")]
     assert len(left) == 1 and f"{RECEIPTS}/{left[0]} could not be removed" in out and len(_receipts(root)) == 1
+
+
+@pytest.mark.parametrize("page", [
+    # @security, 2026-12-13: an SVG a or font never joins HTML's formatting list, so it is not re-created later
+    "VISIBLE<svg><a visibility=visible></svg><div style=visibility:hidden>SECRET",
+    "VISIBLE<svg><font style=visibility:visible></svg><div style=visibility:hidden>SECRET",
+    # a hidden-outright SVG element and SVG's integration points keep an open p (and the svg) open
+    "VISIBLE<p><svg><desc><div>SECRET",
+    "VISIBLE<p><svg><title><div>SECRET",
+    # an SVG </a> closes the SVG a, not an HTML a around the svg
+    "VISIBLE<a style=visibility:hidden><svg><a></a>SECRET",
+    # a breakout font is HTML, so it stays on the list and its hiding is re-created
+    "VISIBLE<div><svg><font color=red style=visibility:hidden></div>SECRET",
+], ids=["svg-a", "svg-font", "desc", "title", "svg-end-a", "breakout-font"])
+def test_svg_elements_stay_out_of_html_structures(page):
+    _shown_and_hidden(page)
+
+
+def test_foreign_object_content_closing_a_p_is_shown():
+    _shown_and_hidden("<p><svg><foreignObject><div>VISIBLE", hidden=())
+
+
+def test_adoption_past_many_markers_stays_bounded():
+    unit = "<b>" + "<span>" * 4_990 + "<div></b></div>"  # @security: the list holds 4,990 markers below b
+    page = "<object>" * 4_990 + unit * (5_000_000 // len(unit) + 1)
+    assert len(page) >= 5_000_000  # about 5 MiB
+    start = time.monotonic()
+    sf.html_text(page)
+    assert time.monotonic() - start < 10
