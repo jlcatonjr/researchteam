@@ -5,6 +5,16 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### fix (survey-fetch hidden text; plan row S2fl)
+
+- `survey-fetch` closes @security's five advisories on PR #329 (contract 13.10 and 13.11). Mis-nested formatting
+  elements are modelled as HTML does (the list of active formatting elements, re-creation, a simplified adoption
+  agency, end tags that stop at special elements and scope), so visible text after a hidden region is kept and hidden
+  text cannot leak. Inside `svg`, `display="none"` and `visibility="hidden"` hide, and `desc` and `title` are
+  dropped. `iframe`, `noembed`, `noframes` and `title` text is dropped; `xmp` is kept, as it is rendered; no tag
+  inside a raw text element is read as markup on any Python version. A receipt's temporary file is removed on every
+  failure path, and one that cannot be removed is reported by name.
+
 ## 1.5.0 (tag `v1.5.0`, on `release/1.5`)
 
 First release of the researchteam 1.5 line. Pins signed **agentteams `v1.5.3`**

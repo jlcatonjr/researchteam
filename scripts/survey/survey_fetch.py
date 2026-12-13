@@ -31,7 +31,8 @@ fact about the fetch, and the limits below are deadlines.
 - **robots.txt** (SN-14), fetched under the same guards: 4xx means allowed, 5xx, a timeout or any failure refused.
 - **Content** (SN-9). ``text/html`` and ``text/plain`` only; anything else is ``not-text``, never read or parsed.
   HTML text through the standard library's ``html.parser``, without script, style, template, noscript and obviously
-  hidden elements (operator ruling, 2026-12-12); decoding with a text codec and ``errors="replace"``.
+  hidden elements (operator ruling, 2026-12-12), nor iframe, noembed, noframes, title, SVG desc and title, and SVG
+  elements hidden by presentation attributes (follow-up S2fl); decoding with a text codec and ``errors="replace"``.
 - **Receipts** (SN-10, SN-11, SN-12). The thirteen fields of 4.4, no machine detail; ``reason`` from a closed list;
   ``final_url`` stripped of userinfo, query and fragment and length-capped; ``context`` the only fetched text kept.
   A new file only, named by its validated 24-hex id, in a folder reached from the repository root without a
@@ -406,23 +407,53 @@ def failure_word(exc: BaseException) -> str:
 
 
 # --------------------------------------------------------------------------- text (SN-9)
-#: Elements whose content is never text a reader sees: script and style are code, a template is not rendered, and
-#: noscript is dropped by the operator's ruling of 2026-12-12 on hidden text.
-_SKIPPED = {"script", "style", "template", "noscript"}
+#: Elements whose content is never text a reader sees (the operator's ruling of 2026-12-12 on hidden text, and HTML's
+#: rendering rules; follow-up S2fl): script and style are code; a template is not rendered; noscript is dropped by the
+#: ruling; ``iframe``, ``noembed`` and ``noframes`` are raw text elements a browser never renders (an iframe shows its
+#: ``src`` document, not its content; the other two are fallbacks for features every browser has, and HTML's
+#: rendering rules give them ``display: none``); ``title`` is ``display: none`` wherever it is (the head's title, or a
+#: ``title`` start tag in the body, which HTML's parser treats as a head element). ``xmp`` is not dropped: it is a raw
+#: text element that is rendered, as preformatted text. Inside ``svg``, :data:`_SVG_SKIPPED` applies instead.
+_SKIPPED = {"script", "style", "template", "noscript", "iframe", "noembed", "noframes", "title"}
+#: Inside ``svg`` (not inside its ``foreignObject``), ``desc`` and ``title`` hold descriptions, never rendered text.
+_SVG_SKIPPED = {"desc", "title"}
+#: Raw text and RCDATA elements (HTML's parsing rules): no tag inside one is markup, and only its own end tag closes
+#: it. Python's ``html.parser`` treats only some of them so (only ``script`` and ``style`` in older versions), so every
+#: tag inside one is ignored here whatever the version; inside ``xmp``, which is rendered, a tag is kept as text.
+#: ``title`` is one only outside ``svg``.
+_RAW = {"script", "style", "noscript", "iframe", "noembed", "noframes", "xmp", "title", "textarea"}
 #: Elements with no end tag: they hold no text, so they are never put on the open-element stack.
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 #: Elements that do not break a line of text; every other tag is a word boundary (not ruled; the tool's choice).
 _INLINE = {"a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em", "i", "kbd", "mark", "q", "s", "samp",
            "small", "span", "strong", "sub", "sup", "time", "u", "var", "wbr"}
+#: HTML's formatting elements: a browser keeps them on its list of active formatting elements, re-creates one that
+#: another element's end tag closed before the next text, and runs the adoption agency on a mis-nested end tag of one.
+_FORMATTING = {"a", "b", "big", "code", "em", "font", "i", "nobr", "s", "small", "strike", "strong", "tt", "u"}
+#: HTML's special elements (with SVG's ``foreignObject``, ``desc`` and ``title`` and MathML's text integration
+#: points): another element's end tag stops at one, and one above a formatting element is the adoption agency's
+#: furthest block.
+_SPECIAL = {"address", "applet", "area", "article", "aside", "base", "basefont", "bgsound", "blockquote", "body", "br",
+            "button", "caption", "center", "col", "colgroup", "dd", "details", "dir", "div", "dl", "dt", "embed",
+            "fieldset", "figcaption", "figure", "footer", "form", "frame", "frameset", "h1", "h2", "h3", "h4", "h5",
+            "h6", "head", "header", "hgroup", "hr", "html", "iframe", "img", "input", "keygen", "li", "link",
+            "listing", "main", "marquee", "menu", "meta", "nav", "noembed", "noframes", "noscript", "object", "ol",
+            "p", "param", "plaintext", "pre", "script", "search", "section", "select", "source", "style", "summary",
+            "table", "tbody", "td", "template", "textarea", "tfoot", "th", "thead", "title", "tr", "track", "ul",
+            "wbr", "xmp", "foreignobject", "desc", "mi", "mo", "mn", "ms", "mtext", "annotation-xml"}
+#: The elements that bound HTML's "in scope" for an end tag.
+_SCOPE = {"applet", "caption", "html", "table", "td", "th", "marquee", "object", "template", "foreignobject", "desc",
+          "title", "mi", "mo", "mn", "ms", "mtext", "annotation-xml"}
+#: The elements that put a marker on the list of active formatting elements; their end clears the list to it.
+_MARKER_TAGS = {"applet", "object", "marquee", "template", "td", "th", "caption"}
 #: Start tags that close an open ``p`` (the HTML parsing rule), as a browser does and ``html.parser`` does not.
 _CLOSES_P = {"address", "article", "aside", "blockquote", "details", "dialog", "div", "dl", "fieldset", "figcaption",
              "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "main", "menu",
              "nav", "ol", "p", "pre", "section", "table", "ul"}
 #: Elements between an open ``p`` and a closing start tag that stop the ``p`` being closed: the skipped elements, the
 #: formatting elements a browser rebuilds, and the scope elements (HTML; SVG and MathML are not modelled).
-_KEEPS_P_OPEN = _SKIPPED | {"a", "b", "big", "code", "em", "font", "i", "nobr", "s", "small", "strike", "strong", "tt",
-                            "u"} | {"applet", "button", "caption", "html", "marquee", "object", "table", "td", "th",
-                                    "template"}
+_KEEPS_P_OPEN = _SKIPPED | _FORMATTING | {"applet", "button", "caption", "html", "marquee", "object", "table", "td",
+                                         "th", "template"}
 #: Put where hidden text was removed. Text is searched one stretch between separators at a time, so a quotation can
 #: never be found across hidden text (a removed "NOT" cannot join its neighbours).
 SEPARATOR = "￼"
@@ -430,20 +461,35 @@ SEPARATOR = "￼"
 #: the last ``visibility`` given.
 _DISPLAY_NONE = re.compile(r"(?:^|;)display:none(?:!important)?(?:;|$)")
 _VISIBILITY = re.compile(r"(?:^|;)visibility:([a-z-]+)(?:!important)?(?=;|$)")
+#: A marker on the list of active formatting elements.
+_MARKER = None
 
 
-def style_of(attrs) -> tuple:
+def style_of(attrs, svg: bool = False) -> tuple:
     """``(hides outright, visibility)`` from an element's attributes (operator ruling, 2026-12-12): the ``hidden``
     attribute, ``aria-hidden="true"`` or an inline ``display:none`` hide the element and all it holds; an inline
     ``visibility`` is ``"hidden"`` (``collapse`` too), ``"visible"``, or None when not given, and a child's own
-    ``visibility:visible`` shows it again, as in CSS. White space and case are ignored; no CSS file is read."""
-    hides, visibility = False, None
+    ``visibility:visible`` shows it again, as in CSS. White space and case are ignored; no CSS file is read.
+
+    With *svg* (an ``svg`` element or one inside it), SVG's presentation attributes count too: ``display="none"``
+    hides the element, and ``visibility="hidden"`` (or ``collapse``) or ``"visible"`` sets its visibility unless an
+    inline ``visibility`` does, as in CSS. A ``display="none"`` hides even where an inline style gives another
+    ``display`` (erring toward hiding)."""
+    hides, visibility, presented = False, None, None
     for name, value in attrs:
         name, value = (name or "").lower(), value or ""
         if name == "hidden":
             hides = True
         elif name == "aria-hidden" and value.strip().lower() == "true":
             hides = True
+        elif svg and name == "display" and value.strip().lower() == "none":
+            hides = True
+        elif svg and name == "visibility":
+            word = value.strip().lower()
+            if word in ("hidden", "collapse"):
+                presented = "hidden"
+            elif word == "visible":
+                presented = "visible"
         elif name == "style":
             css = re.sub(r"\s+", "", value.lower())
             if _DISPLAY_NONE.search(css):
@@ -453,63 +499,180 @@ def style_of(attrs) -> tuple:
                 visibility = "visible"
             elif given and given[-1] in ("hidden", "collapse"):
                 visibility = "hidden"
-    return hides, visibility
+    return hides, presented if visibility is None else visibility
 
 
-def hidden_by_attributes(attrs) -> bool:
+def hidden_by_attributes(attrs, svg: bool = False) -> bool:
     """Whether an element's own attributes hide it (see :func:`style_of`)."""
-    hides, visibility = style_of(attrs)
+    hides, visibility = style_of(attrs, svg)
     return hides or visibility == "hidden"
 
 
+class _El:
+    """One open element: its own state (*own_hard*: skipped, or hidden outright by its attributes; *own_vis*: its own
+    visibility or None; *own_hides*: hidden by its own attributes; *raw*: a raw text element) and the state it has
+    under its parent (*hard*, *vis*, and *svg*: whether its children are in SVG)."""
+
+    __slots__ = ("tag", "own_hard", "own_vis", "own_hides", "raw", "hard", "vis", "svg", "open")
+
+    def __init__(self, tag, own_hard, own_vis, own_hides, raw):
+        self.tag, self.own_hard, self.own_vis, self.own_hides, self.raw = tag, own_hard, own_vis, own_hides, raw
+        self.hard = self.vis = self.svg = self.open = False
+
+    def place(self, parent):
+        """Take its state under *parent* (None at the root): hidden outright if either is, its visibility inherited
+        unless its own is given."""
+        p_hard, p_vis, p_svg = (parent.hard, parent.vis, parent.svg) if parent else (False, False, False)
+        self.hard = p_hard or self.own_hard
+        self.vis = p_vis if self.own_vis is None else self.own_vis == "hidden"
+        self.svg = self.tag == "svg" or (p_svg and self.tag != "foreignobject")
+        return self
+
+    def clone(self):
+        return _El(self.tag, self.own_hard, self.own_vis, self.own_hides, self.raw)
+
+
 class _TextOf(html.parser.HTMLParser):
-    """Each open element is ``(tag, hidden outright, visibility hidden)``, its state inherited from its parent, so
-    the current state is the top of the stack and no step walks the whole stack."""
+    """The open elements as a browser keeps them, as far as hiding needs: each holds its state inherited from its
+    parent, so the current state is the top of the stack. Formatting elements are also on a list of active formatting
+    elements, as in HTML's parsing rules (follow-up S2fl, item 1): one that another element's end tag closed is
+    re-created before the next text with its own attributes, so its hiding comes back and the end of a hidden region
+    takes no visible text with it; a mis-nested end tag of one runs a simplified adoption agency; and an end tag stops
+    where HTML's does (at a special element, or at the edge of its scope), so a stray end tag cannot end a hidden
+    region early. Where the model is simplified it errs toward hiding."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.parts, self._stack = [], []
+        self.parts, self._stack, self._active = [], [], []
 
     def _hidden(self) -> bool:
-        return bool(self._stack) and (self._stack[-1][1] or self._stack[-1][2])
+        return bool(self._stack) and (self._stack[-1].hard or self._stack[-1].vis)
 
     def _boundary(self, tag):
         if tag not in _INLINE and not self._hidden():
             self.parts.append(" ")
 
+    def _push(self, el) -> None:
+        el.place(self._stack[-1] if self._stack else None).open = True
+        self._stack.append(el)
+
+    def _pop_from(self, i: int) -> None:
+        """Pop every element from index *i* up; a marker element takes the formatting list back to its marker."""
+        for el in reversed(self._stack[i:]):
+            el.open = False
+            if el.tag in _MARKER_TAGS:
+                while self._active and self._active.pop() is not _MARKER:
+                    pass
+        del self._stack[i:]
+
+    def _reconstruct(self) -> None:
+        """Re-create, in order, the active formatting elements after the last one still open (or the last marker)."""
+        i = len(self._active)
+        while i > 0 and self._active[i - 1] is not _MARKER and not self._active[i - 1].open:
+            i -= 1
+        for j in range(i, len(self._active)):
+            el = self._active[j].clone()
+            self._push(el)
+            self._active[j] = el
+
+    def _raw_top(self):
+        return self._stack[-1] if self._stack and self._stack[-1].raw else None
+
     def handle_starttag(self, tag, attrs):
+        raw = self._raw_top()
+        if raw is not None:  # no tag inside a raw text element is markup
+            if raw.tag == "xmp":
+                self.handle_data(self.get_starttag_text() or "")
+            return
         if tag in _CLOSES_P:
             self._close_p()
+        if tag not in _SPECIAL:
+            self._reconstruct()
         self._boundary(tag)
         if tag in _VOID:
             return
-        hard, vis = (self._stack[-1][1], self._stack[-1][2]) if self._stack else (False, False)
-        hides, visibility = style_of(attrs)
-        hard = hard or hides or tag in _SKIPPED
-        vis = vis if visibility is None else visibility == "hidden"
-        self._stack.append((tag, hard, vis, hides or visibility == "hidden"))
+        in_svg = bool(self._stack) and self._stack[-1].svg
+        hides, visibility = style_of(attrs, in_svg or tag == "svg")
+        skipped = tag in (_SVG_SKIPPED if in_svg else _SKIPPED)
+        el = _El(tag, hides or skipped, visibility, hides or visibility == "hidden", tag in _RAW and not in_svg)
+        self._push(el)
+        if tag in _FORMATTING:
+            marker = max((k for k, a in enumerate(self._active) if a is _MARKER), default=-1)
+            alike = [k for k, a in enumerate(self._active) if k > marker and a.tag == tag
+                     and (a.own_hard, a.own_vis) == (el.own_hard, el.own_vis)]
+            if len(alike) >= 3:  # HTML's Noah's Ark clause: at most three alike, which also bounds the list
+                del self._active[alike[0]]
+            self._active.append(el)
+        elif tag in _MARKER_TAGS:
+            self._active.append(_MARKER)
 
     def _close_p(self) -> None:
         """Close the nearest open ``p``, as a browser does, only when every element above it is plain: none is skipped,
         hidden by its own attributes, a formatting element (a browser rebuilds those) or a scope element. Otherwise the
         stack is left as it is, which errs toward hiding (@security, 2026-12-12)."""
         for i in range(len(self._stack) - 1, -1, -1):
-            if self._stack[i][0] == "p":
-                if all(t not in _KEEPS_P_OPEN and not own for t, _h, _v, own in self._stack[i + 1:]):
-                    del self._stack[i:]
+            if self._stack[i].tag == "p":
+                if all(e.tag not in _KEEPS_P_OPEN and not e.own_hides for e in self._stack[i + 1:]):
+                    self._pop_from(i)
                 return
 
     def handle_startendtag(self, tag, attrs):
+        raw = self._raw_top()
+        if raw is not None:
+            if raw.tag == "xmp":
+                self.handle_data(self.get_starttag_text() or "")
+            return
         self._boundary(tag)
 
     def handle_endtag(self, tag):
-        for i in range(len(self._stack) - 1, -1, -1):
-            if self._stack[i][0] == tag:
-                del self._stack[i:]
-                break
+        raw = self._raw_top()
+        if raw is not None and raw.tag != tag:
+            if raw.tag == "xmp":
+                self.handle_data(f"</{tag}>")
+            return
+        if not (tag in _FORMATTING and self._adoption(tag)):
+            stop = _SCOPE if tag in _SPECIAL else _SPECIAL  # in scope; or HTML's "any other end tag"
+            for i in range(len(self._stack) - 1, -1, -1):
+                if self._stack[i].tag == tag:
+                    self._pop_from(i)
+                    break
+                if self._stack[i].tag in stop:
+                    break  # the end tag is ignored
         self._boundary(tag)
 
+    def _adoption(self, tag) -> bool:
+        """A formatting element's end tag (HTML's adoption agency, simplified). False when no such element is active
+        (the end tag is then any other end tag). One that is open but not in scope is ignored; one no longer open only
+        leaves the list. With no special element above it, it and everything above it are popped (formatting elements
+        popped so stay active and are re-created). With one (the furthest block, which a browser moves out of it), only
+        the element leaves the stack, and everything above it takes its state again from its new parent; the elements
+        between stay, erring toward hiding."""
+        k = len(self._active) - 1
+        while k >= 0 and self._active[k] is not _MARKER and self._active[k].tag != tag:
+            k -= 1
+        if k < 0 or self._active[k] is _MARKER:
+            return False
+        el = self._active[k]
+        if not el.open:
+            del self._active[k]
+            return True
+        i = next(n for n in range(len(self._stack) - 1, -1, -1) if self._stack[n] is el)
+        above = self._stack[i + 1:]
+        if any(e.tag in _SCOPE for e in above):
+            return True  # not in scope: ignored, as a browser does
+        del self._active[k]
+        if not any(e.tag in _SPECIAL for e in above):
+            self._pop_from(i)
+            return True
+        el.open = False
+        del self._stack[i]
+        for n in range(i, len(self._stack)):
+            self._stack[n].place(self._stack[n - 1] if n else None)
+        return True
+
     def handle_data(self, data):
+        if data and self._raw_top() is None:
+            self._reconstruct()
         if not self._hidden():
             self.parts.append(data)
         elif not self.parts or self.parts[-1] != SEPARATOR:
@@ -812,11 +975,15 @@ def receipt_exists(dir_fd: int, rid: str) -> bool | None:
     return True
 
 
-def write_receipt(dir_fd: int, rid: str, data: bytes) -> bool:
+def write_receipt(dir_fd: int, rid: str, data: bytes, leftovers: list | None = None) -> bool:
     """Put a new receipt in place (SN-11): a temporary file of the tool's own, ``.<rid>.<16 hex>.tmp``, created
     ``O_EXCL|O_NOFOLLOW``, written and synced, then hard-linked to ``<rid>.json``, which fails if that name exists, so
-    nothing is overwritten. The temporary name is then removed (it is the tool's own file, never a receipt; a run
-    killed in between leaves it behind, and nothing reads it). Returns False when the receipt was already there."""
+    nothing is overwritten. Returns False when the receipt was already there.
+
+    The temporary name is removed on every path out, a failed write, a failed link or an interruption included
+    (follow-up S2fl, item 5). When removing it fails, its name is appended to *leftovers* for the caller to report; it
+    is the tool's own file, never a receipt, and nothing reads it. Only a process killed outright (no ``finally``
+    runs) leaves one unreported."""
     if not RID.fullmatch(rid):
         raise ValueError("not a receipt id")
     if len(data) > MAX_JSON_BYTES:
@@ -841,7 +1008,8 @@ def write_receipt(dir_fd: int, rid: str, data: bytes) -> bool:
         try:
             os.unlink(tmp, dir_fd=dir_fd)
         except OSError:
-            pass  # a linked receipt exists and is reported and scanned; only the temporary name is left behind
+            if leftovers is not None:  # reported by name; a linked receipt is still reported and scanned
+                leftovers.append(tmp)
 
 
 # --------------------------------------------------------------------------- the scan before commit (SN-10)
@@ -1197,11 +1365,16 @@ def fetch_all(fetcher: Fetcher, plan: list, skipped: int, allowed: dict, dir_fd:
         except Exception:  # noqa: BLE001 - never exception text (SN-12); the scan below still runs
             failed.append(Finding("fetch-error", r["id"], "the fetch failed inside the tool; no receipt written"))
             continue
+        leftovers = []
         try:
-            ok = write_receipt(dir_fd, rid, receipt_bytes(doc))
+            ok = write_receipt(dir_fd, rid, receipt_bytes(doc), leftovers)
         except (OSError, ValueError) as exc:
             failed.append(Finding("fetch-write", f"{rec_rel}/{rid}.json", f"not written: {reason(exc)}"))
             continue
+        finally:
+            for name in leftovers:
+                print(safe(f"{r['id']}: the temporary file {rec_rel}/{name} could not be removed; it is not a "
+                           "receipt and nothing reads it; delete it (S-4)"))
         if not ok:
             print(safe(f"{r['id']}: a receipt appeared meanwhile; not overwritten (SN-11)"))
             continue
