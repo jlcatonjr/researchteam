@@ -1,5 +1,5 @@
 """``survey-queryplan <project> <enumeration id> --date <date> [--note <text>] [--time-limit <seconds>]`` and
-``survey-queryplan <project> <enumeration id> --verify [--time-limit <seconds>]``: the query-plan runner (design note
+``survey-queryplan <project> <enumeration id> --verify [--strict] [--time-limit <seconds>]``: the query-plan runner (design note
 ``docs/design/survey-query-plan-runner.design-note.md``, ruled 2026-12-12; contract 4.4, 5.4, section 7).
 
 **A run** records one round of the enumeration from its JSON query plan (format version 1, ``survey_plan``) run over
@@ -23,11 +23,15 @@ record-sha256:<hex>``. In order, refusing (exit 1, nothing written) at the first
 7. The record and the row are written in one guarded write (``write_all``), every file read guarded by its hash.
 
 **--verify** re-runs the plan over the corpus and compares the result with every query-plan round of the log whose
-plan and corpus hashes are the current ones (R2 C; to be run in CI before any freeze: that wiring is owed, not yet
-in any workflow). It writes nothing and does not require S0 to run (not ruled; the tool's choice). Where S0's state
+plan and corpus hashes are the current ones (R2 C; CI runs it with --strict before any freeze). It writes nothing and does not require S0 to run (not ruled; the tool's choice). Where S0's state
 can be computed and is ``CLEARED``, each record's ``s0`` must be S0's current manifest hash and that manifest must
 list the plan's bytes; otherwise the output says "S0 not checked" and no round is reported as a plain match. Exit 0
 when every such round matches, 1 when one does not or the check cannot be made, 2 on a usage error.
+
+**--verify --strict** (for CI; the S2qv wiring in ``.github/workflows/tests.yml``) also exits 1 when S0 is not
+checked, and when a query-plan round of the log is not re-run because it ran an earlier plan or an earlier corpus:
+a round that was not re-checked against S0 and re-run is not counted as verified. A log with no query-plan round
+still exits 0.
 """
 from __future__ import annotations
 
@@ -60,7 +64,7 @@ from survey_spec import load_study  # noqa: E402
 PROG = "survey_queryplan.py"
 GATE = "S0"
 VALUE_FLAGS = ("--date", "--note", "--time-limit")
-SWITCHES = ("--verify",)
+SWITCHES = ("--verify", "--strict")
 MAX_LIMIT = 7 * 24 * 3600
 
 
@@ -71,7 +75,7 @@ def refuse(msg: str) -> int:
 
 def parse(argv: list) -> tuple:
     args = list(argv)
-    usage = (f"usage: {PROG} [--root DIR] <project> <enumeration id> (--date <date> [--note <text>] | --verify) "
+    usage = (f"usage: {PROG} [--root DIR] <project> <enumeration id> (--date <date> [--note <text>] | --verify [--strict]) "
              "[--time-limit <seconds>]")
     found = {}
     for flag in VALUE_FLAGS:
@@ -90,7 +94,7 @@ def parse(argv: list) -> tuple:
             args.remove(flag)
     root, project, extra = parse_args(args, PROG, ("enumeration id",))
     verify = "--verify" in found
-    if verify == ("--date" in found) or (verify and "--note" in found):
+    if verify == ("--date" in found) or (verify and "--note" in found) or ("--strict" in found and not verify):
         raise SurveyUsageError(usage)
     if "--time-limit" in found:
         text = found["--time-limit"]
@@ -175,7 +179,7 @@ def main(argv=None, verifier=None, time_limit=None, launcher=None) -> int:
     limit = time_limit if time_limit is not None else int(found.get("--time-limit", survey_plan_launch.DEFAULT_LIMIT))
     launcher = launcher or survey_plan_launch.launch
     if "--verify" in found:
-        return verify(root, setup, limit, launcher, verifier)
+        return verify(root, setup, limit, launcher, verifier, strict="--strict" in found)
     return record_round(root, setup, found, limit, launcher, verifier)
 
 
@@ -325,8 +329,8 @@ def s0_check(study, plan_rel: str, plan_data: bytes, verifier) -> tuple:
     return status.manifest_sha256, ""
 
 
-def verify(root, setup, limit, launcher, verifier=None) -> int:
-    """Re-run the plan and compare (R2 C). Nothing is written."""
+def verify(root, setup, limit, launcher, verifier=None, strict=False) -> int:
+    """Re-run the plan and compare (R2 C). Nothing is written. *strict*: a round not re-run, or S0 not checked, fails."""
     study, index, enumeration, log_rp, _log_data, rows = setup
     runs = [r for r in rows if r["method"].startswith(QUERY_PLAN)]
     if not runs:
@@ -342,17 +346,20 @@ def verify(root, setup, limit, launcher, verifier=None) -> int:
         return refuse("the query plan is malformed; the rounds cannot be verified")
     plan_sha = sha256_bytes(plan_data)
     current = [r for r in runs if METHOD.fullmatch(r["method"]).group(1) == plan_sha]
+    unchecked = []
     for r in runs:
         if r not in current:
             print(safe(f"round {r['round']}: ran an earlier plan; not re-run"))
+            unchecked.append(Finding("query-plan-verify", f"round {r['round']}", "ran an earlier plan; not re-run"))
     if not current:
-        return 0
+        return strict_end(unchecked) if strict else 0
     s0_now, s0_why = s0_check(study, plan_rp.repo_rel, plan_data, verifier)
     if s0_now == "":
         print_findings([Finding("query-plan-verify", f"gate {GATE}", s0_why)])
         return refuse("the plan is not the plan gate S0 cleared; the rounds cannot be verified")
     if s0_now is None:
         print(safe(f"S0 not checked: {s0_why}"))
+        unchecked.append(Finding("query-plan-verify", f"gate {GATE}", f"S0 not checked: {s0_why}"))
     result, errs = run_child(root, study, plan_data, limit, launcher)
     if errs:
         print_findings(errs)
@@ -363,6 +370,7 @@ def verify(root, setup, limit, launcher, verifier=None) -> int:
         m = METHOD.fullmatch(r["method"])
         if m.group(2) != corpus_sha:
             print(safe(f"round {r['round']}: ran an earlier corpus; not re-run"))
+            unchecked.append(Finding("query-plan-verify", f"round {r['round']}", "ran an earlier corpus; not re-run"))
             continue
         rec_rel = record_rel(log_rp.repo_rel, enumeration["id"], int(r["round"]))
         stored, errs = read_contained(study, rec_rel, MAX_INPUT_BYTES, "query-plan-record")
@@ -391,7 +399,15 @@ def verify(root, setup, limit, launcher, verifier=None) -> int:
     if failed:
         print_findings(failed)
         return 1
-    return 0
+    return strict_end(unchecked) if strict else 0
+
+
+def strict_end(unchecked: list) -> int:
+    """``--strict``: exit 1 when any round was not re-run or S0 was not checked; such a result is not verified."""
+    if not unchecked:
+        return 0
+    print_findings(unchecked)
+    return refuse("--strict: not every query-plan round was re-run with S0 checked; not verified")
 
 
 def _unicode() -> str:

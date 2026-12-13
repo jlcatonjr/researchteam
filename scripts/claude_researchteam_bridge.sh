@@ -113,12 +113,13 @@ Commands:
                 <file> (one id per line). exhaustive-corpus is met only by a round survey-queryplan
                 recorded over the current plan and corpus (checked for consistency, not re-run).
                 Refuses, writing nothing, a round with no candidates.
-  survey-queryplan <project> <enumeration id> (--date <date> [--note <text>] | --verify)
+  survey-queryplan <project> <enumeration id> (--date <date> [--note <text>] | --verify [--strict])
                [--time-limit <seconds>]
                 Run the enumeration's JSON query plan over the local text store and record the round
                 (a run record beside the log, and one log row); needs gate S0 to cover and clear the
                 plan in every study version. --verify re-runs the plan and compares it with the
-                recorded rounds; writes nothing. Refuses, writing nothing, a run with no candidates.
+                recorded rounds; writes nothing. --strict (with --verify) also fails when S0 is not
+                checked or a round is not re-run, as CI runs it. Refuses, writing nothing, a run with no candidates.
   survey-packets <project> --pass A|B --out <dir>
                 Build a blind coding packet for one pass (needs gate S5) into <dir>, an existing folder
                 inside the study's folder, as packet-<hash>.jsonl with a provenance record: the units
