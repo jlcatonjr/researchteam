@@ -115,6 +115,13 @@ to (the environment keeps agentteams' `signing` extra where step 2 requires it),
 - Moving researchteam's own `toolchain.lock` from the 1.3 line to the 1.4 line is a trust change recorded in `docs/release/release-line-agentteams-1.4.decision-spec.json`, separate from the pin review (`docs/release/pin-agentteams-v1.4.0.decision-spec.json`). The move updates `agentteams.tag` to the verified `v1.4.0` tag across `toolchain.lock`, `pyproject.toml`, and `.github/agentteams-autosync-ref`.
 - Derived repositories move to 1.4 only by pinning a verified researchteam 1.4 tag ("Moving a derived repository to a new line").
 
+### The 1.5 line
+- researchteam 1.5 pins agentteams 1.5 (`v1.5.3`, tag object `42821025f83078a1ebc842a8911c78f067b26292`, commit `d616ea9ef8146d5aa69fa8fa531025316baa041c`; operator ruling, 2026-12-12). The pin moves from agentteams `v1.4.5` (`5c2d1ac`) because v1.5.3 fixes GHSA-f5r8-788f-39f9 and GHSA-c747-wgxg-pgcw, both of which affect v1.4.5. `release/1.5` is cut from `main` after the agentteams 1.5 pin (PR #331) merges to `main`. The 1.5 candidate and final tags (`v1.5.N`) are cut and signed **on `release/1.5` only**, and each tag is merged forward into `main` as above.
+- `release/1.4` stays open for `v1.4.N` backports and keeps its own tags; it does not move to agentteams 1.5.
+- Moving researchteam's own `toolchain.lock` from the 1.4 line to the 1.5 line is a trust change recorded in `docs/release/release-line-agentteams-1.5.decision-spec.json`, separate from the pin review (`docs/release/pin-agentteams-v1.5.3.decision-spec.json`, on PR #331's branch). The operator signs the line decision before PR #331 merges (operator ruling, 2026-12-12). The move updates `agentteams.tag` to the verified `v1.5.3` tag across `toolchain.lock`, `pyproject.toml`, and `.github/agentteams-autosync-ref`. The signed-tag check of `v1.5.3` against the release key (condition C1) is pending; the pin does not merge until it passes.
+- Under agentteams 1.5.3, gates refuse repeated signed PASS rows for one action, so the decisions log is checked under 1.5.3 before the pin merges.
+- Derived repositories move to 1.5 only by pinning a verified researchteam 1.5 tag ("Moving a derived repository to a new line").
+
 ## Tags
 - Annotated tags, **SSH-signed by the operator** with the agentteams release key, RSA
   `SHA256:IPdnLwlFdHNhr7QGKVWU40BOKyYzv2u8qxP/qxnzTNM` (agentteams SECURITY.md "Release signers"),

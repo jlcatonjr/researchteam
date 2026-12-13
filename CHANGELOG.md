@@ -5,6 +5,13 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### docs (the agentteams 1.5 line)
+
+- `docs/release-policy.md` gains "The 1.5 line": researchteam 1.5 pins agentteams `v1.5.3`, which fixes
+  GHSA-f5r8-788f-39f9 and GHSA-c747-wgxg-pgcw (both affect the current pin `v1.4.5`). The unsigned line decision
+  spec `docs/release/release-line-agentteams-1.5.decision-spec.json` awaits the operator's signature; by the
+  operator's ruling of 2026-12-12 it blocks PR #331. The signed-tag check (C1) is pending.
+
 ### added (survey toolkit step G, fetch receipts)
 
 - **`survey-fetch`** (new module `scripts/survey/survey_fetch.py`; contract 4.4, 13.10, 13.11; design note
