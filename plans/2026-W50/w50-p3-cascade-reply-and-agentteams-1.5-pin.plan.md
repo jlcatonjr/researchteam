@@ -2,6 +2,10 @@
 
 **Date:** 2026-12-11 (2026-W50). **Metaplan:** `w50-open-work.metaplan.plan.md`. **Status:** reply sent (R3 ruled; see Progress); PR #331 (pin to agentteams v1.5.3, row P3.14) is open and blocked on C1, C4, the pip-audit part of C2, P3.7a/P3.7b (the line decision) and CI (C7).
 
+**Status, 2026-12-13:** PR #333 (the signed line decision, P3.7a/P3.7b) merged as `381159c`, and PR #331 (the pin to
+agentteams v1.5.3, P3.14) merged as `f39c26e`. `v1.5.0` was tagged at `e19607b` on `release/1.5` (P3.12; plan
+`researchteam-release-1.5`). The status line above is kept as written on 2026-12-12.
+
 ## What was found
 
 - The coordination inbox holds one open item from the managing repository, dated 2026-12-07:

@@ -10,7 +10,7 @@
 #   - common.sh is inlined, so the file stands alone.
 # Plan: plans/2026-W50/researchteam-release-1.5.plan.md. Policy: docs/release-policy.md, "The 1.5 line" and "Tags".
 # OPERATOR ONLY, plain Terminal, from any directory:
-#   /bin/bash ~/githubrepositories/researchteam/tmp/by-week/2026-W50/tag-researchteam-release-1.5.sh <prep PR number> <40-hex reviewed PR head> <40-hex merge commit on main>
+#   /bin/bash <researchteam checkout>/tmp/by-week/2026-W50/tag-researchteam-release-1.5.sh <prep PR number> <40-hex reviewed PR head> <40-hex merge commit on main>
 # Every run writes its own log under logs/ beside this file. It pushes release/1.5 (create-only) and then the tag,
 # as the precedent does.
 set -euo pipefail

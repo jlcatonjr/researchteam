@@ -354,3 +354,16 @@ last entry of the day.)
   #329 `survey-fetch` (`1ad01fe`). The holds on S2f and S2q in the entry above are lifted; both are done.
 - **Open pull request:** #331, the agentteams v1.5.3 pin (row P3.14), waiting on operator conditions.
 - **Clearances not signed:** eleven of 2026-12-11 and twenty-one of 2026-12-12.
+
+## Progress, 2026-12-13
+
+- **Merged**, each on the operator's picker answer naming the pull request and head: #333 the signed 1.5 line
+  decision (`381159c`), #331 the agentteams v1.5.3 pin (`f39c26e`; C1 passed on 2026-12-13), #334 the 1.5.0
+  release prep (`e19607b`) and #335 records (`3c37b8c`).
+- **Released:** the operator's tag script created `release/1.5` at `e19607b` and signed `v1.5.0` (tag object
+  `c8172d9d7f9c2be314890faace5a72a0cb79daeb`, peeled `e19607ba177e2fec6e9f7d68eca6bb6dd95f79e2`). The GitHub release is
+  published and marked Latest (D4 answered in the picker: "Create it now"). Rows M9 and M11 are done. M11 now
+  depends on M9, not M10, because ruling D2 moved the remaining survey steps to 1.5.1.
+- **Still pending in plan P3:** the render and antigravity rows P3.8a, P3.8 and P3.5, which the pin PR did not do,
+  and P3.13.
+- **Closing conflict audit:** 12 findings, fixed in records 9.
