@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-12",
+  "date": "2026-12-12",
+  "requesting_agent": "security",
+  "author": "operator",
+  "key_id": "opr-2026-11",
+  "action_reviewed": "release-line-agentteams-1.5",
+  "verdict": "PASS",
+  "scope": "release-line-agentteams-1.5",
+  "conditions": "researchteam's toolchain.lock leaves the agentteams 1.4 line for the 1.5 line: agentteams.tag moves from v1.4.5 (5c2d1ac) to signed tag v1.5.3 (commit d616ea9ef8146d5aa69fa8fa531025316baa041c) across toolchain.lock, pyproject.toml extras, and .github/agentteams-autosync-ref. release/1.4 stays open for v1.4.N backports and does not move. agentteams is a first-party toolchain group member under the operator-signed toolchain-group.json file, so the pin move requires this repository's @security review and tracked decision specs in docs/release/. Operator ruled on 2026-12-12 that this line decision blocks PR #331. The pin does not merge until the signed-tag check of v1.5.3 against the release key (C1) passes. No constraint is relaxed and nothing is granted.",
+  "conditions_verified": "operator ruling in session (2026-12-12); agentteams v1.5.3 tag object 42821025f83078a1ebc842a8911c78f067b26292 peels to d616ea9ef8146d5aa69fa8fa531025316baa041c; v1.5.2 is an ancestor of v1.5.3; v1.5.3 released 2026-12-12 and marked Latest; it fixes GHSA-f5r8-788f-39f9 and GHSA-c747-wgxg-pgcw, which affect v1.4.5. Signed-tag check against the release key (C1): pending.",
+  "evidence": "docs/release-policy.md 'The 1.5 line'; Scope: moving toolchain.lock, pyproject.toml update/research extras, and .github/agentteams-autosync-ref from agentteams 1.4 (v1.4.5, 5c2d1ac) to agentteams 1.5 (v1.5.3, d616ea9e); pin review: docs/release/pin-agentteams-v1.5.3.decision-spec.json (PR #331).",
+  "derives_from": "release-policy-1.0",
+  "effect_grants": "",
+  "effect_targets": "toolchain.lock; pyproject.toml; .github/agentteams-autosync-ref",
+  "effect_relaxes": "",
+  "effect_destructive": "false",
+  "effect_cross_repo": "false",
+  "effect_bulk": "false"
+}
