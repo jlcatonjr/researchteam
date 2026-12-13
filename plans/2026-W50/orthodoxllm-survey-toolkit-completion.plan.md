@@ -260,3 +260,12 @@ points 2 and 5 together, "its own pull request each"), this entry governs.
   this plan's), #324 (the 1.2 projection; `ecaabe1`) and #325 (step G offline parts; `0dc1297`).
 - **Follow-ups sent to "step S2's list" on 2026-12-11** (the `survey_ledger.py` message, the expired sign-off
   check, `survey_verify.py` and `PYTHONPATH`, tag v1.4.5's version) were not taken by S2. They are row S2k.
+
+## Progress, later on 2026-12-12
+
+- **S2f and S2q done:** design notes merged as PRs #327 and #328; the fetcher (#329, row S2fm) and the runner
+  (#330, row S2qm) merged. Rulings are in the rows. `@security`'s SN-1 to SN-14 replace the S2a network
+  conditions, whose text was never recorded.
+- **The 191 `locator-missing` errors:** fetching alone cannot clear them (empty locators; rule 1.3). OrthodoxLLM
+  writes its locators first (row S2fx).
+- **New rows:** S2qa, S2qv, S2ql, S2fl, S2fx (pending); S2fm and S2qm (done, added because no row carried the builds).

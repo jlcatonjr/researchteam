@@ -246,7 +246,7 @@ has 24 columns since v1.4.1) and a scope table for the operator.
 **Mechanical check after round 2:** see the last line of this section, written by the check itself.
 
 
-Mechanical check, end of 2026-12-11 (rerun last): 142 steps in 11 steps files (2 blocked, 45 done, 95 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
+Mechanical check, end of 2026-12-11 (rerun last; superseded: rows were added on 2026-12-12, so these counts are out of date; to be re-run at the next close): 142 steps in 11 steps files (2 blocked, 45 done, 95 pending); every dependency id resolves; no cycle; Rule 9 columns in every file; files with a home path or user name: 0.
 
 ## Rulings and progress, 2026-12-11, later in the day
 
@@ -346,3 +346,11 @@ last entry of the day.)
   vantage-module studies; explorer 1.3; the author-study frame; the three toolkit commands), the low follow-up
   rows, and the items blocked on an agentteams release.
 - **Clearances not signed:** eleven `@security` clearances of 2026-12-11 and eleven of 2026-12-12.
+
+## Progress, later on 2026-12-12
+
+- **Merged**, each on the operator's live answer naming the pull request and head: #326 records (`a4b3425`), #327
+  fetch design note (`f4c01c4`), #328 query-plan design note (`eb8f71a`), #330 `survey-queryplan` (`8e6adaa`),
+  #329 `survey-fetch` (`1ad01fe`). The holds on S2f and S2q in the entry above are lifted; both are done.
+- **Open pull request:** #331, the agentteams v1.5.3 pin (row P3.14), waiting on operator conditions.
+- **Clearances not signed:** eleven of 2026-12-11 and twenty-one of 2026-12-12.
