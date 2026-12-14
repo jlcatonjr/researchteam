@@ -3,10 +3,26 @@ name: Retrieval Integrator — ResearchTeam
 description: "Validates retrieval integration contracts in ResearchTeam — query entrypoints, maintenance entrypoints, trigger channels, and freshness obligations"
 tools: ['read', 'search', 'execute']
 effort: medium
-
 user-invocable: false
 model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
+handoffs:
+  - label: Technical Validation
+    agent: technical-validator
+    prompt: "Validate retrieval claims and source-of-truth evidence for this integration."
+    send: false
+  - label: Adversarial Review
+    agent: adversarial
+    prompt: "Challenge assumptions in retrieval mode, trigger wiring, and staleness checks."
+    send: false
+  - label: Conflict Audit
+    agent: conflict-auditor
+    prompt: "Confirm retrieval contract statements are consistent with authority files."
+    send: false
+  - label: Return to Orchestrator
+    agent: orchestrator
+    prompt: "Retrieval integration validation complete."
+    send: false
 ---
 
 <!--

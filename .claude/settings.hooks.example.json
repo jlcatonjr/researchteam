@@ -197,9 +197,7 @@
       "Edit(/.goose/sandbox.sb)",
       "Edit(/.codex/config.toml)",
       "Edit(/.grok/config.toml)",
-      "Edit(/.grok/sandbox.toml)",
-      "Edit(/.agentteams/**)",
-      "Edit(/.claude/agents/**)"
+      "Edit(/.grok/sandbox.toml)"
     ]
   },
   "sandbox": {
@@ -217,14 +215,11 @@
         ".claude/agents/references/agent-privilege.json",
         ".claude/hooks/constitutional-gate.py",
         ".claude/agents/references/authorized-verify-keys",
-        "~/.config/agentteams/keys",
-        "~/.config/agentteams/verify-keys",
         ".claude",
         ".codex",
         ".github/agents",
         ".goose",
-        ".grok",
-        ".agentteams"
+        ".grok"
       ]
     }
   }

@@ -3,10 +3,18 @@ name: Cohesion Repairer — ResearchTeam
 description: "Repairs within-section cohesion failures in ResearchTeam deliverables — disjointedness, broken transitions, and missing argumentative spine; does not reorganize across sections"
 tools: ['read', 'edit', 'search']
 effort: medium
-
 user-invocable: false
 model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
+handoffs:
+  - label: Quality Re-Check
+    agent: quality-auditor
+    prompt: "Cohesion repairs applied. Re-check repaired sections."
+    send: false
+  - label: Return to Orchestrator
+    agent: orchestrator
+    prompt: "Cohesion repairs complete."
+    send: false
 ---
 
 <!-- AGENTTEAMS:BEGIN content v=1 -->

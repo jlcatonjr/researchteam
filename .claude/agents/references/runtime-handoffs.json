@@ -572,6 +572,29 @@
       ]
     },
     {
+      "agent": "visual-designer",
+      "handoffs": [
+        {
+          "label": "Convert Figure Format",
+          "agent": "format-converter",
+          "prompt": "Diagram is ready for format conversion.",
+          "send": false
+        },
+        {
+          "label": "Quality Check Figure",
+          "agent": "quality-auditor",
+          "prompt": "New or revised figure ready for quality check.",
+          "send": false
+        },
+        {
+          "label": "Return to Orchestrator",
+          "agent": "orchestrator",
+          "prompt": "Visual design work complete.",
+          "send": false
+        }
+      ]
+    },
+    {
       "agent": "retrieval-integrator",
       "handoffs": [
         {
