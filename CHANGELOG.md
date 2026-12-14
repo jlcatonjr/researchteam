@@ -5,6 +5,8 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.5.1 (tag `v1.5.1`, on `release/1.5`)
+
 ### security (agentteams 1.5.6)
 
 - **agentteams 1.5.6.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
