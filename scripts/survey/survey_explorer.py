@@ -87,8 +87,8 @@ sys.dont_write_bytecode = True
 
 from survey_cells import PASSAGE_COLUMNS, build, cell_period, frame_outcomes, is_counted, quoted_csv  # noqa: E402
 from survey_core import (  # noqa: E402
-    Finding, SurveyUsageError, fold_path, load_json_strict, parse_args, print_findings, q, read_capped, reason, safe,
-    sha256_bytes, symlink_components, usage_exit,
+    Finding, SurveyUsageError, fold_path, load_json_strict, parse_args, print_findings, q, read_capped, reason, refuse,
+    safe, sha256_bytes, symlink_components, usage_exit,
 )
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, REGISTRY_COLUMNS  # noqa: E402
 from survey_final import authors, csv_bytes, locate_in_study, merged_persons, roll_up, rollup_columns  # noqa: E402
@@ -122,11 +122,6 @@ MAP_KEY = "attribution_map"
 CONFIG = "explorer.json"
 MIXED = "mixed"
 DOWNGRADED = "downgraded from: "
-
-
-def refuse(msg: str) -> int:
-    print(safe(f"REFUSED: {msg}"))
-    return 1
 
 
 def parse(argv: list) -> tuple:
@@ -362,6 +357,76 @@ def read_input(root: Path, rel: str) -> tuple:
     return data, ""
 
 
+def _load_verified_rollup(root: Path, study, loaded, rollup_rel: str, rollup_rec: str) -> tuple:
+    """Load and verify the rollup file and its provenance record. Returns ``(rollup_data, rec_data, persons, rolled, code)``."""
+    spec = study.spec
+    rollup_data, error = read_input(root, rollup_rel)
+    if rollup_data is None:
+        return None, None, None, None, refuse(f"{error}; run survey-rollup first; nothing was written")
+    rec_data = None
+    if os.path.lexists(root.joinpath(*rollup_rec.split("/"))):
+        rec_data, error = read_input(root, rollup_rec)
+        if rec_data is None:
+            return None, None, None, None, refuse(f"{error}; nothing was written")
+    persons, merge_findings = merged_persons(study, overrides_bytes(study, loaded))
+    if merge_findings:
+        print_findings(merge_findings)
+        return None, None, None, None, refuse("the overrides file's merges cannot be read; nothing was written")
+    rolled = roll_up(study, loaded.rows, loaded.attribution, persons)
+    if rolled.findings or csv_bytes(rollup_columns(spec), rolled.rows) != rollup_data:
+        print_findings(rolled.findings)
+        return None, None, None, None, refuse(
+            f"{q(rollup_rel)} is not what survey-rollup gives from the study's inputs: run survey-rollup "
+            "again; nothing was written"
+        )
+    current = check_current(root, rollup_rec, expect_tool=ROLLUP_TOOL, expect_schema_version=spec["schema_version"])
+    if not current.built:
+        for why in current.reasons:
+            print(safe(f"note: {why}"))
+        if spec["status"] != "draft":
+            return None, None, None, None, refuse(
+                f"{q(rollup_rel)} is not a current output of survey-rollup; run it again first (4.6, lines "
+                "566-567); nothing was written"
+            )
+        print(safe(f"reported: the record of {q(rollup_rel)} does not match its inputs; a draft study runs the stage "
+                   "all the same (4.6, line 568)"))
+    return rollup_data, rec_data, persons, rolled, 0
+
+
+def _load_explorer_config(root: Path, spec: dict, config_rel: str, passages_rel: str) -> tuple:
+    """Load ``explorer.json``, check stale ``passages.csv`` when unmapped, and validate tiers/periods.
+    Returns ``(config_data, amap, periods, unplaced, findings, code)``."""
+    config_data, error = read_input(root, config_rel)
+    if config_data is None:
+        return None, None, None, None, [], refuse(
+            f"{error}: the projection reads the project's explorer.json (vocabularies and periods) from the "
+            "output folder; nothing was written"
+        )
+    config, errs = load_json_strict(config_data, config_rel)
+    if errs or not isinstance(config, dict):
+        print_findings(errs)
+        return None, None, None, None, [], refuse(f"{q(config_rel)} is not a JSON object; nothing was written")
+    declared = (spec["unit"].get("attribution") or {}).get("statuses")
+    amap, findings = attribution_map(config, config_rel, declared)
+    if MAP_KEY not in config:
+        # Not ruled by the operator; the tool's choice: a passages.csv left from a run with a map would be read by
+        # the exporter beside tables that no longer match it. The user removes it; the tool never deletes it.
+        stale = [rel for rel in (passages_rel, record_rel(passages_rel))
+                 if os.path.lexists(root.joinpath(*rel.split("/")))]
+        if stale:
+            print_findings([Finding("explorer-passages-stale", rel, f"explorer.json declares no {MAP_KEY}, so this run "
+                                    "writes no passages.csv; the stale file must be removed by the user (the tool "
+                                    "never deletes it)") for rel in stale])
+            return None, None, None, None, [], refuse(
+                "a passages.csv or its record from an earlier run is in the output folder; remove it first; "
+                "nothing was written"
+            )
+    findings += check_tiers(spec, config, config_rel)
+    periods, unplaced, period_findings = explorer_periods(spec, config, config_rel)
+    findings += period_findings
+    return config_data, amap, periods, unplaced, findings, 0
+
+
 def main(argv=None) -> int:
     try:
         root, project, final_arg, rollup_arg, out_arg = parse(sys.argv[1:] if argv is None else argv)
@@ -399,58 +464,12 @@ def main(argv=None) -> int:
     loaded, code = load_final(root, study, final_arg, out_rels + [rollup_rel])
     if loaded is None:
         return code
-    # The rollup: current, and exactly what survey-rollup gives from the inputs load_final hashed.
-    rollup_data, error = read_input(root, rollup_rel)
-    if rollup_data is None:
-        return refuse(f"{error}; run survey-rollup first; nothing was written")
-    rec_data = None
-    if os.path.lexists(root.joinpath(*rollup_rec.split("/"))):
-        rec_data, error = read_input(root, rollup_rec)
-        if rec_data is None:
-            return refuse(f"{error}; nothing was written")
-    persons, merge_findings = merged_persons(study, overrides_bytes(study, loaded))
-    if merge_findings:
-        print_findings(merge_findings)
-        return refuse("the overrides file's merges cannot be read; nothing was written")
-    rolled = roll_up(study, loaded.rows, loaded.attribution, persons)
-    if rolled.findings or csv_bytes(rollup_columns(spec), rolled.rows) != rollup_data:
-        print_findings(rolled.findings)
-        return refuse(f"{q(rollup_rel)} is not what survey-rollup gives from the study's inputs: run survey-rollup "
-                      "again; nothing was written")
-    current = check_current(root, rollup_rec, expect_tool=ROLLUP_TOOL, expect_schema_version=spec["schema_version"])
-    if not current.built:
-        for why in current.reasons:
-            print(safe(f"note: {why}"))
-        if spec["status"] != "draft":
-            return refuse(f"{q(rollup_rel)} is not a current output of survey-rollup; run it again first (4.6, lines "
-                          "566-567); nothing was written")
-        print(safe(f"reported: the record of {q(rollup_rel)} does not match its inputs; a draft study runs the stage "
-                   "all the same (4.6, line 568)"))
-    # explorer.json: the project's vocabularies and periods.
-    config_data, error = read_input(root, config_rel)
-    if config_data is None:
-        return refuse(f"{error}: the projection reads the project's explorer.json (vocabularies and periods) from the "
-                      "output folder; nothing was written")
-    config, errs = load_json_strict(config_data, config_rel)
-    if errs or not isinstance(config, dict):
-        print_findings(errs)
-        return refuse(f"{q(config_rel)} is not a JSON object; nothing was written")
-    declared = (spec["unit"].get("attribution") or {}).get("statuses")
-    amap, findings = attribution_map(config, config_rel, declared)
-    if MAP_KEY not in config:
-        # Not ruled by the operator; the tool's choice: a passages.csv left from a run with a map would be read by
-        # the exporter beside tables that no longer match it. The user removes it; the tool never deletes it.
-        stale = [rel for rel in (out_rels[3], record_rel(out_rels[3]))
-                 if os.path.lexists(root.joinpath(*rel.split("/")))]
-        if stale:
-            print_findings([Finding("explorer-passages-stale", rel, f"explorer.json declares no {MAP_KEY}, so this run "
-                                    "writes no passages.csv; the stale file must be removed by the user (the tool "
-                                    "never deletes it)") for rel in stale])
-            return refuse("a passages.csv or its record from an earlier run is in the output folder; remove it first; "
-                          "nothing was written")
-    findings += check_tiers(spec, config, config_rel)
-    periods, unplaced, period_findings = explorer_periods(spec, config, config_rel)
-    findings += period_findings
+    rollup_data, rec_data, persons, rolled, code = _load_verified_rollup(root, study, loaded, rollup_rel, rollup_rec)
+    if code != 0:
+        return code
+    config_data, amap, periods, unplaced, findings, code = _load_explorer_config(root, spec, config_rel, out_rels[3])
+    if code != 0:
+        return code
     # The rows, parsed from the bytes load_final hashed.
     ev_rel = study.paths["/evidence/file"].repo_rel
     reg_rp = study.paths.get("/identity/registry")

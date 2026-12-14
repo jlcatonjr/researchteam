@@ -138,39 +138,66 @@ def canonical_slugs(root: Path) -> set[str]:
     return folder_slugs(root, f"{canonical}/agents", ".md")
 
 
-def roster_problems(root: Path) -> list[str]:
-    """Every way the surfaces differ from the hub's roster beyond the listed gaps; empty when all agree."""
+def pinned_directory_problems(root: Path) -> list[str]:
+    """Compare agent FILES per surface for every directory surface listed in `.agentteams/pin.json`."""
     hub = canonical_slugs(root)
     problems: list[str] = []
     if not hub:
         problems.append("the canonical hub holds no agents")
-
-    surfaces: list[tuple[str, set[str], frozenset[str]]] = []
     for name in pinned_frameworks(root):
+        if name == "agents-md":
+            continue
         reader = READERS.get(name)
         if reader is None:
             problems.append(f"pin lists surface {name!r}, which has no roster reader in this test: add one")
             continue
-        surfaces.append((name, reader(root), KNOWN_GAPS.get(name, frozenset())))
+        problems.extend(_diff_surface(name, hub, reader(root), KNOWN_GAPS.get(name, frozenset())))
+    return problems
+
+
+def agents_md_roster_problems(root: Path) -> list[str]:
+    """Compare the `## Agent Team` roster TEXT in root `AGENTS.md` with the hub (separate from file surfaces)."""
+    if "agents-md" not in pinned_frameworks(root):
+        return []
+    hub = canonical_slugs(root)
+    return _diff_surface("agents-md", hub, agents_md_slugs(root), AGENTS_MD_KNOWN_GAP)
+
+
+def unpinned_surface_problems(root: Path) -> list[str]:
+    """Track unpinned `.agents/` folders separately; `.agents/agents/` is not in the pin so nothing maintains it."""
+    hub = canonical_slugs(root)
+    problems: list[str] = []
     for name, (folder, suffix, gap) in UNPINNED_SURFACES.items():
         if (root / folder).is_dir():
-            surfaces.append((name, folder_slugs(root, folder, suffix), gap))
+            problems.extend(_diff_surface(name, hub, folder_slugs(root, folder, suffix), gap))
         elif gap:
             problems.append(f"{name}: the folder {folder} is gone but its known-gap list is not empty: remove the list")
-
-    for name, slugs, known_gap in surfaces:
-        missing = hub - slugs
-        extra = slugs - hub
-        if extra:
-            problems.append(f"{name}: agents not in the canonical hub: {sorted(extra)}")
-        if missing - known_gap:
-            problems.append(f"{name}: missing agents (a new gap): {sorted(missing - known_gap)}")
-        if known_gap - missing:
-            problems.append(
-                f"{name}: listed gap now closed or no longer in the hub, remove from its known-gap list: "
-                f"{sorted(known_gap - missing)}"
-            )
     return problems
+
+
+def _diff_surface(name: str, hub: set[str], slugs: set[str], known_gap: frozenset[str]) -> list[str]:
+    problems: list[str] = []
+    missing = hub - slugs
+    extra = slugs - hub
+    if extra:
+        problems.append(f"{name}: agents not in the canonical hub: {sorted(extra)}")
+    if missing - known_gap:
+        problems.append(f"{name}: missing agents (a new gap): {sorted(missing - known_gap)}")
+    if known_gap - missing:
+        problems.append(
+            f"{name}: listed gap now closed or no longer in the hub, remove from its known-gap list: "
+            f"{sorted(known_gap - missing)}"
+        )
+    return problems
+
+
+def roster_problems(root: Path) -> list[str]:
+    """Every way the surfaces differ from the hub's roster beyond the listed gaps; empty when all agree."""
+    return (
+        pinned_directory_problems(root)
+        + agents_md_roster_problems(root)
+        + unpinned_surface_problems(root)
+    )
 
 
 # --- the committed repository -------------------------------------------------------------------------------
@@ -186,6 +213,21 @@ def test_directory_surfaces_hold_the_same_agents():
     union = set().union(*sets.values())
     gaps = {name: sorted(union - slugs) for name, slugs in sets.items() if union - slugs}
     assert not gaps, f"agents missing from directory surfaces: {gaps}. {FIX}"
+
+
+def test_pinned_directory_surfaces_match_hub():
+    problems = pinned_directory_problems(REPO)
+    assert not problems, "pinned directory surfaces differ from the hub:\n" + "\n".join(problems) + "\n" + FIX
+
+
+def test_agents_md_roster_text_matches_hub_apart_from_known_gaps():
+    problems = agents_md_roster_problems(REPO)
+    assert not problems, "AGENTS.md roster text differs from the hub:\n" + "\n".join(problems) + "\n" + FIX
+
+
+def test_unpinned_dot_agents_folders_apart_from_known_gaps():
+    problems = unpinned_surface_problems(REPO)
+    assert not problems, "unpinned .agents folders differ from the hub:\n" + "\n".join(problems) + "\n" + FIX
 
 
 def test_rosters_match_the_hub_apart_from_listed_gaps():

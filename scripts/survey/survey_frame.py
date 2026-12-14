@@ -46,8 +46,8 @@ sys.dont_write_bytecode = True
 from survey_cells import DROPPED_COLUMNS, PASSAGE_COLUMNS, build, drops_not_on_question, quoted_csv  # noqa: E402
 from survey_changelog import check_frame, frame_sha256, needed_entry, read_log  # noqa: E402
 from survey_core import (  # noqa: E402
-    Finding, SurveyUsageError, fold_path, parse_args, print_findings, q, read_capped, reason, safe, sha256_bytes,
-    unsafe_chars, usage_exit,
+    Finding, SurveyUsageError, fold_path, parse_args, print_findings, q, read_capped, reason, refuse, safe,
+    sha256_bytes, unsafe_chars, usage_exit,
 )
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS  # noqa: E402
 from survey_final import locate_in_study, merged_persons  # noqa: E402
@@ -70,10 +70,6 @@ CHANGE_FLAGS = ("--change-id", "--date", "--reason", "--results-seen")
 #: The passage registry's flag (13.6, version 2 only). Like every output flag it needs --passages, which is required.
 REGISTRY_FLAG = "--registry"
 
-
-def refuse(msg: str) -> int:
-    print(safe(f"REFUSED: {msg}"))
-    return 1
 
 
 def parse(argv: list) -> tuple:

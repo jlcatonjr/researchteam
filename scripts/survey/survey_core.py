@@ -504,7 +504,10 @@ def split_flags(argv: list, value_flags: tuple, switches: tuple, usage: str) -> 
         if args.count(flag) != 1 or args.index(flag) == len(args) - 1:
             raise SurveyUsageError(usage)
         i = args.index(flag)
-        found[flag] = args[i + 1]
+        val = args[i + 1]
+        if val.startswith("--"):
+            raise SurveyUsageError(usage)
+        found[flag] = val
         del args[i:i + 2]
     for flag in switches:
         if args.count(flag) > 1:
@@ -516,7 +519,7 @@ def split_flags(argv: list, value_flags: tuple, switches: tuple, usage: str) -> 
 
 
 def refuse(msg: str) -> int:
-    """Print ``REFUSED: <msg>`` and return exit code 1. Shared by ``survey-enumerate`` and ``survey-queryplan``."""
+    """Print ``REFUSED: <msg>`` and return exit code 1. Shared by the survey CLI modules."""
     print(safe(f"REFUSED: {msg}"))
     return 1
 

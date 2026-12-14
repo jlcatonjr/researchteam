@@ -38,8 +38,8 @@ sys.dont_write_bytecode = True
 from survey_attribution import columns as attribution_columns  # noqa: E402
 from survey_codes import CODES_COLUMNS, coded_outcomes  # noqa: E402
 from survey_core import (  # noqa: E402
-    Finding, SurveyUsageError, canonical_json, parse_args, print_findings, read_capped, reason, safe, sha256_bytes,
-    symlink_components, usage_exit,
+    Finding, SurveyUsageError, canonical_json, parse_args, print_findings, read_capped, reason, refuse, safe,
+    sha256_bytes, symlink_components, usage_exit,
 )
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, check_row_files  # noqa: E402
 from survey_final import locate_in_study  # noqa: E402
@@ -55,11 +55,6 @@ GATE = "S5"
 PASSES = ("A", "B")
 UNIT_FIELDS = ("unit_id", "person_id", "author_kind", "work", "locator")
 EVIDENCE_FIELDS = tuple(c for c in EVIDENCE_COLUMNS if c != "unit_id")
-
-
-def refuse(msg: str) -> int:
-    print(safe(f"REFUSED: {msg}"))
-    return 1
 
 
 def parse(argv: list) -> tuple:

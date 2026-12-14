@@ -33,7 +33,7 @@ sys.dont_write_bytecode = True
 from survey_attribution import columns as attribution_columns  # noqa: E402
 from survey_codes import CODES_COLUMNS, coded_outcomes  # noqa: E402
 from survey_core import (  # noqa: E402
-    SurveyUsageError, fold_path, load_json_strict, parse_args, print_findings, q, read_capped, reason, safe,
+    SurveyUsageError, fold_path, load_json_strict, parse_args, print_findings, q, read_capped, reason, refuse, safe,
     sha256_bytes, symlink_components, usage_exit,
 )
 from survey_evidence import check_row_files  # noqa: E402
@@ -49,11 +49,6 @@ PROG = "survey_finalize.py"
 TOOL = "survey-finalize"
 #: The gates the final codes' record lists (operator decision D6).
 GATES = ("S5",)
-
-
-def refuse(msg: str) -> int:
-    print(safe(f"REFUSED: {msg}"))
-    return 1
 
 
 def input_paths(study) -> list:
