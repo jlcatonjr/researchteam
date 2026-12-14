@@ -1576,14 +1576,16 @@ ruled; the tool's choice.
 - Gate S0's cover of the plan is reported by the runner as `query-plan-not-covered` in a version 0 or 1 study; in a
   version 2 study the validator's own `not-covered-s0` (13.8) refuses the study first.
 - `--verify` writes nothing and does not require S0 to run. Where S0 is `CLEARED`, a record's `s0` must equal S0's
-  current cleared manifest hash and that manifest must list the plan's current bytes, else the round fails; where S0's
+  current cleared manifest hash, or be an earlier S0 manifest that verifies now from the archive (13.12, ruled
+  2026-12-13), and S0's current manifest must list the plan's current bytes, else the round fails; where S0's
   state is anything else (agentteams absent, for example), the output says "S0 not checked" and a matching round is
   reported with that caveat, never as a plain match. It exits 0 when the log has no query-plan round. It re-runs only
   when some round names the current plan; a round naming an earlier plan or corpus is reported as not re-run and
   does not fail it. The Unicode version recorded is kept in the comparison and reported when it differs. It is to be
   run in CI before any freeze.
 - `--verify --strict` (plan row S2qv) also fails (exit 1) when S0 is not checked and when any query-plan round is
-  not re-run because it names an earlier plan or corpus; a log with no query-plan round still exits 0. CI runs it,
+  not re-run because it names an earlier plan or corpus; a log with no query-plan round still exits 0. A round
+  verified under an earlier S0 (13.12) counts as verified under `--strict`, with its own label. CI runs it,
   in the `survey sign-off` job where agentteams is installed, for every enumeration with a `query_plan` in every
   `Projects/*/study.json`; an unreadable specification fails the job.
 - `exhaustive-corpus`, when the current plan or corpus cannot be read or does not load, is reported not met with the
@@ -1743,3 +1745,39 @@ proposes. None is an operator ruling; each is listed so that it can be ruled.
   cannot be used; an uncleared S0 is reported in a dry run, not refused. A `--network` run exits 0 when every row was
   handled, whatever the fetches' reasons, and 1 on a refusal, a write failure or a scan finding. `--scan` exits 1 on
   any finding. A usage error exits 2.
+
+### 13.12 The S0 manifest archive, and verifying a round under an earlier S0 (change to 6.2 and 13.9)
+
+**Operator rulings, 2026-12-13** (`docs/design/survey-s0-manifest-archive.design-note.md`: Q1 adopt, Q2 counts under
+`--strict` with its own label, Q3 inside the ledger folder, Q4 no backfill; @security's six conditions in its
+section 3a are binding). The note governs where this summary is shorter.
+
+- **The archive.** `survey-manifest <project> S0` also writes the manifest's exact bytes to
+  `<ledger folder>/manifests/S0/sha256-<hash>.json`, where `<hash>` is the SHA-256 of those bytes. The file is
+  created exclusively (`O_EXCL`, no symbolic link followed, the two folders created as plain directories). A file
+  already there with the same bytes is left as it is; one with other bytes, or a symbolic link on the way, refuses
+  the command before anything is written. The archive copy is written before the request file is replaced, so a
+  failure leaves the old request intact. The command never rewrites or deletes an archive file. Only gate S0 is
+  archived. Manifests signed before this change are not archived (Q4).
+- **Append-only in git.** `scripts/survey/check_manifest_archive.py` (CI, the `survey sign-off` job) fails when a
+  tracked file under any `manifests/S0/` folder is modified, deleted, renamed or has its type changed relative to
+  `HEAD^1` (a pull request's base, or the previous `main`), and when an added file there is not named
+  `sha256-<64 lower-case hex>.json` or does not hash to its name. A change to that check, or a pull request that
+  deletes an archive file, needs a `@security` PASS naming those paths.
+- **Verifying an earlier S0.** Where S0 is `CLEARED` for its current manifest and that manifest lists the plan's
+  current bytes, `survey-queryplan --verify` accepts a round whose record's `s0` is not the current hash only when
+  all of these hold now: `s0` is 64 lower-case hex digits (checked before any path is built); the archive file is
+  read through no symbolic link, under the manifest cap, hashes to `s0`, is a well-formed manifest of gate S0 of
+  this project, lists the specification first, and lists the plan with the hash a manifest gives the bytes the round
+  ran; no family HALT binds gate S0 (else `UNAVAILABLE`, as for the current manifest) and no HALT row in the ledger
+  log names exactly `survey-signoff/S0/<study id>`, any action under that scope, or the archived action (a HALT on a
+  longer study id does not bind; a retraction is not counted; the tool's choice); and the sign-off of
+  `survey-signoff/S0/<study id>:sha256-<s0>` verifies by `verify_signoff` with the archive file as the request: the
+  tools' own rules on the deciding row (a retired or unknown key, an author off the list, a HALT or a non-PASS
+  fails) and agentteams' check, the file in both snapshots. The re-run must then give the stored record byte for
+  byte.
+- **Output.** Such a round prints `re-run; the record matches (verified under earlier S0 sha256-<s0>)`, always with
+  that label, under `--strict` too, where it counts as verified (Q2). A check that cannot be made (`UNAVAILABLE`,
+  agentteams absent for example) prints `S0 not checked for earlier S0 sha256-<s0>` and is never reported as a
+  match; `--strict` fails on it. Any other failure fails the round, as a record whose `s0` is not the current hash
+  failed before.

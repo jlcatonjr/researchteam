@@ -81,10 +81,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           persist-credentials: false
+          fetch-depth: 2  # HEAD^1, the base the archive check compares with
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
         with:
           python-version: "3.13"
+
+      # Contract 13.12 (plan row S2qb): the S0 manifest archive is append-only. Fails when a tracked file under a
+      # manifests/S0/ folder is modified or deleted relative to HEAD^1 (a pull request's base; the previous main).
+      - name: The S0 manifest archive is append-only
+        run: python -I scripts/survey/check_manifest_archive.py --base HEAD^1
 
       # Exact versions and hashes for pytest and for everything agentteams imports
       # (.github/ci/requirements-test.txt and requirements-agentteams.txt, vetted under S-10).

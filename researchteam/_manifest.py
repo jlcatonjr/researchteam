@@ -135,6 +135,8 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/survey/survey_plan.py",
     "scripts/survey/survey_plan_launch.py",
     "scripts/survey/survey_queryplan.py",
+    # The S0 manifest archive's append-only check, run in CI (contract 13.12, plan row S2qb).
+    "scripts/survey/check_manifest_archive.py",
     # OrthodoxLLM Item 1: formerly seeded at init only; now synced.
     ".github/agents/interpretation-advisor.agent.md",       # above-notes (see MERGE_STRATEGIES)
     ".github/agents/references/methodology/_TEMPLATE.methodology.guide.md",
