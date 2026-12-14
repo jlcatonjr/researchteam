@@ -145,3 +145,18 @@ plan.** They are now rows P9.12 to P9.17 of plan P9, listed for the operator, no
 (vantage module, evidence reader); moving the family-HALT scan in `scripts/survey/survey_ledger.py` to the
 upstream open-HALT listing; Python 3.14 in CI; removing the GitHub App installation from this repository; the old
 key's name still in the memory indexes; an upstream observation not yet passed on.
+
+## Adversarial qualifications (P9.4), 2026-12-14
+
+`@adversarial` (CONDITIONAL PASS, 2026-12-14) identified three qualifications applied here before P9.7 closes:
+
+1. **Omitted handoff items (`references/plans/post-1.3.0-high-items.handoff.md`):**
+   - `tmp/by-week/2026-W48/operator/` release cut logs (lines 108–112): already tracked as operator-held in Plan P8 item 7 (scrub and commit after operator review, or record not kept).
+   - Unconfirmed release-coordinator read / missing C6 before-note (lines 78–80) and unconfirmed upstream H3 request (lines 91–92): informational notices from 2026-11-26; superseded by subsequent 1.4.x and 1.5.x release coordination on the bus.
+2. **Scoped verification in section 3:**
+   - M1–M4 were not re-audited (cited commits `789bc4e`, `0e58084` only); M5 (H1) and M12 (daily summaries) were checked by status/file presence.
+   - H6 is closed **except** row `P9.13` (moving the interim family-HALT scan in `scripts/survey/survey_ledger.py` once upstream `agentteams` exposes a public open-HALT listing).
+   - M7/M8 merged PRs `#264` (`7db59bb`), `#265`, `#266` (`df97881`), `#267` (`f22ac9d`), `#268`, `#269` (`251b1f0`), `#270` (`aa578bc`), `#271`, `#272` (`599dc90`).
+3. **Per-row verification dates in section 1:** All section 1 verdicts were gathered on 2026-12-11 and audited on 2026-12-12 (only survey D part 2 and E were refreshed on 2026-12-12; G was subsequently merged in PRs #325/#329/#330 on 2026-12-12, and operator-held rows remain with Plan P8).
+4. **Picker rulings of 2026-12-14:** `P9.12` ruled Option A (spec-only v2 declared static CSV identity file hashed in S0; `evidence-plugin` stays refused); `S7b` ruled Option A (defer author-study frame until a concrete study needs it; `S7c` closed as not run).
+

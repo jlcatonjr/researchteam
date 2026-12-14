@@ -373,11 +373,10 @@ No project-specific style rules defined.
   scripts or records only in a session scratchpad, the system root (`/private/tmp`, `/tmp`), an
   ignored path (`tmp/`), a local `git stash`, or untracked files.
   - Anything worth keeping is committed to a tracked path and pushed:
-    - plans to `references/plans/`;
+    - plans to `plans/YYYY-Www/` (operator ruling R2, 2026-12-11; earlier plans remain archived under `references/plans/`);
     - release and signing records to `docs/release/`;
     - session records to `workSummaries/`.
-  - Rule 9 copies in `tmp/by-week/` are working copies; the tracked copy is the record, written
-    before the session closes.
+  - Rule 9 plans are authored directly in `plans/YYYY-Www/` and committed before the session closes; `tmp/by-week/` holds only legacy working copies and operator handoff scripts/logs.
   - Superseded work is pushed to an `archive/` branch, not stashed.
   - Scratch space outside the repository may hold only what can be rebuilt from public sources,
     and it is deleted when the session ends.
