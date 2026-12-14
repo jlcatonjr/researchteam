@@ -5,6 +5,20 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### feat (an append-only S0 manifest archive for survey-queryplan --verify; plan row S2qb)
+
+- `survey-manifest <project> S0` also writes the manifest's exact bytes to
+  `<ledger folder>/manifests/S0/sha256-<hash>.json`, created exclusively without following a symbolic link; an
+  existing archive file with other bytes refuses the command. No backfill of earlier manifests.
+- `survey-queryplan --verify` accepts a round recorded under an earlier S0 manifest when the archived manifest
+  hashes to its name, lists the specification and the plan's bytes, its sign-off verifies now (the gate module's
+  `verify_signoff`, with the archive file as the request) and no HALT binds the action, the study's S0 scope or the
+  gate. Such a round is always labelled "verified under earlier S0 sha256-<hash>" and counts as verified under
+  `--strict`. An `UNAVAILABLE` check is "S0 not checked". New contract section 13.12; 13.9 updated.
+- CI: `scripts/survey/check_manifest_archive.py` in the `survey sign-off` job fails when a tracked file under a
+  `manifests/S0/` folder is modified or deleted relative to `HEAD^1`; the job's checkout now uses
+  `fetch-depth: 2`. This touches `.github/workflows/tests.yml` (a PS-2 protected path).
+
 ### refactor (survey-queryplan follow-ups from PR #330; plan row S2ql)
 
 - `survey_core.split_flags` now parses the value flags and switches for both `survey-enumerate` and

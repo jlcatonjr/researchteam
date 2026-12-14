@@ -32,6 +32,13 @@ when every such round matches, 1 when one does not or the check cannot be made, 
 checked, and when a query-plan round of the log is not re-run because it ran an earlier plan or an earlier corpus:
 a round that was not re-checked against S0 and re-run is not counted as verified. A log with no query-plan round
 still exits 0.
+
+**An earlier S0** (contract 13.12; design note ``docs/design/survey-s0-manifest-archive.design-note.md``, ruled
+2026-12-13): a round whose ``s0`` is not S0's current hash still verifies, under ``--strict`` too, when the archived
+manifest ``<ledger>/manifests/S0/sha256-<s0>.json`` hashes to its name, lists the specification first and the plan's
+bytes, its sign-off verifies now (``survey_gates.verify_archived``), and no HALT binds it or the gate. Such a round
+is always printed with its own label, "verified under earlier S0 sha256-<s0>". An ``UNAVAILABLE`` sign-off check is
+"S0 not checked" for that round.
 """
 from __future__ import annotations
 
@@ -54,7 +61,9 @@ from survey_enumerate import (  # noqa: E402
     QUERY_PLAN, check_facts, current_hashes, known_ids, locate_enumeration, log_bytes, plan_checker, read_log,
     refuse_legacy_unrecorded, report_rule, share,
 )
-from survey_gates import CLEARED, RUNS, cleared_bytes, manifest_rel, require_gate  # noqa: E402
+from survey_gates import (  # noqa: E402
+    CLEARED, RUNS, UNAVAILABLE, cleared_bytes, manifest_rel, require_gate, verify_archived,
+)
 from survey_plan import (  # noqa: E402
     METHOD, build_record, check_record_doc, candidate_ok, listing_sha256, load_plan, method_of, read_contained,
     read_plan, record_rel,
@@ -284,13 +293,13 @@ def record_round(root, setup, found, limit, launcher, verifier) -> int:
     return 0
 
 
-def s0_check(study, plan_rel: str, plan_data: bytes, verifier) -> tuple:
+def s0_check(study, plan_rel: str, plan_data: bytes, verifier, ledger=None) -> tuple:
     """``(manifest sha256 or None, why not)`` for ``--verify``: S0's current cleared manifest hash, when S0 is declared
     and ``CLEARED`` and its manifest lists the plan's bytes; else None and the reason S0 is not checked."""
     if GATE not in study.spec["signoffs"]["gates"]:
         return None, f"gate {GATE} is not declared"
     try:
-        _decision, _record, status = require_gate(study, GATE, verifier=verifier)
+        _decision, _record, status = require_gate(study, GATE, ledger, verifier=verifier)
     except OSError as exc:
         return None, f"gate {GATE} cannot be read: {exc.strerror or type(exc).__name__}"
     if status.state != CLEARED:
@@ -324,7 +333,11 @@ def verify(root, setup, limit, launcher, verifier=None, strict=False) -> int:
             unchecked.append(Finding("query-plan-verify", f"round {r['round']}", "ran an earlier plan; not re-run"))
     if not current:
         return strict_end(unchecked) if strict else 0
-    s0_now, s0_why = s0_check(study, plan_rp.repo_rel, plan_data, verifier)
+    try:
+        ledger = survey_ledger.check_ledger(study)
+    except OSError as exc:
+        return refuse(f"the ledger folder cannot be read: {exc.strerror or type(exc).__name__}")
+    s0_now, s0_why = s0_check(study, plan_rp.repo_rel, plan_data, verifier, ledger)
     if s0_now == "":
         print_findings([Finding("query-plan-verify", f"gate {GATE}", s0_why)])
         return refuse("the plan is not the plan gate S0 cleared; the rounds cannot be verified")
@@ -351,10 +364,21 @@ def verify(root, setup, limit, launcher, verifier=None, strict=False) -> int:
         if why:
             failed.append(Finding("query-plan-verify", rec_rel, f"round {r['round']}: {why}"))
             continue
+        earlier = ""
         if s0_now is not None and doc["s0"] != s0_now:
-            failed.append(Finding("query-plan-verify", rec_rel, f"round {r['round']}: the record's s0 is not gate "
-                                  f"{GATE}'s current cleared manifest hash"))
-            continue
+            # 13.12: a round under an earlier S0 manifest, from the archive, re-checked now (@security, S2qa).
+            state, why = verify_archived(study, GATE, doc["s0"], ledger, verifier, [(plan_rp.repo_rel, plan_data)])
+            if state == UNAVAILABLE:
+                print(safe(f"round {r['round']}: S0 not checked for earlier S0 sha256-{doc['s0']}: {why}"))
+                unchecked.append(Finding("query-plan-verify", rec_rel, f"round {r['round']}: S0 not checked for "
+                                         f"earlier S0 sha256-{doc['s0']}: {why}"))
+                continue
+            if state != CLEARED:
+                failed.append(Finding("query-plan-verify", rec_rel, f"round {r['round']}: the record's s0 is not gate "
+                                      f"{GATE}'s current cleared manifest hash, and it is not an earlier S0 that "
+                                      f"verifies now (13.12): {why}"))
+                continue
+            earlier = f" (verified under earlier S0 sha256-{doc['s0']})"
         fresh = build_record(enumeration=enumeration["id"], round_no=int(r["round"]), plan_rel=plan_rp.repo_rel,
                              plan_sha=plan_sha, candidate=plan.candidate, result=result, s0=doc["s0"],
                              unicode_version=doc["fold"]["unicodedata"])
@@ -366,7 +390,7 @@ def verify(root, setup, limit, launcher, verifier=None, strict=False) -> int:
             note = "" if doc["fold"]["unicodedata"] == _unicode() else (
                 f" (recorded under Unicode {doc['fold']['unicodedata']}, re-run under {_unicode()})")
             caveat = "" if s0_now is not None else " (S0 not checked)"
-            print(safe(f"round {r['round']}: re-run; the record matches{note}{caveat}"))
+            print(safe(f"round {r['round']}: re-run; the record matches{earlier}{note}{caveat}"))
     if failed:
         print_findings(failed)
         return 1

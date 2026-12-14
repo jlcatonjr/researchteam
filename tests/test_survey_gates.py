@@ -471,7 +471,8 @@ def test_manifest_writes_the_file_and_prints_what_the_operator_signs(tmp_path):
     data = (root / rel).read_bytes()
     digest = _sha(data)
     assert code == 0 and data == gates.build_manifest(_study(root), "S0")
-    assert set(tree(root)) - set(before) == {rel}  # the manifest and nothing else
+    # the manifest and its archive copy (13.12), nothing else
+    assert set(tree(root)) - set(before) == {rel, f"{LEDGER}/manifests/S0/sha256-{digest}.json"}
     assert f"manifest_sha256: {digest}" in out
     assert "scope: survey-signoff/S0/tidebell-survey" in out
     assert f"action: survey-signoff/S0/tidebell-survey:sha256-{digest}" in out

@@ -67,6 +67,20 @@ def manifest_rel(ledger_rel: str, study_id: str, gate: str) -> str:
     return f"{ledger_rel}/references/{study_id}.{gate}.manifest.json"
 
 
+#: A manifest hash as the archive names it (13.12; @security condition 1 on S2qa): checked before any path is built.
+ARCHIVE_SHA = re.compile(r"[0-9a-f]{64}")
+
+
+def archive_rel(ledger_rel: str, gate: str, manifest_sha256: str) -> str:
+    """Where the append-only archive keeps a manifest's exact bytes (13.12; ruling Q3): ``<ledger folder>/manifests/
+    <gate>/sha256-<hash>.json``. Raises ValueError unless *manifest_sha256* is 64 lower-case hex digits."""
+    if not isinstance(manifest_sha256, str) or not ARCHIVE_SHA.fullmatch(manifest_sha256):
+        raise ValueError("not a SHA-256 in lower-case hex")
+    if gate not in GATES:
+        raise ValueError("not a gate")
+    return f"{ledger_rel}/manifests/{gate}/sha256-{manifest_sha256}.json"
+
+
 class ManifestError(Exception):
     """The manifest cannot be built: a covered file is missing or is not a regular file."""
 
@@ -222,7 +236,7 @@ def _snapshot(folder: Path, request: Path):
     return tuple(parts), keys, survey_ledger.parse_approvers(approver_bytes)
 
 
-def verify_signoff(study, gate: str, manifest_sha256: str, ledger, verifier) -> tuple:
+def verify_signoff(study, gate: str, manifest_sha256: str, ledger, verifier, request_rel: str = "") -> tuple:
     """The check of 6.2 for a gate whose request is exactly the current manifest. Returns ``(state, reason,
     evidence)``.
 
@@ -236,9 +250,12 @@ def verify_signoff(study, gate: str, manifest_sha256: str, ledger, verifier) -> 
        approver list from that snapshot: a failure is ``UNCLEARED``.
     4. agentteams' own check in a child process, about exactly the computed action; then a second snapshot, and any
        difference is ``UNAVAILABLE``. Only a well-formed "cleared" answer for exactly this action is ``CLEARED``
-       (``survey_verify.interpret``)."""
+       (``survey_verify.interpret``).
+
+    *request_rel* (13.12): another request file, an archived manifest, checked in the stored manifest's place. It is
+    in both snapshots and is the file agentteams hashes, so every step above applies to it unchanged."""
     folder = study.repo_root / ledger.rel
-    request = study.repo_root / manifest_rel(ledger.rel, study.spec["id"], gate)
+    request = study.repo_root / (request_rel or manifest_rel(ledger.rel, study.spec["id"], gate))
     act = action(gate, study.spec["id"], manifest_sha256)
     why = verifier.probe()
     if why:
@@ -426,3 +443,63 @@ def cleared_bytes(study, gate: str, status, items: list) -> list:
             findings.append(Finding("gate-bytes", rel, f"the bytes read are not the bytes gate {gate}'s cleared "
                                     "manifest lists for this file; nothing is run"))
     return findings
+
+
+def scope_halts(ledger, gate: str, study_id: str, manifest_sha256: str) -> list:
+    """HALT rows in the ledger log on the study's scope for *gate*, or on the archived action (13.12; @security
+    condition 3 on S2qa). Compared case-insensitively and across separators, as :func:`deciding_row` does. A later
+    retraction is not counted: the family scan's interim rule, applied here (the tool's choice)."""
+    sc = scope(gate, study_id).lower()
+    act = action(gate, study_id, manifest_sha256).lower()
+    prefixes = tuple(x + sep for x in (sc, act) for sep in "-_.:")
+    found = []
+    for row in ledger.rows:
+        if row["verdict"].strip().upper() != "HALT":
+            continue
+        reviewed = row["action_reviewed"].strip().lower()
+        if reviewed in (sc, act) or reviewed.startswith(prefixes):
+            found.append(f"a HALT row on {q(row['action_reviewed'])} (ledger log line {row['_line']}) binds every "
+                         "archived manifest of this gate")
+    return found
+
+
+def verify_archived(study, gate: str, manifest_sha256: str, ledger, verifier, items: list) -> tuple:
+    """An earlier manifest of *gate*, read from the archive (13.12): ``(state, reason)``. ``CLEARED`` only when every
+    check of 13.12 holds now; ``UNAVAILABLE`` means the sign-off was not checked, never that it verified; any other
+    failure is ``UNCLEARED``. *items* is ``[(repo_rel, bytes read)]``: each must be listed in the archived manifest
+    with the hash a manifest gives those bytes (6.1)."""
+    from survey_plan import read_contained  # imported here: survey_plan is a command module above this one
+    if not isinstance(manifest_sha256, str) or not ARCHIVE_SHA.fullmatch(manifest_sha256):
+        return UNCLEARED, "the record's s0 is not a SHA-256 in lower-case hex"
+    if ledger.rel is None or not ledger.ok:
+        return UNAVAILABLE, "the ledger folder is malformed"
+    if ledger.unavailable:
+        return UNAVAILABLE, "the HALT scan cannot be made: " + "; ".join(ledger.unavailable)
+    if gate in ledger.family_halts:
+        return UNCLEARED, "; ".join(ledger.family_halts[gate])
+    halts = scope_halts(ledger, gate, study.spec["id"], manifest_sha256)
+    if halts:
+        return UNCLEARED, "; ".join(halts)
+    rel = archive_rel(ledger.rel, gate, manifest_sha256)
+    data, errs = read_contained(study, rel, MAX_JSON_BYTES, "manifest-archive")
+    if errs:
+        return UNCLEARED, f"the archived manifest cannot be read: {errs[0].message}"
+    path = study.repo_root.joinpath(*rel.split("/"))
+    if os.path.islink(path) or not os.path.isfile(path):
+        return UNCLEARED, f"the archived manifest {q(rel)} is not a regular file"
+    if sha256_bytes(data) != manifest_sha256:
+        return UNCLEARED, f"the archived manifest {q(rel)} does not hash to its name"
+    bad = check_stored_manifest(data, gate, study.project, rel)
+    if bad:
+        return UNCLEARED, f"the archived manifest is malformed: {bad[0].message}"
+    files = load_json_strict(data, rel)[0]["files"]
+    first = files[0] if files else None
+    if not (first and first["path"] == study.spec_rel and ARCHIVE_SHA.fullmatch(first["sha256"])):
+        return UNCLEARED, "the archived manifest does not list the specification first, with a SHA-256 (6.1)"
+    entries = {e["path"]: e["sha256"] for e in files}
+    for item_rel, item in items:
+        hashed = item.replace(b"\r\n", b"\n") if item_rel.endswith(TEXT_SUFFIXES) else item
+        if entries.get(item_rel) != sha256_bytes(hashed):
+            return UNCLEARED, f"the archived manifest does not list {q(item_rel)} with the bytes the round ran"
+    state, why, _evidence = verify_signoff(study, gate, manifest_sha256, ledger, verifier, request_rel=rel)
+    return state, why
