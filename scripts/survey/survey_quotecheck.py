@@ -38,8 +38,8 @@ if str(HERE) not in sys.path:
 sys.dont_write_bytecode = True
 
 from survey_core import (  # noqa: E402
-    SOFT_HYPHEN, WIDER, Finding, SurveyUsageError, fold, parse_args, print_findings, q, read_capped, reason, safe,
-    usage_exit, wide,
+    SOFT_HYPHEN, WIDER, Finding, SurveyUsageError, fold, parse_args, print_findings, q, read_capped, reason, refuse,
+    safe, usage_exit, wide,
 )
 from survey_corpus import TEXT_POINTER, Corpus, folder, read_work  # noqa: E402
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, LOCUS, receipt_problem  # noqa: E402
@@ -113,10 +113,13 @@ def refind(quote: str, text: str) -> tuple:
     return False, False, False
 
 
-def splice(needle: str, text: str, wider: bool) -> bool:
+MAX_SPLICE_CHECKS = 10_000
+
+
+def splice(needle: str, text: str, wider: bool, *, max_checks: int = MAX_SPLICE_CHECKS) -> bool:
     """Whether every place the quotation matches crosses a line break in the stored text (a suspected splice across
     interleaved columns, 5.4 lines 785-789). A report only. It stops at the first match that crosses no line break,
-    and keeps no spans, so repetitive text costs no more memory than the text itself."""
+    and caps the number of match checks at *max_checks* so repetitive text stays bounded in time as well as memory."""
     mapped = folded_with_map(text, wider)
     if mapped is None:
         return False
@@ -124,16 +127,13 @@ def splice(needle: str, text: str, wider: bool) -> bool:
     start = hay.find(needle)
     if start == -1:
         return False
-    while start != -1:
+    checks = 0
+    while start != -1 and checks < max_checks:
+        checks += 1
         if text.find("\n", index[start], index[start + len(needle) - 1] + 1) == -1:
             return False
         start = hay.find(needle, start + 1)
     return True
-
-
-def refuse(msg: str) -> int:
-    print(safe(f"REFUSED: {msg}"))
-    return 1
 
 
 def main(argv=None) -> int:

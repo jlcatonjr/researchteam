@@ -743,3 +743,30 @@ def test_signed_a_signed_row_in_a_reordered_log_still_clears(signed):
     st = _real(root)
     assert st.state == "CLEARED", st.reason
 
+
+def test_signed_an_expired_pass_row_never_clears(signed):
+    """S2k: an Ed25519-signed PASS row whose ``expires_at`` is in the past must not clear the gate."""
+    from survey_signing import new_key, sign_row
+    root, act, _pem = signed
+    log = root / LEDGER / "references" / "security-decisions.log.csv"
+    log.write_text(",".join(ledger_mod.LOG_HEADER) + "\n")
+    pem = new_key(root / LEDGER)
+    sign_row(root / LEDGER, pem, act, expires_at="2020-01-01")
+    st = _real(root)
+    assert st.state == "UNCLEARED" and st.reason == gates.NOT_CLEARED
+
+
+def test_the_child_ignores_agentteams_on_pythonpath(tmp_path, monkeypatch):
+    """S2k: ``-I`` and the allowlist env keep ``PYTHONPATH`` out of the child so an untrusted ``agentteams`` on
+    ``PYTHONPATH`` is never loaded."""
+    fake_pkg = tmp_path / "pypath" / "agentteams"
+    fake_pkg.mkdir(parents=True)
+    (fake_pkg / "__init__.py").write_text("__version__ = '9.9.9'\n", encoding="utf-8")
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path / "pypath"))
+    monkeypatch.setattr(verify, "CHILD", "import json, os, sys; print(json.dumps({'pp': os.environ.get('PYTHONPATH'), "
+                                         "'in_path': sys.argv[1] in sys.path, 'isolated': sys.flags.isolated}))")
+    code, out = verify.run_child(tmp_path, tmp_path / "pypath", "scope", tmp_path / "m.json")
+    seen = json.loads(out)
+    assert code == 0 and seen == {"pp": None, "in_path": False, "isolated": 1}
+
+

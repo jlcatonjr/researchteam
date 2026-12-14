@@ -29,7 +29,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
-from survey_core import SurveyUsageError, parse_args, print_findings, safe, usage_exit  # noqa: E402
+from survey_core import SurveyUsageError, parse_args, print_findings, refuse, usage_exit  # noqa: E402
 from survey_final import csv_bytes, locate_in_study, merged_persons, roll_up, rollup_columns  # noqa: E402
 from survey_finalize import load_final, overrides_bytes, write_output  # noqa: E402
 from survey_provenance import gate_entries, make_record, record_bytes  # noqa: E402
@@ -38,11 +38,6 @@ from survey_spec import load_study  # noqa: E402
 PROG = "survey_rollup.py"
 TOOL = "survey-rollup"
 GATES = ("S5",)  # operator decision D6
-
-
-def refuse(msg: str) -> int:
-    print(safe(f"REFUSED: {msg}"))
-    return 1
 
 
 def parse(argv: list) -> tuple:

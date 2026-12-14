@@ -264,3 +264,11 @@ def test_a_highly_repetitive_text_is_checked_quickly():
     spaced = "a\n" * 5000  # every match of "a a" crosses a line break
     assert qc.refind("a a a", spaced) == (True, False, True)
     assert time.perf_counter() - start < 5
+
+
+def test_splice_is_bounded_by_max_checks():
+    """S2l: splice() stops after ``max_checks`` matches so pathological repetitive text is bounded in time."""
+    text = ("a\nb " * 25) + "a b"
+    assert qc.splice("a b", text, False) is False  # reaches the trailing unspliced match
+    assert qc.splice("a b", text, False, max_checks=5) is True  # stops before reaching the trailing match
+

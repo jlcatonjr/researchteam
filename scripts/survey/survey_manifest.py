@@ -23,7 +23,7 @@ if str(HERE) not in sys.path:
 sys.dont_write_bytecode = True
 
 from survey_core import (  # noqa: E402
-    MAX_JSON_BYTES, SurveyUsageError, parse_args, print_findings, read_capped, reason, safe, sha256_bytes,
+    MAX_JSON_BYTES, SurveyUsageError, parse_args, print_findings, read_capped, reason, refuse, safe, sha256_bytes,
     symlink_components, usage_exit,
 )
 from survey_gates import (  # noqa: E402
@@ -39,11 +39,6 @@ ARCHIVED_GATES = ("S0",)
 
 class ArchiveRefused(Exception):
     """The archive copy cannot be written without following a link or rewriting an archive file (13.12)."""
-
-
-def refuse(msg: str) -> int:
-    print(safe(f"REFUSED: {msg}"))
-    return 1
 
 
 def check_archive(root: Path, ledger_rel: str, gate: str, data: bytes) -> tuple:

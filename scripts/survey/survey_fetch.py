@@ -76,7 +76,7 @@ sys.dont_write_bytecode = True
 
 from survey_core import (  # noqa: E402
     DEFAULT_ROOT, MAX_JSON_BYTES, Finding, SurveyUsageError, fold, load_json_strict, print_findings, q, read_capped,
-    reason, safe, sha256_bytes, symlink_components, usage_exit,
+    reason, refuse as _core_refuse, safe, sha256_bytes, symlink_components, usage_exit,
 )
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, RECEIPT_KEYS, cites_receipt, receipt_id  # noqa: E402
 from survey_gates import CLEARED, cleared_bytes, gate_status  # noqa: E402
@@ -1308,8 +1308,7 @@ class Stop(Exception):
 
 
 def refuse(msg: str) -> int:
-    print(safe(f"REFUSED: {msg}; nothing was fetched or written"))
-    return 1
+    return _core_refuse(f"{msg}; nothing was fetched or written")
 
 
 def main(argv=None, verifier=None, resolver=None, opener=None, clock=None, sleep=None, now=None) -> int:

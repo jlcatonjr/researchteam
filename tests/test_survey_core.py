@@ -173,3 +173,12 @@ def test_the_code_is_python_3_10_syntax_and_standard_library_only():
                 assert name not in ("tomllib",), f"{path.name} imports {name}, which 3.10 lacks"
                 if stdlib is not None:
                     assert name in stdlib or name in own, f"{path.name} imports {name}"
+
+
+def test_split_flags_refuses_double_dash_value():
+    """S2ql deferred: a value flag followed immediately by another ``--flag`` is a usage error, not a value."""
+    with pytest.raises(core.SurveyUsageError):
+        core.split_flags(["--date", "--verify", "proj"], ("--date",), ("--verify",), "usage")
+    rest, found = core.split_flags(["--date", "2026-12-14", "--verify", "proj"], ("--date",), ("--verify",), "usage")
+    assert rest == ["proj"] and found == {"--date": "2026-12-14", "--verify": True}
+

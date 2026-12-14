@@ -303,3 +303,38 @@ def test_an_unknown_enumeration_is_refused(tmp_path):
     root = make_repo(tmp_path)
     code, out, _ = run(en, "--root", str(root), "tidebell", "nope")
     assert code == 1 and "[enumeration-unknown]" in out
+
+
+def test_empty_seeds_list_is_accepted_in_log_and_cli(tmp_path):
+    """S2l: an enumeration declaring an empty seeds list records rounds cleanly."""
+    root = make_repo(tmp_path, lambda s: s["enumerations"][0].__setitem__("seeds", []))
+    code, out, _ = _round(root, clear(root, "S0"), "a", "b")
+    assert code == 0, out
+
+
+def test_duplicate_seeds_are_accepted_without_double_counting(tmp_path):
+    """S2l: duplicate seed ids in the spec do not crash or mis-evaluate seed recovery."""
+    root = make_repo(tmp_path, lambda s: s["enumerations"][0].__setitem__("seeds", ["a", "a"]))
+    code, out, _ = _round(root, clear(root, "S0"), "a", "b")
+    assert code == 0, out
+
+
+def test_valid_row_followed_by_bad_closed_list_row_is_refused(tmp_path):
+    """S2l: a valid round followed by a malformed closed-list row in the log is refused."""
+    root = make_repo(tmp_path)
+    v = clear(root, "S0")
+    assert _round(root, v, "a", "b")[0] == 0
+    log = root / LOG
+    log.write_text(
+        log.read_text(encoding="utf-8") + f'"{ENUM}","2","2026-12-14","closed-list","","2","2","1.0000","c;d",""\n',
+        encoding="utf-8",
+    )
+    code, out, _ = _enum(root)
+    assert code == 1 and "REFUSED:" in out
+
+
+def test_double_dash_flag_value_is_refused(tmp_path):
+    """S2ql deferred: passing a ``--`` flag as the value of another flag exits 2."""
+    root = make_repo(tmp_path)
+    assert _enum(root, "--date", "--closed-list")[0] == 2
+
