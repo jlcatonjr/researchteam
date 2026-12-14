@@ -99,6 +99,21 @@ def test_an_archive_file_with_other_bytes_refuses_and_nothing_is_written(tmp_pat
     assert code == 1 and "exists with other bytes" in out and tree(root) == before, out
 
 
+def test_an_archive_write_failure_leaves_the_old_request_intact(tmp_path, monkeypatch):
+    root = make_plan_repo(tmp_path)
+    assert _manifest(root)[0] == 0
+    req = root / PLAN_MANIFEST_DIR / "lampwick-survey.S0.manifest.json"
+    old = req.read_bytes()
+    _retitle(root)
+
+    def fail(*a, **k):
+        raise sm.ArchiveRefused("forced")
+    monkeypatch.setattr(sm, "write_archive", fail)
+    code, out, _ = _manifest(root)
+    assert code == 1 and "forced" in out and "the request is unchanged" in out, out
+    assert req.read_bytes() == old
+
+
 def test_an_archive_folder_that_is_a_link_is_refused(tmp_path):
     root = make_plan_repo(tmp_path)
     (root / "elsewhere").mkdir()
@@ -186,11 +201,7 @@ def test_a_retired_or_unrecognised_key_fails(tmp_path):
     assert code == 1 and "retired-key" in out and "not a key file" in out, out
 
 
-@pytest.mark.parametrize("halted", ["scope", "action", "family"])
-def test_a_halt_on_the_scope_the_action_or_the_gate_family_fails(tmp_path, halted):
-    root, m1 = _earlier(tmp_path)
-    act = {"scope": "survey-signoff/S0/lampwick-survey", "action": sg.action("S0", "lampwick-survey", m1),
-           "family": "survey-signoff/S0"}[halted]
+def _halt(root, act):
     import csv
     import survey_ledger
     row = {c: "" for c in survey_ledger.LOG_HEADER}
@@ -200,10 +211,27 @@ def test_a_halt_on_the_scope_the_action_or_the_gate_family_fails(tmp_path, halte
     csv.writer(buf, lineterminator="\n").writerow([row[c] for c in survey_ledger.LOG_HEADER])
     with open(root / LOG, "a", encoding="utf-8", newline="") as fh:
         fh.write(buf.getvalue())
+
+
+@pytest.mark.parametrize("halted", ["scope", "scope-action", "action", "family"])
+def test_a_halt_on_the_scope_the_action_or_the_gate_family_fails(tmp_path, halted):
+    root, m1 = _earlier(tmp_path)
+    act = {"scope": "survey-signoff/S0/lampwick-survey", "action": sg.action("S0", "lampwick-survey", m1),
+           "scope-action": "survey-signoff/S0/lampwick-survey:sha256-" + "0" * 64,
+           "family": "survey-signoff/S0"}[halted]
+    _halt(root, act)
     code, out, _ = _verify(root, fake_verifier(), "--strict")
     assert code == 1 and "verified under earlier S0" not in out, out
     if halted != "family":  # a family HALT leaves the current S0 UNAVAILABLE: "S0 not checked"
         assert "HALT" in out, out
+
+
+def test_a_halt_on_a_longer_study_id_does_not_bind_this_study():
+    class L:
+        rows = [{"verdict": "HALT", "action_reviewed": "survey-signoff/S0/lampwick-survey-2", "_line": 2}]
+    assert sg.scope_halts(L, "S0", "lampwick-survey", "a" * 64) == []
+    L.rows[0]["action_reviewed"] = "survey-signoff/S0/lampwick-survey"
+    assert sg.scope_halts(L, "S0", "lampwick-survey", "a" * 64)
 
 
 def test_an_archived_manifest_that_does_not_list_the_plan_fails(tmp_path, monkeypatch):

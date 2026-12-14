@@ -15,6 +15,8 @@ import subprocess
 import sys
 
 ARCHIVE_DIR = re.compile(r"(?:^|/)manifests/S0/")
+# The SHA-256 pattern repeats survey_gates.ARCHIVE_SHA on purpose: CI runs this file with python -I, standalone,
+# so it imports nothing from the survey toolkit.
 ARCHIVE_NAME = re.compile(r"(?:.*/)?manifests/S0/sha256-([0-9a-f]{64})\.json")
 USAGE = "usage: check_manifest_archive.py [--base <git ref>]"
 
@@ -26,7 +28,7 @@ def _git(*args: str) -> bytes:
 def changes(base: str) -> list:
     """``[(status letter, path)]`` of the tracked changes from *base* to HEAD; a rename gives its old path as a
     deletion and its new path as an addition."""
-    out = _git("diff", "--no-renames", "--name-status", "-z", f"{base}", "HEAD", "--")
+    out = _git("diff", "--no-renames", "--name-status", "-z", base, "HEAD", "--")
     parts = out.split(b"\0")
     found = []
     for i in range(0, len(parts) - 1, 2):

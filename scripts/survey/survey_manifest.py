@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 import os
-import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -30,32 +29,21 @@ from survey_core import (  # noqa: E402
 from survey_gates import (  # noqa: E402
     GATES, ManifestError, action, archive_rel, build_manifest, check_stored_manifest, manifest_rel, scope,
 )
-
-#: The gates whose manifests are archived (13.12): S0 only, as ruled.
-ARCHIVED_GATES = ("S0",)
 from survey_ledger import check_ledger  # noqa: E402
 from survey_spec import load_study  # noqa: E402
 
 PROG = "survey_manifest.py"
+#: The gates whose manifests are archived (13.12): S0 only, as ruled.
+ARCHIVED_GATES = ("S0",)
+
+
+class ArchiveRefused(Exception):
+    """The archive copy cannot be written without following a link or rewriting an archive file (13.12)."""
 
 
 def refuse(msg: str) -> int:
     print(safe(f"REFUSED: {msg}"))
     return 1
-
-
-def _read_nofollow(path: Path) -> bytes | None:
-    """The bytes of a regular file opened without following a symbolic link, at most the manifest cap; None when it
-    is larger. Raises OSError (a link, with ``O_NOFOLLOW``, included)."""
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise OSError(0, "not a regular file")
-        with os.fdopen(fd, "rb", closefd=False) as fh:
-            data = fh.read(MAX_JSON_BYTES + 1)
-    finally:
-        os.close(fd)
-    return None if len(data) > MAX_JSON_BYTES else data
 
 
 def check_archive(root: Path, ledger_rel: str, gate: str, data: bytes) -> tuple:
@@ -68,7 +56,7 @@ def check_archive(root: Path, ledger_rel: str, gate: str, data: bytes) -> tuple:
     path = root.joinpath(*rel.split("/"))
     if os.path.lexists(path):
         try:
-            old = _read_nofollow(path)
+            old = read_capped(path, MAX_JSON_BYTES)
         except OSError as exc:
             return "", f"the archive file {rel} cannot be read: {reason(exc)}; nothing was written"
         if old != data:
@@ -79,25 +67,27 @@ def check_archive(root: Path, ledger_rel: str, gate: str, data: bytes) -> tuple:
 
 def write_archive(root: Path, rel: str, data: bytes) -> str:
     """Create the archive file exclusively (``O_EXCL``, no symbolic link followed); ``"unchanged"`` when it already
-    holds these bytes (checked again here). Creates the ``manifests/<gate>`` folders as plain directories."""
+    holds these bytes (read again here). Creates the ``manifests/<gate>`` folders as plain directories. Raises
+    ArchiveRefused, or OSError when the file system refuses."""
     path = root.joinpath(*rel.split("/"))
     parts = rel.split("/")
     for i in range(len(parts) - 3, len(parts) - 1):  # <ledger>/manifests and <ledger>/manifests/<gate>
+        here = "/".join(parts[: i + 1])
         folder = root.joinpath(*parts[: i + 1])
         if os.path.islink(folder):
-            raise OSError(0, f"{'/'.join(parts[: i + 1])} is a symbolic link")
+            raise ArchiveRefused(f"{here} is a symbolic link")
         if not os.path.lexists(folder):
             os.mkdir(folder, 0o755)
         elif not os.path.isdir(folder):
-            raise OSError(0, f"{'/'.join(parts[: i + 1])} is not a directory")
+            raise ArchiveRefused(f"{here} is not a directory")
     if symlink_components(root, rel):
-        raise OSError(0, "a component of the path is a symbolic link")
+        raise ArchiveRefused("a component of the path is a symbolic link")
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
     try:
         fd = os.open(path, flags, 0o644)
     except FileExistsError:
-        if _read_nofollow(path) != data:
-            raise OSError(0, "the archive file exists with other bytes") from None
+        if read_capped(path, MAX_JSON_BYTES) != data:
+            raise ArchiveRefused("the archive file exists with other bytes") from None
         return "unchanged"
     try:
         with os.fdopen(fd, "wb") as fh:
@@ -151,6 +141,13 @@ def main(argv=None) -> int:
         archived, why = check_archive(root, ledger.rel, gate, data)
         if why:
             return refuse(why)
+    # The archive copy before the request: a failure here leaves the old request as it was.
+    arc_state = ""
+    if archived:
+        try:
+            arc_state = write_archive(root, archived, data)
+        except (ArchiveRefused, OSError) as exc:
+            return refuse(f"the archive copy {archived} was not written: {reason(exc)}; the request is unchanged")
     if state == "wrote":
         # The folder was checked above; check again just before writing that no component became a link.
         links = symlink_components(root, rel.rsplit("/", 1)[0])
@@ -169,10 +166,6 @@ def main(argv=None) -> int:
     digest = sha256_bytes(data)
     print(safe(f"{state}: {rel}"))
     if archived:
-        try:
-            arc_state = write_archive(root, archived, data)
-        except OSError as exc:
-            return refuse(f"the archive copy {archived} was not written: {reason(exc)}")
         print(safe(f"archive {arc_state}: {archived}"))
     print(f"manifest_sha256: {digest}")
     print(f"scope: {scope(gate, spec['id'])}")

@@ -36,8 +36,8 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from survey_core import (  # noqa: E402
-    MAX_JSON_BYTES, Finding, canonical_json, fold, load_json_strict, q, read_capped, reason, sha256_bytes, symlink_components,
-    unsafe_chars, wide,
+    MAX_JSON_BYTES, Finding, canonical_json, fold, load_json_strict, q, read_capped, read_contained, reason, sha256_bytes,
+    symlink_components, unsafe_chars, wide,
 )
 from survey_corpus import TEXT_POINTER, Corpus, folder, read_work  # noqa: E402
 from survey_evidence import LOCUS  # noqa: E402
@@ -427,24 +427,6 @@ def read_plan(study, index: int) -> tuple:
                                     "plan is JSON (format version 1)")]
     data, errs = read_contained(study, rp.repo_rel, MAX_JSON_BYTES, "query-plan-read")
     return (rp, data, []) if not errs else (None, None, errs)
-
-
-def read_contained(study, rel: str, cap: int, rule: str) -> tuple:
-    """``(bytes, [])`` or ``(None, findings)``: a regular file at *rel* reached through no symbolic link, at most
-    *cap* bytes."""
-    links = symlink_components(study.repo_root, rel)
-    if links:
-        return None, [Finding(rule, rel, f"a component of {q(rel)} is a symbolic link ({', '.join(map(q, links))})")]
-    path = study.repo_root.joinpath(*rel.split("/"))
-    if not os.path.lexists(path):
-        return None, [Finding(rule, rel, f"{q(rel)} does not exist")]
-    try:
-        data = read_capped(path, cap)
-    except OSError as exc:
-        return None, [Finding(rule, rel, f"{q(rel)} cannot be read: {reason(exc)}")]
-    if data is None:
-        return None, [Finding(rule, rel, f"{q(rel)} is larger than {cap} bytes")]
-    return data, []
 
 
 # --------------------------------------------------------------------------- the corpus

@@ -22,7 +22,7 @@ import survey_ledger
 import survey_verify
 from survey_core import (
     GATES, MAX_JSON_BYTES, TEXT_SUFFIXES, Finding, canonical_json, file_identity, file_sha256, load_json_strict,
-    read_capped, q, reason, sha256_bytes,
+    read_capped, read_contained, q, reason, sha256_bytes,
 )
 
 __all__ = ["GATES"]  # re-exported: the commands take the gate list from here or from survey_core
@@ -159,15 +159,19 @@ def deciding_row(rows: list, act: str):
     or another hash never decides. After a retraction no earlier permission survives: the HALT behind a retraction
     decides, never an older PASS. The header's set of columns (``survey_ledger.LOG_HEADER``) has no ``consumed`` column, so such
     a log is refused; a check spends nothing (6.2, line 889)."""
-    want = act.strip().lower()
-    suffixed = tuple(want + sep for sep in "-_.:")
     for row in reversed(rows):
         if row["verdict"].strip().upper() == "HALT-RETRACTED":
             continue
-        reviewed = row["action_reviewed"].strip().lower()
-        if reviewed == want or reviewed.startswith(suffixed):
+        if names_action(row["action_reviewed"], act):
             return row
     return None
+
+
+def names_action(reviewed: str, act: str) -> bool:
+    """Whether a row's ``action_reviewed`` names *act*: equal, or *act* followed by one of ``- _ . :`` (ids are
+    matched across separators), compared case-insensitively after stripping."""
+    want, cell = act.strip().lower(), reviewed.strip().lower()
+    return cell == want or cell.startswith(tuple(want + sep for sep in "-_.:"))
 
 
 def row_author(row: dict) -> str:
@@ -436,28 +440,35 @@ def cleared_bytes(study, gate: str, status, items: list) -> list:
     if sha256_bytes(manifest) != status.manifest_sha256:
         return [Finding("gate-bytes", where, "a covered file changed after the gate was checked; nothing is run")]
     entries = {e["path"]: e["sha256"] for e in load_json_strict(manifest, where)[0]["files"]}
-    findings = []
+    return [Finding("gate-bytes", rel, f"the bytes read are not the bytes gate {gate}'s cleared manifest lists for "
+                    "this file; nothing is run") for rel in _unlisted(entries, items)]
+
+
+def _unlisted(entries: dict, items: list) -> list:
+    """The paths of *items* (``[(repo_rel, bytes read)]``) whose bytes, hashed as a manifest hashes them (6.1: a text
+    file's CR LF read as LF), are not their entry in *entries* (``{path: sha256}``)."""
+    bad = []
     for rel, data in items:
         hashed = data.replace(b"\r\n", b"\n") if rel.endswith(TEXT_SUFFIXES) else data
         if entries.get(rel) != sha256_bytes(hashed):
-            findings.append(Finding("gate-bytes", rel, f"the bytes read are not the bytes gate {gate}'s cleared "
-                                    "manifest lists for this file; nothing is run"))
-    return findings
+            bad.append(rel)
+    return bad
 
 
 def scope_halts(ledger, gate: str, study_id: str, manifest_sha256: str) -> list:
     """HALT rows in the ledger log on the study's scope for *gate*, or on the archived action (13.12; @security
-    condition 3 on S2qa). Compared case-insensitively and across separators, as :func:`deciding_row` does. A later
-    retraction is not counted: the family scan's interim rule, applied here (the tool's choice)."""
+    condition 3 on S2qa). The scope is matched exactly, or followed by ``:`` (any action of that scope, fail closed),
+    never as a prefix of a longer study id (a HALT on ``foo`` does not bind ``foo-bar``); the archived action is
+    matched as :func:`deciding_row` matches it (:func:`names_action`). Case-insensitive. A later retraction is not
+    counted: the family scan's interim rule, applied here (the tool's choice)."""
     sc = scope(gate, study_id).lower()
-    act = action(gate, study_id, manifest_sha256).lower()
-    prefixes = tuple(x + sep for x in (sc, act) for sep in "-_.:")
+    act = action(gate, study_id, manifest_sha256)
     found = []
     for row in ledger.rows:
         if row["verdict"].strip().upper() != "HALT":
             continue
         reviewed = row["action_reviewed"].strip().lower()
-        if reviewed in (sc, act) or reviewed.startswith(prefixes):
+        if reviewed == sc or reviewed.startswith(sc + ":") or names_action(reviewed, act):
             found.append(f"a HALT row on {q(row['action_reviewed'])} (ledger log line {row['_line']}) binds every "
                          "archived manifest of this gate")
     return found
@@ -467,8 +478,8 @@ def verify_archived(study, gate: str, manifest_sha256: str, ledger, verifier, it
     """An earlier manifest of *gate*, read from the archive (13.12): ``(state, reason)``. ``CLEARED`` only when every
     check of 13.12 holds now; ``UNAVAILABLE`` means the sign-off was not checked, never that it verified; any other
     failure is ``UNCLEARED``. *items* is ``[(repo_rel, bytes read)]``: each must be listed in the archived manifest
-    with the hash a manifest gives those bytes (6.1)."""
-    from survey_plan import read_contained  # imported here: survey_plan is a command module above this one
+    with the hash a manifest gives those bytes (6.1). A family HALT on the gate gives ``UNAVAILABLE``, as in
+    :func:`gate_status`."""
     if not isinstance(manifest_sha256, str) or not ARCHIVE_SHA.fullmatch(manifest_sha256):
         return UNCLEARED, "the record's s0 is not a SHA-256 in lower-case hex"
     if ledger.rel is None or not ledger.ok:
@@ -476,7 +487,7 @@ def verify_archived(study, gate: str, manifest_sha256: str, ledger, verifier, it
     if ledger.unavailable:
         return UNAVAILABLE, "the HALT scan cannot be made: " + "; ".join(ledger.unavailable)
     if gate in ledger.family_halts:
-        return UNCLEARED, "; ".join(ledger.family_halts[gate])
+        return UNAVAILABLE, "; ".join(ledger.family_halts[gate])
     halts = scope_halts(ledger, gate, study.spec["id"], manifest_sha256)
     if halts:
         return UNCLEARED, "; ".join(halts)
@@ -484,9 +495,6 @@ def verify_archived(study, gate: str, manifest_sha256: str, ledger, verifier, it
     data, errs = read_contained(study, rel, MAX_JSON_BYTES, "manifest-archive")
     if errs:
         return UNCLEARED, f"the archived manifest cannot be read: {errs[0].message}"
-    path = study.repo_root.joinpath(*rel.split("/"))
-    if os.path.islink(path) or not os.path.isfile(path):
-        return UNCLEARED, f"the archived manifest {q(rel)} is not a regular file"
     if sha256_bytes(data) != manifest_sha256:
         return UNCLEARED, f"the archived manifest {q(rel)} does not hash to its name"
     bad = check_stored_manifest(data, gate, study.project, rel)
@@ -496,10 +504,8 @@ def verify_archived(study, gate: str, manifest_sha256: str, ledger, verifier, it
     first = files[0] if files else None
     if not (first and first["path"] == study.spec_rel and ARCHIVE_SHA.fullmatch(first["sha256"])):
         return UNCLEARED, "the archived manifest does not list the specification first, with a SHA-256 (6.1)"
-    entries = {e["path"]: e["sha256"] for e in files}
-    for item_rel, item in items:
-        hashed = item.replace(b"\r\n", b"\n") if item_rel.endswith(TEXT_SUFFIXES) else item
-        if entries.get(item_rel) != sha256_bytes(hashed):
-            return UNCLEARED, f"the archived manifest does not list {q(item_rel)} with the bytes the round ran"
+    unlisted = _unlisted({e["path"]: e["sha256"] for e in files}, items)
+    if unlisted:
+        return UNCLEARED, f"the archived manifest does not list {q(unlisted[0])} with the bytes the round ran"
     state, why, _evidence = verify_signoff(study, gate, manifest_sha256, ledger, verifier, request_rel=rel)
     return state, why

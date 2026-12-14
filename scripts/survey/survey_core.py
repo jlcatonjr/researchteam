@@ -248,6 +248,25 @@ def read_capped(path: Path, cap: int) -> bytes | None:
     return None if len(data) > cap else data
 
 
+def read_contained(study, rel: str, cap: int, rule: str) -> tuple:
+    """``(bytes, [])`` or ``(None, findings)``: the one reader of a contained regular file. *rel* is reached through
+    no symbolic link in any component (:func:`symlink_components`), the file is opened without following a final
+    link and checked as a regular file on its descriptor (:func:`read_capped`), and holds at most *cap* bytes."""
+    links = symlink_components(study.repo_root, rel)
+    if links:
+        return None, [Finding(rule, rel, f"a component of {q(rel)} is a symbolic link ({', '.join(map(q, links))})")]
+    path = study.repo_root.joinpath(*rel.split("/"))
+    if not os.path.lexists(path):
+        return None, [Finding(rule, rel, f"{q(rel)} does not exist")]
+    try:
+        data = read_capped(path, cap)
+    except OSError as exc:
+        return None, [Finding(rule, rel, f"{q(rel)} cannot be read: {reason(exc)}")]
+    if data is None:
+        return None, [Finding(rule, rel, f"{q(rel)} is larger than {cap} bytes")]
+    return data, []
+
+
 class TooLarge(OSError):
     """The file holds more bytes than the cap allows; it was not read to the end."""
 

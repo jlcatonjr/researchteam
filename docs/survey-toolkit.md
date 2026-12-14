@@ -1756,7 +1756,8 @@ section 3a are binding). The note governs where this summary is shorter.
   `<ledger folder>/manifests/S0/sha256-<hash>.json`, where `<hash>` is the SHA-256 of those bytes. The file is
   created exclusively (`O_EXCL`, no symbolic link followed, the two folders created as plain directories). A file
   already there with the same bytes is left as it is; one with other bytes, or a symbolic link on the way, refuses
-  the command before anything is written. The command never rewrites or deletes an archive file. Only gate S0 is
+  the command before anything is written. The archive copy is written before the request file is replaced, so a
+  failure leaves the old request intact. The command never rewrites or deletes an archive file. Only gate S0 is
   archived. Manifests signed before this change are not archived (Q4).
 - **Append-only in git.** `scripts/survey/check_manifest_archive.py` (CI, the `survey sign-off` job) fails when a
   tracked file under any `manifests/S0/` folder is modified, deleted, renamed or has its type changed relative to
@@ -1768,8 +1769,9 @@ section 3a are binding). The note governs where this summary is shorter.
   all of these hold now: `s0` is 64 lower-case hex digits (checked before any path is built); the archive file is
   read through no symbolic link, under the manifest cap, hashes to `s0`, is a well-formed manifest of gate S0 of
   this project, lists the specification first, and lists the plan with the hash a manifest gives the bytes the round
-  ran; no family HALT binds gate S0 and no HALT row in the ledger log names `survey-signoff/S0/<study id>` or the
-  archived action (a retraction is not counted; the tool's choice); and the sign-off of
+  ran; no family HALT binds gate S0 (else `UNAVAILABLE`, as for the current manifest) and no HALT row in the ledger
+  log names exactly `survey-signoff/S0/<study id>`, any action under that scope, or the archived action (a HALT on a
+  longer study id does not bind; a retraction is not counted; the tool's choice); and the sign-off of
   `survey-signoff/S0/<study id>:sha256-<s0>` verifies by `verify_signoff` with the archive file as the request: the
   tools' own rules on the deciding row (a retired or unknown key, an author off the list, a HALT or a non-PASS
   fails) and agentteams' check, the file in both snapshots. The re-run must then give the stored record byte for
