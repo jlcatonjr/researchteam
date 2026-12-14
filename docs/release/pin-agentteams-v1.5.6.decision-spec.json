@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-14",
+  "date": "2026-12-14",
+  "requesting_agent": "security",
+  "author": "operator",
+  "key_id": "opr-2026-11",
+  "action_reviewed": "pin-agentteams-v1.5.6",
+  "verdict": "CONDITIONAL PASS",
+  "scope": "pin-agentteams-v1.5.6",
+  "conditions": "Pin = peeled commit of the signed tag v1.5.6 (tag object 3217636f7259f5ed61a214f58a104204976cb436, peeled 3347acb3a53390fbab3ca2ba603f9918cab93fda), replacing v1.5.3 (d616ea9ef8146d5aa69fa8fa531025316baa041c). Security remediation: v1.5.6 fixes GHSA-56wg-549p-hvwm (signed merge and toolchain authorizations trusted a verify key read from the working copy; affected <=1.5.5). Adopted inside the 14-day cooldown under the first-party toolchain group exemption (.agentteams/toolchain-group.json, scope s10-cooldown) and the vulnerability-remediation carve-out. Conditions: C1 agentteams --verify-toolchain-pin toolchain.lock with the release key returns 0; C2 known-vulnerability search; C3 latest-stable rule; C4 decisions log and toolchain-group file verify under agentteams 1.5.6, run from a full clone (not a linked worktree), with the toolchain-group file and the verify keys it names byte-identical on the default branch; C5 v1.5.3 commits not in v1.5.6 are accounted for; C6 this decision spec; C7 CI green on the PR head.",
+  "conditions_verified": "Run by the agent session on 2026-12-14 from a scratch agentteams clone. git ls-remote / rev-parse confirm tag object 3217636f and peeled commit 3347acb3. C2 (part): git merge-base --is-ancestor v1.5.3 v1.5.6 true; git diff v1.5.3 v1.5.6 -- pyproject.toml changes only version = \"1.5.3\" -> \"1.5.6\" (no dependency change); advisory GHSA-56wg-549p-hvwm lists 1.5.6 as patched (<= 1.5.5 vulnerable). C3: gh release list shows v1.5.6 (2026-12-14T10:18:44Z) as Latest, no newer stable. C5: git cherry v1.5.6 v1.5.3 lists no commit missing from v1.5.6. Also: the three scripts/term-index-core files are byte-identical between v1.5.3 and v1.5.6 (git diff empty for agentteams/_term_text.py, agentteams/term_index.py, LICENSE). Default-branch keys: main tracks .github/agents/references/authorized-verify-keys/opr-2026-11.pub.pem, .codex/agents/references/authorized-verify-keys/opr-2026-11.pub.pem and .agentteams/toolchain-group.json. PENDING: C1, C2 (pip-audit), C4 (operator, with agentteams 1.5.6 installed, from a full clone), C7.",
+  "evidence": "Scope: toolchain.lock, pyproject.toml (update and research extras), .github/agentteams-autosync-ref, scripts/term-index-core/PINNED.json, tests/test_term_core_pin.py, docs/term-index-protocol.md, CHANGELOG.md: agentteams d616ea9ef8146d5aa69fa8fa531025316baa041c (v1.5.3) -> 3347acb3a53390fbab3ca2ba603f9918cab93fda (v1.5.6).",
+  "derives_from": "release-policy-1.0; s10-first-party-releases-2026-11",
+  "effect_grants": "",
+  "effect_targets": "toolchain.lock; pyproject.toml; .github/agentteams-autosync-ref; scripts/term-index-core/PINNED.json",
+  "effect_relaxes": "",
+  "effect_destructive": "false",
+  "effect_cross_repo": "false",
+  "effect_bulk": "false"
+}

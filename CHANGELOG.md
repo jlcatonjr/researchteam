@@ -5,6 +5,17 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### security (agentteams 1.5.6)
+
+- **agentteams 1.5.6.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, and `scripts/term-index-core/PINNED.json` move from `agentteams` `v1.5.3`
+  (`d616ea9e`) to signed tag `v1.5.6` (tag object `3217636f`, peeled commit `3347acb3`). It fixes GHSA-56wg-549p-hvwm
+  (signed merge and toolchain authorizations trusted a verify key read from the working copy; affected <= 1.5.5).
+  A signed authorization and its verify key now count only once merged to the default branch, and gated verbs refuse
+  a linked worktree. This repository already tracks its `opr-2026-11` verify keys on `main`. The three copied
+  term-index core files are byte-identical at the new commit. Unsigned review spec:
+  `docs/release/pin-agentteams-v1.5.6.decision-spec.json`.
+
 ### feat (an append-only S0 manifest archive for survey-queryplan --verify; plan row S2qb)
 
 - `survey-manifest <project> S0` also writes the manifest's exact bytes to
