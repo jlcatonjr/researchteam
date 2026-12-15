@@ -44,7 +44,7 @@ update.
 
 ```bash
 # recommended — pulls agentteams in, enabling the layer-1 (agent-team) pass
-pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.5.1"
+pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.6.0"
 ```
 
 Then:
