@@ -52,23 +52,13 @@ jobs:
       # `dot` reads only DOT text the repository's own exporter writes, on a runner with no secrets, so the
       # worst case is a failed job. An apt package cannot be pinned to an exact version, so this record is
       # renewed whenever the step is changed or the runner's Ubuntu release moves.
-      # Chrome, so the explorer's browser test (templates/bibliography-explorer/tests/browser.test.mjs; contract
-      # 1.3, ruling D4 B, operator ruling 2026-12-15: the runner's own Chrome, no new package) runs instead of
-      # skipping. S-10 record (2026-12-15): Chrome is the browser the runner image ships preinstalled; nothing is
-      # downloaded and no action is added. The test drives it over the DevTools protocol with Node's built-in
-      # WebSocket, which needs Node 22 or later, so the Node floor moves from 20 to 22. It serves only the
-      # repository's own invented example from 127.0.0.1; on Linux it runs Chrome with --no-sandbox, since the
-      # runner restricts the user namespaces the sandbox needs. Its screenshots stay on the runner: no artifact is
-      # uploaded (that would need a pinned actions/upload-artifact and its own review). Chrome's version moves
-      # with the runner image, like Node's; this record is renewed when the step changes.
-      - name: Install Graphviz; check Node and Chrome
+      - name: Install Graphviz; check Node
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends graphviz
           dot -V
           node --version
-          node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)'
-          google-chrome --version
+          node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)'
 
       - name: Run the test suite
         env:

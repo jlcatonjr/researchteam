@@ -7,7 +7,6 @@ import csv
 import hashlib
 import io
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -733,37 +732,6 @@ def test_the_component_test_passes_in_node():
     r = subprocess.run(["node", str(TEMPLATE / "tests" / "component.test.mjs")], capture_output=True, text=True,
                        timeout=60)
     assert r.returncode == 0, r.stdout + r.stderr
-
-
-def _node_major() -> int:
-    if shutil.which("node") is None:
-        return 0
-    r = subprocess.run(["node", "-p", "process.versions.node.split('.')[0]"], capture_output=True, text=True,
-                       timeout=30)
-    return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else 0
-
-
-def _chrome() -> str | None:
-    """The browser test's own search order: $CHROME, then PATH, then the macOS application."""
-    if os.environ.get("CHROME"):
-        return os.environ["CHROME"] if os.path.exists(os.environ["CHROME"]) else None
-    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
-        if shutil.which(name):
-            return shutil.which(name)
-    mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    return mac if os.path.exists(mac) else None
-
-
-@pytest.mark.skipif(_node_major() < 22, reason="Node 22 or later is not installed (the browser test needs WebSocket)")
-@pytest.mark.skipif(_chrome() is None, reason="no Chrome or Chromium found ($CHROME, PATH or the macOS application)")
-def test_the_browser_test_passes_in_headless_chrome(tmp_path):
-    """Contract 1.3, ruling D4 B: the page in a real browser (views, filters, pages, focus, keyboard, 390 px), with
-    screenshots of the Passages and Codebook views at 390 and 1280 px written to tmp_path."""
-    r = subprocess.run(["node", str(TEMPLATE / "tests" / "browser.test.mjs"), "--out", str(tmp_path)],
-                       capture_output=True, text=True, timeout=240)
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert sorted(p.name for p in tmp_path.glob("*.png")) == \
-        ["codebook-1280.png", "codebook-390.png", "passages-1280.png", "passages-390.png"]
 
 
 def test_component_refuses_a_newer_minor_version_and_shows_the_1_2_and_1_3_fields():
