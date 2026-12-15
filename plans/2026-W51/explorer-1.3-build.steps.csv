@@ -9,5 +9,5 @@ step,agent,action,inputs,outputs,status,notes,depends_on
 8,git-operations,PR 1 merge path under PS-2,PR 1,merged,done,merged as #364 (main 8f23fe36); operator's live answer naming PR and head,7
 9,primary-producer,Browser test: Node CDP driver for runner Chrome; views; filters; paging; screenshots at 390 px and desktop,example page,templates/bibliography-explorer/tests/,done,no new package (operator ruling 2026-12-15); local run passed with Chrome 159,8
 10,primary-producer,Workflow: run the browser test in tests.yml after checking google-chrome,step 9,.github/workflows/tests.yml,done,PS-2 path; Node floor 20 to 22; google-chrome --version required,9
-11,security,Review and PASS naming .github/workflows/tests.yml,PR 2 diff,PASS or HALT,pending,,10
-12,git-operations,PR 2 merge path under PS-2,PR 2,merged,pending,operator's live answer naming PR and head,11
+11,security,Review and PASS naming .github/workflows/tests.yml,PR 2 diff,PASS or HALT,done,PASS 2026-12-15 at head a7ed0b4b naming .github/workflows/tests.yml and browser.test.mjs; 3 non-blocking points fixed in a follow-up PR with its own review,10
+12,git-operations,PR 2 merge path under PS-2,PR 2,merged,done,#365 merged as 37c84af8 on the operator's live answer naming #365 and a7ed0b4b; browser test ran on the runner's Chrome 158,11

@@ -60,7 +60,11 @@ jobs:
       # repository's own invented example from 127.0.0.1; on Linux it runs Chrome with --no-sandbox, since the
       # runner restricts the user namespaces the sandbox needs. Its screenshots stay on the runner: no artifact is
       # uploaded (that would need a pinned actions/upload-artifact and its own review). Chrome's version moves
-      # with the runner image, like Node's; this record is renewed when the step changes.
+      # with the runner image, like Node's; this record is renewed when the step changes. On ubuntu-26.04 on
+      # 2026-12-15 the step reported Google Chrome 158.0.8127.88 and Node v24.22.3. OSV's ecosystem list (49
+      # ecosystems that day) has none for Chrome or Chromium, so no OSV query is possible; the test runs Chrome with background networking and
+      # component updates off, loads only the repository's own page from 127.0.0.1, and the runner holds no
+      # secrets, so a flaw in this Chrome can at worst fail or corrupt the job.
       - name: Install Graphviz; check Node and Chrome
         run: |
           sudo apt-get update -q

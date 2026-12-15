@@ -58,7 +58,13 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 // Serves the template folder, read-only, on 127.0.0.1 at a free port.
 function serve() {
   const server = http.createServer((req, res) => {
-    let rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    let rel;
+    try {
+      rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    } catch {                                // a malformed % escape: refuse it, do not end the run
+      res.writeHead(400).end("bad request");
+      return;
+    }
     if (rel === "/favicon.ico") {            // the browser asks for one on its own; the example has none
       res.writeHead(204).end();
       return;
@@ -81,7 +87,9 @@ function serve() {
 
 function launch(chrome, profile) {
   const args = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run",
-    "--no-default-browser-check", "--disable-gpu", "--disable-extensions", "--hide-scrollbars", "about:blank"];
+    "--no-default-browser-check", "--disable-gpu", "--disable-extensions", "--hide-scrollbars",
+    // no traffic of Chrome's own (component updates, field trials, sync): the test needs only 127.0.0.1
+    "--disable-background-networking", "--disable-component-update", "about:blank"];
   // Ubuntu runners restrict the unprivileged user namespaces Chrome's sandbox needs. The page is this
   // repository's own example, served from 127.0.0.1, so the sandbox is dropped on Linux only.
   if (process.platform === "linux") args.unshift("--no-sandbox");
