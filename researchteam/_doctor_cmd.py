@@ -116,6 +116,9 @@ def run_doctor(root: Path, drift: bool = False) -> None:
     # --- frozen surfaces (brief.json frozen_surfaces) -----------------------------------
     _check_frozen_surfaces(root, ok, warn, fail)
 
+    # --- agentteams version across agent surfaces (informational; never fails doctor) ---
+    _check_surface_versions(root, ok, warn)
+
     # --- 3d. frozen fences (offline; from the last update's shrink review report) -------
     _check_frozen_fences(root, ok, warn)
 
@@ -534,6 +537,54 @@ def _check_bridges(root: Path, ok, warn, fail=None) -> None:
         refresh = shlex.join(["agentteams", "--bridge-from", ".github/agents", "--framework", fw,
                               "--output", ".", "--bridge-merge"])
         warn(f"bridge copilot-vscode→{clean(fw)}: {clean(result)}{detail}. Refresh: {clean(refresh)}")
+
+
+# Agent surface directories that carry an agentteams build-log (references/build-log.json).
+_SURFACE_DIRS: tuple[str, ...] = (".github/agents", ".claude/agents", ".agents/agents", ".goose/recipes",
+                                  ".codex/agents", ".grok/agents", ".agentteams/canonical")
+
+
+def _check_surface_versions(root: Path, ok, warn) -> None:
+    """Compare ``agentteams_version`` across every present surface's ``references/build-log.json``.
+
+    Mixed versions mean `update` refreshed some surfaces and not others. A frozen surface is listed apart:
+    `update` never writes it, so its lag is expected. An interop projection log (``origin: "interop"``) is not
+    a native render, so it is skipped, as `update`'s ``_native_surfaces`` does. Informational; never fails doctor.
+    """
+    from ._frozen import FrozenSurfacesError, is_frozen_path, load
+
+    try:
+        frozen = load(root)
+    except FrozenSurfacesError:
+        frozen = frozenset()  # reported by _check_frozen_surfaces
+    versions: dict[str, list[str]] = {}
+    held: list[str] = []
+    for rel in _SURFACE_DIRS:
+        log = root / rel / "references" / "build-log.json"
+        if not log.is_file():
+            continue
+        doc = _load(log)
+        if not isinstance(doc, dict):
+            doc = {}
+        if doc.get("origin") == "interop":
+            continue
+        version = str(doc.get("agentteams_version") or "unknown")
+        if is_frozen_path(rel, frozen):
+            held.append(f"{rel} ({version})")
+            continue
+        versions.setdefault(version, []).append(rel)
+    if held:
+        ok(f"agent surface versions: frozen, not compared: {', '.join(held)}.")
+    if not versions:
+        return
+    if len(versions) == 1:
+        (version, dirs), = versions.items()
+        ok(f"agent surface versions: {', '.join(dirs)} on agentteams {version}.")
+        return
+    detail = "; ".join(f"{v}: {', '.join(d)}" for v, d in sorted(versions.items()))
+    warn(f"agent surfaces are on different agentteams versions ({detail}).\n"
+         "         `researchteam update` refreshed some surfaces and not others. Re-render the lagging ones, "
+         "and check each re-render keeps the project's deny lists and tool limits.")
 
 
 def _check_frozen_surfaces(root: Path, ok, warn, fail) -> None:
