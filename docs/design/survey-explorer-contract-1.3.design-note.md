@@ -1,8 +1,7 @@
 # Design note: bibliography explorer contract 1.3: passage browser and codebook display
 
-**Status:** draft for the operator's rulings (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`,
-step S4f). It decides nothing. The rulings will be recorded in a section "Rulings" added at the end; where the
-text of a choice and that section differ, the section holds.
+**Status:** ruled on 2026-12-15, see the section "Rulings" (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`,
+step S4f). Where the text of a choice and that section differ, the section holds.
 
 Sources: ruling C6 of 2026-12-11 (`docs/design/survey-explorer-contract-1.2.design-note.md`, section "Rulings"),
 issue #243 (gaps 1 and 8), `templates/bibliography-explorer/CONTRACT.md` (contract 1.2, sections 2.7, 3, 5 and 8),
@@ -115,3 +114,21 @@ One pull request, merged under PS-2. No path in it needs a `@security` PASS unde
 - Whether any project's `codebook` file holds text it would not publish is not known. D3 A avoids the question by
   not embedding it.
 - Gaps 3 to 7 and 9 of #243 stay outside this note, as in the 1.2 note.
+
+## Rulings (operator, 2026-12-15, in the session's picker)
+
+| Choice | Ruling |
+|---|---|
+| D1 | A: a new optional `passage_attributes.csv` (`passage_id, key, value`), with `vocab.passage_attributes`; `passages.csv` keeps its seven columns. |
+| D2 | A: a top-level Passages view with filters (attribution, counted, each passage attribute, period), sorted by person name then `passage_id`, 200 per page. |
+| D3 | A: `codebook.json` projected from `study.json` only; a study's `codebook` file by path and SHA-256, not its text; the exporter checks `codes.csv` against it when given. |
+| D4 | A and B: extend the Node component test, **and** add a real headless browser test in CI (closing gap 8 of #243). |
+
+Consequences of D4 B for the build (row S4g), from the rules this note cites under D4:
+
+- The browser-test dependency (for example Playwright and its browser) is a new dependency under `@security`
+  Rule S-10: cooldown, vulnerability search, latest-stable and a `@security` review before it is pinned.
+- The CI change is under `.github/workflows/`, so the pull request needs a `@security` PASS naming that path under
+  PS-2, as well as the review of the dependency.
+- Step 4 of the build order adds the browser test; the size of row S4g grows accordingly. The dependency choice and its
+  pin are proposed to `@security` before any workflow is edited.
