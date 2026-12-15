@@ -17,6 +17,9 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   1.6.0 render still drops project hardening (draft advisory GHSA-47vp-rmfr-xpq9; the Goose/Claude half of the fix is
   not in 1.6.0), so `.codex/`, `.goose/sandbox.sb`, `.claude/settings.hooks.example.json` and
   `.goose/recipes/team-builder.yaml` are kept from main, and `tests/test_hub_protections.py` passes.
+  `.grok` (1.4.3) and `.agents` and `.agentteams/canonical` (1.4.1) are not rendered by `update`'s merge and keep their
+  build logs; `researchteam doctor` reports the mixed versions. Line decision:
+  `docs/release/release-line-agentteams-1.6.decision-spec.json` (PR #360).
 
 ### survey (an author study's frame, contract version 2, 13.13)
 
