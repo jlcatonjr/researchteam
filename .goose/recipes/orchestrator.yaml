@@ -734,6 +734,8 @@ sub_recipes:
     path: "./retrieval-integrator.yaml"
   - name: "tool_doc_researcher"
     path: "./tool-doc-researcher.yaml"
+  - name: "tool_pandoc"
+    path: "./tool-pandoc.yaml"
   - name: "topic_scoping_expert"
     path: "./topic-scoping-expert.yaml"
   - name: "workstream_expert"
