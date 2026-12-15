@@ -5,4 +5,4 @@ step,agent,action,inputs,outputs,status,notes
 4,code-hygiene,Audit the change,diff,findings,done,4 findings fixed: is_frozen_path; interop skipped; tests; blank lines
 5,pr-manager,Open PR and wait for green CI,branch feat/doctor-surface-versions,PR,pending,
 6,orchestrator,Reply on bus to infrastructure-management,PR,bus message,pending,
-7,conflict-auditor,Close-out consistency check,diff,findings,pending,
+7,conflict-auditor,Close-out consistency check,diff,findings,done,PASS; 2 low findings fixed (framework doc; interop skip in CHANGELOG/plan)

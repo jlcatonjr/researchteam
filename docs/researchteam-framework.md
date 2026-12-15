@@ -61,7 +61,7 @@ researchteam never edits `settings.json`). `researchteam doctor` reports both.
 | `researchteam materialize [--yes] [--dry-run] [--copilot-only] [--adopt-orphans] [--discard-user-regions] [--no-codex]` | Re-render the agent team on every surface (copilot-vscode plus native claude/goose teams) from `brief.json` after a domain/identity change (cleared `--overwrite` pass per surface), then re-personalize the identity files. |
 | `researchteam update [--yes] [--dry-run] [--layer2-only] [--layer1-only] [--ref REF] [--accept-upstream PATH] [--no-codex]` | Sync framework files from upstream, then merge agent infrastructure: copilot-vscode, then each native claude/goose surface the instance already carries (merge mode, never overwrite), then Codex (native, orchestrator-only; refused otherwise; `--no-codex` leaves Codex unchanged). |
 | `researchteam status` | Show marker info and CLI version. |
-| `researchteam doctor [--drift]` | Diagnose the researchteam ↔ agentteams toolchain, the toolchain pin, the term index (its gate, hooks and CI) and frozen fences; `--drift` also checks seeded files and bridges (see *Drift report*). |
+| `researchteam doctor [--drift]` | Diagnose the researchteam ↔ agentteams toolchain, the toolchain pin, the term index (its gate, hooks and CI), frozen fences and the agentteams version of each agent surface; `--drift` also checks seeded files and bridges (see *Drift report*). |
 
 ## The two-layer update model
 
@@ -412,6 +412,11 @@ it:
 
   `section` is `<file>:<fence>`, exactly as the report prints it.
   The file turns warnings into OKs, so review changes to it as you would a security change.
+- **Surface versions.** `doctor` reads `agentteams_version` from `references/build-log.json` in each agent
+  surface present (`.github/agents`, `.claude/agents`, `.agents/agents`, `.goose/recipes`, `.codex/agents`,
+  `.grok/agents`, `.agentteams/canonical`) and warns when they differ, naming each version and its surfaces.
+  A frozen surface is listed apart and not compared, and an interop projection log (`origin: "interop"`) is
+  skipped. The check never fails `doctor`.
 - **Toolchain pin.** `doctor` runs `scripts/check_toolchain.py` for its own interpreter (see
   *Pinned toolchain*).
 - **`doctor --drift`** (opt-in, because it needs the network and agentteams):

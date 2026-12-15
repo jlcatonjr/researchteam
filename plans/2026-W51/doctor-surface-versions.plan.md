@@ -9,7 +9,7 @@ Week: 2026-W51. Source: infrastructure-management request
   (`.github/agents`, `.claude/agents`, `.agents/agents`, `.goose/recipes`, `.codex/agents`, `.grok/agents`,
   `.agentteams/canonical`) and compares their `agentteams_version`.
 - Uniform versions: an ok line. Mixed versions: a warning naming each version and its surfaces. Frozen surfaces
-  (brief.json `frozen_surfaces`) are listed apart, since `update` never writes them and their lag is expected.
+  (brief.json `frozen_surfaces`) are listed apart, since `update` never writes them and their lag is expected. Interop projection logs (`origin: "interop"`) are skipped, as `update` does.
 - Informational: the check never fails doctor.
 
 ## Out of scope (deferred)
