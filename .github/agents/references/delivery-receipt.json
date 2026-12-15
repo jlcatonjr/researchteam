@@ -1,11 +1,11 @@
 {
   "artifact_type": "delivery-receipt",
   "receipt_schema_version": "1.0",
-  "delivered_at": "2026-12-09T17:48:01Z",
+  "delivered_at": "2026-12-15T02:32:16Z",
   "project_name": "ResearchTeam",
   "framework": "copilot-vscode",
-  "manifest_fingerprint": "cc586e25f512b63e",
-  "fingerprint_algo_version": 1,
+  "manifest_fingerprint": "bfbb3eb915e51c4a",
+  "fingerprint_algo_version": 2,
   "output_dir": ".github/agents",
-  "agentteams_version": "1.4.0"
+  "agentteams_version": "1.5.6"
 }

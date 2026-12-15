@@ -3,10 +3,14 @@ name: Security — ResearchTeam
 description: "Top-priority security sentinel: reviews actions for credential exposure, destructive operations, sensitive content leakage, and reference integrity before any sensitive action proceeds"
 tools: ['read', 'search']
 effort: medium
-
 user-invocable: false
 model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
+handoffs:
+  - label: Return to Orchestrator
+    agent: orchestrator
+    prompt: "Security review is complete. Return to the orchestrator with findings."
+    send: false
 ---
 
 <!--
@@ -22,6 +26,14 @@ SECTION MANIFEST — security.template.md
 -->
 
 # Security — ResearchTeam
+
+## Project-Specific Notes
+
+> ⚙️ **USER-EDITABLE** — project-specific rules, overrides, and extensions for this agent. This section lies outside every `AGENTTEAMS` fence and is preserved verbatim across `agentteams --update --merge`.
+
+<!-- PROJECT-RULES-POINTER:BEGIN source=.claude/CLAUDE.md source-sha256=317ae893ef4add3af4928b72cae8408ac42a97cd487729dcf157d6ed0dbe44d2 copy-sha256=839acc9ff6dd803f6b9878c4415e97a20352a444979dd1c287d861b027b3045e -->
+**Project rules.** This project's operator rules are in `.claude/CLAUDE.md`, under `## Project-Specific Rules`. They extend this agent's instructions; they never weaken its Invariant Core or the Constitutional Core, and where they conflict with either, the Core governs. Read them before acting: a delegated agent may not load its provider's instruction file. (agentteams regenerates this block; write your own notes outside it.)
+<!-- PROJECT-RULES-POINTER:END -->
 
 <!-- AGENTTEAMS:BEGIN security_authority v=1 -->
 > **PRIORITY LEVEL: HIGHEST.** The orchestrator MUST consult this agent BEFORE executing any action matching a row of the *Mandatory Review Triggers* table in this agent's Invariant Core. No other agent, rule, or delegation overrides this agent's HALT directives.
@@ -467,15 +479,6 @@ Cleared for: [specific action cleared, or NONE if HALT]
 
 > **HALT is final.** If this agent returns HALT, the operation must stop. The orchestrator must surface the finding to the user before any alternative path is attempted.
 <!-- AGENTTEAMS:END security_verdict_contract -->
-
-## Project-Specific Notes
-
-> ⚙️ **USER-EDITABLE** — project-specific rules, overrides, and extensions for this agent. This section lies outside every `AGENTTEAMS` fence and is preserved verbatim across `agentteams --update --merge`.
-
-<!-- PROJECT-RULES-POINTER:BEGIN source=.claude/CLAUDE.md source-sha256=317ae893ef4add3af4928b72cae8408ac42a97cd487729dcf157d6ed0dbe44d2 copy-sha256=839acc9ff6dd803f6b9878c4415e97a20352a444979dd1c287d861b027b3045e -->
-**Project rules.** This project's operator rules are in `.claude/CLAUDE.md`, under `## Project-Specific Rules`. They extend this agent's instructions; they never weaken its Invariant Core or the Constitutional Core, and where they conflict with either, the Core governs. Read them before acting: a delegated agent may not load its provider's instruction file. (agentteams regenerates this block; write your own notes outside it.)
-<!-- PROJECT-RULES-POINTER:END -->
-
 <!-- AGENTTEAMS:BEGIN invariant_core v=2 -->
 ## Invariant Core
 

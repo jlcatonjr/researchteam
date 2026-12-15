@@ -5,6 +5,16 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### chore (agent files re-rendered under agentteams 1.5.6)
+
+- `researchteam update --layer1-only` (`agentteams --update --merge`) re-renders the generated agent files of every
+  surface (`.github`, `.claude`, `.codex`, `.goose`, `AGENTS.md`, `.goosehints`, `.github/copilot-instructions.md`)
+  under the v1.5.6 pin; `--doctor`'s three "out of date" failures clear.
+- The `## Project-Specific Notes` region of `.github/agents/orchestrator.agent.md` and `security.agent.md` moves to
+  just before each body's first `AGENTTEAMS` fence, so Copilot's 30,000-character truncation no longer drops it.
+- `docs/release/pin-agentteams-v1.5.6.decision-spec.json` records the post-merge checks C1, C2, C4 and C7 (all pass).
+- Still failing: `AGENTS.md` (37 KB) exceeds Codex's 32 KiB budget; needs an upstream agentteams change.
+
 ## 1.5.1 (tag `v1.5.1`, on `release/1.5`)
 
 ### security (agentteams 1.5.6)

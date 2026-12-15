@@ -3,10 +3,26 @@ name: Git Operations — ResearchTeam
 description: "Executes and governs Git and GitHub operations in ResearchTeam, including commit/push, pull/merge/rebase, conflict handling, and recovery workflows."
 tools: ['read', 'search', 'execute']
 effort: medium
-
 user-invocable: false
 model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
+handoffs:
+  - label: Return to Orchestrator
+    agent: orchestrator
+    prompt: "Git operation is complete. Return to orchestrator with outcome summary."
+    send: false
+  - label: Security Review
+    agent: security
+    prompt: "A git operation includes force-push, destructive history rewrite, or sensitive content exposure risk. Review before proceeding."
+    send: false
+  - label: Conflict Resolution
+    agent: conflict-resolution
+    prompt: "A merge or rebase conflict requires ACCEPT/REJECT/REVISE decisions beyond simple line merges."
+    send: false
+  - label: Update Agent Docs
+    agent: agent-updater
+    prompt: "Tracked repository content changed. Run repository change census and docs/API impact evaluation before closeout."
+    send: false
 ---
 
 <!-- AGENTTEAMS:BEGIN content v=1 -->
