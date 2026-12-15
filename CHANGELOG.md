@@ -5,6 +5,19 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### chore (agentteams 1.6.0, and agent files re-rendered under it)
+
+- **agentteams 1.6.0.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref` and `scripts/term-index-core/PINNED.json` move from `v1.5.6` (`3347acb3`) to signed
+  tag `v1.6.0` (tag object `3c55abbf`, peeled commit `87735369`), at infrastructure-management's request (Wave 1). The
+  three copied term-index core files are byte-identical. Unsigned review spec:
+  `docs/release/pin-agentteams-v1.6.0.decision-spec.json`.
+- **Re-render.** `researchteam update --layer1-only` re-rendered `.github`, `.claude`, `.goose`, `AGENTS.md` and the
+  instruction files under 1.6.0 (reworded fenced sections; the Goose orchestrator now lists the pandoc recipe). The
+  1.6.0 render still drops project hardening (draft advisory GHSA-47vp-rmfr-xpq9; the Goose/Claude half of the fix is
+  not in 1.6.0), so `.codex/`, `.goose/sandbox.sb`, `.claude/settings.hooks.example.json` and
+  `.goose/recipes/team-builder.yaml` are kept from main, and `tests/test_hub_protections.py` passes.
+
 ### survey (an author study's frame, contract version 2, 13.13)
 
 - A version 2 study whose `unit.kind` is `author` now rolls up, builds a frame and projects to the explorer
