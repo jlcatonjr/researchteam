@@ -1,6 +1,6 @@
 # Design note: open point 2 — an author study's frame (`S7b`)
 
-**Status:** draft for the operator's rulings (plan `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`, row `S7b`; `plans/2026-W51/w51-high-value-low-cost-completion.steps.csv`, row `W8`). Nothing here is built.
+**Status:** ruled (operator, 2026-12-15, in the session's picker): Q1 Option B, build a minimal author-study frame in survey contract version 2; Q2 `author_kind` is `person` (no author-metadata file). The contract text is `docs/survey-toolkit.md` 13.13, which governs where this note is shorter. Built under `S7c`.
 
 ## 1. The problem
 

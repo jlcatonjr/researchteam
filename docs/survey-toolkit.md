@@ -20,7 +20,7 @@ parallel"; no rule is changed by it). The bibliography explorer's contract 1.1
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
-**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4, 13.6, 13.8 and 13.10, not yet in a release; 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
+**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4, 13.6, 13.8, 13.10 and 13.13 (13.13 not yet in a release); 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
 2026-12-11) as changes against the numbered sections of version 1. Sections 1 to 12 are version 1's text and
 still govern every study whose `schema_version` is `"1"` or `"0"`. Every point of section 13 is ruled
 (2026-12-11); none is marked "PROPOSED" any longer.
@@ -1183,6 +1183,7 @@ compared with the text before it merged; its signed gates stay valid.
 Still open:
 
 2. **An author study's frame.** Version 1 fixes the frame of a passage or work study only (4.7).
+   Taken into version 2 (operator ruling, 2026-12-15; 13.13). It stays open for a version 1 study.
 3. **Explorer contract 1.2.** Settled on 2026-12-12: explorer contract 1.2 reads the passage list as
    `passages.csv` (9.1, rules 7 to 11). What remains open here is only what 9.1 marks "not ruled; the
    tool's choice". The passage registry (13.6) stays a separate output and is not an explorer input.
@@ -1273,6 +1274,7 @@ What version 2 changes:
 | 3 | A declared, checkable analysis-engine pin, taking up open point 5 (13.4) | 3, 6.1, 11 | 2026-12-11 (S7a) |
 | 4 | Gate S0 must cover a declared query plan (13.8) | 3, 6.1 | 2026-12-12 |
 | 5 | A `fetch_hosts` allow-list, covered by gate S0, for `survey-fetch` (13.10) | 3, 4.4, 6.1, 7 | 2026-12-12 (fetch note Q2) |
+| 6 | An author study's frame, taking up open point 2 (13.13) | 4.2, 4.7, 9 | 2026-12-15 (author-frame note Q1) |
 
 The passage registry is the change that makes this a new version: it is a new survey output, which under
 the rule at the head of this document is not an edit to version 1.
@@ -1280,8 +1282,6 @@ the rule at the head of this document is not an edit to version 1.
 Not in version 2:
 
 - **Running post-steps** (4.5). Ruled deferred on 2026-11-26 and again on 2026-12-11. See 13.5.
-- **An author study's frame** (open point 2). It gets its own design note first; `survey-frame` still refuses
-  in an author study.
 - **Explorer contracts 1.2 and 1.3.** They are the explorer's own contract and version line (section 9), not
   this one.
 - Open points 3, 4, 6 and 7 are unchanged.
@@ -1781,3 +1781,58 @@ section 3a are binding). The note governs where this summary is shorter.
   agentteams absent for example) prints `S0 not checked for earlier S0 sha256-<s0>` and is never reported as a
   match; `--strict` fails on it. Any other failure fails the round, as a record whose `s0` is not the current hash
   failed before.
+
+### 13.13 An author study's frame (change to 4.2 and 4.7; takes up open point 2 for a version 2 study)
+
+**Operator ruling, 2026-12-15** (`docs/design/survey-author-study-frame.design-note.md`, Q1 Option B; `author_kind`
+is `person`). It applies only to a study whose `schema_version` is `"2"` and whose `unit.kind` is `"author"`. In a
+version 1 or `"0"` author study, `survey-rollup`, `survey-frame` and `survey-explorer` refuse as before, and open
+point 2 stays open there.
+
+In an author study the unit is the person: a codes row's `unit_id` is its `person_id` (4.2), and there is no
+attribution file. The specification therefore declares none of `unit.attribution`, `unit.passage_attributes`,
+`unit.rollup_by`, `unit.rollup_types` or `unit.exclude_from_rollup`; each is defined over attribution units, and
+the validator refuses it in an author study.
+
+- **Rollup (4.2).** One row per person and outcome whose source is `codes` and whose rollup is not `none`, from
+  that person's single `final` row. `counted_statuses` and `exclude_from_rollup` do not apply. An NA code or the
+  `missing` value gives `missing`, as 4.2 skips them. A person with no `final` row for any outcome is not in the
+  rollup, and the tool reports how many registry persons that is. The output has 4.2's columns; `author_kind` is
+  `person`.
+- **Cells (4.7).** One cell per registry person. Its `unit_id` and `author` are the `person_id`; there are no
+  `rollup_by` columns. `unit_kind` is `person`: this version has no author-metadata file, so a collective author
+  cannot be declared in an author study.
+- **Outcome cells (4.7).** 4.7's table, read over the person's own `final` code for the outcome: none or an NA
+  code gives an empty cell, the `missing` value gives `missing`, a level code gives itself.
+- **The period (4.7).** `work_date`: the person's evidence rows in counted tiers whose `attribute_kind` is
+  `work_date`. In an author study every row is the person's, so 4.7's "a person-level `work_date` row is not
+  used" does not apply. Then `life_dates`, as 4.7. A person no basis places gets the missing value.
+- **Attribute evidence (4.7).** The person's evidence rows in counted tiers whose `attribute_kind` is one of the
+  attribute's `source_attributes`, in the order of the evidence file, bucketed as 4.7 says.
+- **Not on the question, writing and checks (4.7).** Unchanged: `not-on-question` drops a cell whose outcome
+  columns are all empty into `<frame>.dropped.csv`; the frame is written and checked as 4.7 says; its
+  provenance record lists gates S5 and S6.
+- **No passage list and no passage registry.** There are no attribution units, so `survey-frame` refuses
+  `--passages` and `--registry` (13.6) in an author study and writes neither.
+- **Explorer (section 9).** `persons.csv` gives every registry person `author_kind` `person`; `codes.csv` comes
+  from the rollup above; `evidence.csv` is the person's rows, as for any study. `passages.csv` is not written,
+  even where `explorer.json` declares `attribution_map`.
+
+### 13.14 An author study's frame: not ruled; the tool's choices (status note, 2026-12-15; no rule changed)
+
+Where 13.13, 4.2 and 4.7 leave a point open, the tools choose as follows. Each can be changed by a ruling.
+
+- **Exclusion rules.** `survey-frame` refuses a `frame_rules.exclude` rule other than `not-on-question` in an author
+  study (`frame-exclude-rule`), as no other rule is defined over cells (4.7).
+- **Merged identities.** Evidence rows filed under an id merged into another person count for that person, as in
+  a passage or work study's frame.
+- **Rollup codes.** A `final` code that is not a level code, an NA code or the outcome's `missing` value is refused
+  (`rollup-code`).
+- **An outcome a person lacks.** Where a person in the rollup has a `final` row for some outcomes but not another,
+  the rollup writes that outcome's `missing` value for it, as 4.2 does for an author whose codes are all skipped.
+- **Explorer.** `attribution_map` is not read in an author study, so `evidence.csv` has no attribution value and
+  its `counted` and `not_counted_reason` cells are empty. A leftover `passages.csv` in `--out` is refused
+  (`explorer-passages-stale`). A person's period in `persons.csv` follows 13.13's period rule.
+- **Coverage.** `survey-finalize` already refuses unless every registry person has a final code for every outcome,
+  so the rollup command does not meet a person with no `final` row through that path. The rule of 13.13 is kept
+  in the rollup itself, which reports the count.

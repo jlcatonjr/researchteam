@@ -6,7 +6,8 @@ disagree, or one pass is missing, it is the adjudication's; without one, nothing
 A unit with no pass at all also refuses (D4), and so does a ``final`` row of the codes file that is not the derived
 row (O2). No code is ever filled in by the tool (rule 1.3).
 
-The rollup takes the final codes of passage or work units to their author, by each outcome's declared rule.
+The rollup takes the final codes of passage or work units to their author, by each outcome's declared rule; in a
+version 2 author study it takes each registry person's own final codes (13.13, :func:`roll_up_persons`).
 Both outputs are files named on the command line, inside the study's folder, with a provenance record beside them
 (4.6). This module writes nothing; the commands write through ``survey_provenance.write_all``.
 """
@@ -72,9 +73,14 @@ def study_units(study) -> tuple:
         return {r["unit_id"]: r["person_id"] for _n, r in rows.rows}, rows.findings
     rp = study.paths.get("/identity/registry")
     if rp is None or not os.path.lexists(rp.real):
-        return {}, [Finding("final-units", study.spec_rel, "no registry: an author study's units are its persons")]
+        return {}, [no_registry(study)]
     rows = read_rows(Path(rp.real), rp.repo_rel, REGISTRY_COLUMNS, "registry-columns")
     return {r["person_id"]: r["person_id"] for _n, r in rows.rows}, rows.findings
+
+
+def no_registry(study) -> Finding:
+    """The finding for an author study with no registry to take its units from."""
+    return Finding("final-units", study.spec_rel, "no registry: an author study's units are its persons")
 
 
 # --------------------------------------------------------------------------- finalising (4.2, lines 397-400; D3, D4)
@@ -300,5 +306,54 @@ def roll_up(study, final_rows: list, attribution: dict, persons: dict | None = N
             row[key] = value
             if types_key:
                 row[f"{key}__types"] = types_value({t for _c, t in behind}, declared_types)
+        out.rows.append(row)
+    return out
+
+
+# --------------------------------------------------------------------------- an author study's rollup (13.13)
+def registry_persons(study, data: dict) -> tuple:
+    """``([person_id, ...] in registry order, findings)``: the registry's persons, parsed from *data* (the bytes the
+    caller hashed, by repository-relative path). A missing registry is a finding: an author study's units are its
+    persons.
+
+    :func:`study_units` reads the same file from disk, as finalising reads every row file (``check_row_files``); the
+    stages after it must parse exactly the bytes ``load_final`` hashed and guards until the write, so the two reads
+    stay apart and share only the finding (:func:`no_registry`)."""
+    from survey_tables import rows_from_bytes
+
+    rp = study.paths.get("/identity/registry")
+    if rp is None or rp.repo_rel not in data:
+        return [], [no_registry(study)]
+    rows, _sha = rows_from_bytes(data[rp.repo_rel], rp.repo_rel, REGISTRY_COLUMNS, "registry-columns")
+    return [r["person_id"] for _n, r in rows.rows], rows.findings
+
+
+def roll_up_persons(study, final_rows: list, registry: list) -> Rolled:
+    """The rollup of a version 2 author study (13.13): one row per registry person and outcome whose source is
+    ``codes`` and whose rollup is not ``none``, from that person's single ``final`` row; ``counted_statuses`` and
+    ``exclude_from_rollup`` do not apply. A level code gives itself; an NA code, the missing value or no final row gives
+    the missing value (4.2 skips them). A person with no final row for any rolled-up outcome is not in the rollup and
+    is counted in ``left_out``. ``author_kind`` is ``person``. Rows in code-point order of ``person_id``; the columns
+    are :func:`rollup_columns`' (no ``rollup_by``, no ``__types``: the validator refuses both in an author study)."""
+    out = Rolled()
+    outcomes = {k: o for k, o in coded_outcomes(study.spec).items() if o["rollup"] != "none"}
+    finals = {(r["unit_id"], r["outcome"]): r["code"] for r in final_rows
+              if r["pass"] == "final" and r["outcome"] in outcomes}
+    for person in sorted(set(registry)):
+        if not any((person, key) in finals for key in outcomes):
+            out.left_out += 1
+            continue
+        row = {"person_id": person, "author_kind": "person"}
+        for key, o in outcomes.items():
+            missing = o.get("missing", "NE")
+            code = finals.get((person, key), missing)
+            if code in {lv["code"] for lv in o["levels"]}:
+                row[key] = code
+            elif code == missing or code in o.get("na_codes", []):
+                row[key] = missing
+            else:
+                out.findings.append(Finding("rollup-code", f"person {q(person)}, outcome {q(key)}", f"the final code "
+                                            f"{q(code)} is not a level code, an NA code or the missing value (4.2)"))
+                row[key] = ""
         out.rows.append(row)
     return out
