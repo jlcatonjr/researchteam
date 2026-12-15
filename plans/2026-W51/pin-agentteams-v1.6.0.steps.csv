@@ -8,5 +8,5 @@ step,agent,action,inputs,outputs,status,notes,depends_on
 7,conflict-auditor,Consistency check,diff,findings,done,3 findings: line decision (operator approved; PR #360); steps; CHANGELOG scope - fixed,5
 8,operator,Run pin checks script on the PR head (C1 verify-toolchain-pin; C2 pip-audit; C4 group),script,log,done,2026-12-15T19:20Z at 67cb7ad: C1 0; C2 clean; C4 0 and byte-identical on main,6
 9,git-operations,PR; green CI; operator's live answer; merge,PR,merge commit,done,line decision PR 360 merged 13a8529 (operator ruling: approve 1.6 line); pin PR 359 merged e789a60 at 67cb7ad,8
-10,orchestrator,Release prep (version; notes; release/* fast-forward) for the operator to tag and sign,main,release PR + handoff,in-progress,branch release-prep/1.6.0; operator signs the line row then the tag (release/1.6 created by the tag script),9
-11,repo-liaison,Reply to infrastructure-management with tag and peeled commit,signed tag,bus,pending,,10
+10,orchestrator,Release prep (version; notes; release/* fast-forward) for the operator to tag and sign,main,release PR + handoff,done,operator signed the line row; PR 361 merged 508a575 at 668f0c7 (@security PASS release-prep-v1.6.0); operator's tag script created release/1.6 and signed v1.6.0 (tag object f3a76ba1; peeled 508a575d); release page published as Latest,9
+11,repo-liaison,Reply to infrastructure-management with tag and peeled commit,signed tag,bus,done,20261215T201003Z-67060a9b,10
