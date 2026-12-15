@@ -226,3 +226,81 @@ def test_a_workflow_that_is_not_text_does_not_count(tmp_path):
     (workflows / "b.yaml").write_text("      - run: bash scripts/claude_researchteam_bridge.sh validate\n")
     assert _doctor_cmd._workflow_runs_validate(tmp_path) is True
 
+
+def _build_log(root: Path, rel: str, version) -> None:
+    refs = root / rel / "references"
+    refs.mkdir(parents=True, exist_ok=True)
+    (refs / "build-log.json").write_text(json.dumps({"agentteams_version": version}))
+
+
+def test_surface_versions_uniform_is_ok(tmp_path):
+    for rel in (".github/agents", ".claude/agents", ".codex/agents"):
+        _build_log(tmp_path, rel, "1.5.6")
+    lines, ok, warn = _collect()
+    _doctor_cmd._check_surface_versions(tmp_path, ok, warn)
+    assert lines == [("ok", "agent surface versions: .github/agents, .claude/agents, .codex/agents on agentteams 1.5.6.")]
+
+
+def test_surface_versions_mixed_warns_and_names_each_surface(tmp_path):
+    _build_log(tmp_path, ".github/agents", "1.5.6")
+    _build_log(tmp_path, ".grok/agents", "1.4.3")
+    _build_log(tmp_path, ".agentteams/canonical", "1.4.1")
+    lines, ok, warn = _collect()
+    _doctor_cmd._check_surface_versions(tmp_path, ok, warn)
+    assert len(lines) == 1 and lines[0][0] == "warn"
+    assert "1.4.1: .agentteams/canonical; 1.4.3: .grok/agents; 1.5.6: .github/agents" in lines[0][1]
+
+
+def test_surface_versions_skip_frozen_surfaces(tmp_path):
+    (tmp_path / "brief.json").write_text(json.dumps({"frozen_surfaces": ["codex"]}))
+    _build_log(tmp_path, ".github/agents", "1.5.6")
+    _build_log(tmp_path, ".codex/agents", "1.4.0")
+    lines, ok, warn = _collect()
+    _doctor_cmd._check_surface_versions(tmp_path, ok, warn)
+    assert lines == [("ok", "agent surface versions: frozen, not compared: .codex/agents (1.4.0)."),
+                     ("ok", "agent surface versions: .github/agents on agentteams 1.5.6.")]
+
+
+def test_surface_versions_unreadable_log_counts_as_unknown(tmp_path):
+    _build_log(tmp_path, ".github/agents", "1.5.6")
+    refs = tmp_path / ".claude/agents/references"
+    refs.mkdir(parents=True)
+    (refs / "build-log.json").write_text("[1, 2]")
+    lines, ok, warn = _collect()
+    _doctor_cmd._check_surface_versions(tmp_path, ok, warn)
+    assert lines[0][0] == "warn" and "unknown: .claude/agents" in lines[0][1]
+
+
+def test_surface_versions_silent_without_surfaces(tmp_path):
+    lines, ok, warn = _collect()
+    _doctor_cmd._check_surface_versions(tmp_path, ok, warn)
+    assert lines == []
+
+
+def test_surface_versions_freezing_copilot_cli_holds_github_agents(tmp_path):
+    (tmp_path / "brief.json").write_text(json.dumps({"frozen_surfaces": ["copilot-cli"]}))
+    _build_log(tmp_path, ".github/agents", "1.4.0")
+    _build_log(tmp_path, ".claude/agents", "1.5.6")
+    lines, ok, warn = _collect()
+    _doctor_cmd._check_surface_versions(tmp_path, ok, warn)
+    assert lines == [("ok", "agent surface versions: frozen, not compared: .github/agents (1.4.0)."),
+                     ("ok", "agent surface versions: .claude/agents on agentteams 1.5.6.")]
+
+
+def test_surface_versions_skip_interop_logs(tmp_path):
+    _build_log(tmp_path, ".github/agents", "1.5.6")
+    refs = tmp_path / ".claude/agents/references"
+    refs.mkdir(parents=True)
+    (refs / "build-log.json").write_text(json.dumps({"origin": "interop", "agentteams_version": "1.2.0"}))
+    lines, ok, warn = _collect()
+    _doctor_cmd._check_surface_versions(tmp_path, ok, warn)
+    assert lines == [("ok", "agent surface versions: .github/agents on agentteams 1.5.6.")]
+
+
+def test_surface_versions_invalid_frozen_list_compares_everything(tmp_path):
+    (tmp_path / "brief.json").write_text(json.dumps({"frozen_surfaces": "codex"}))
+    _build_log(tmp_path, ".github/agents", "1.5.6")
+    _build_log(tmp_path, ".codex/agents", "1.4.0")
+    lines, ok, warn = _collect()
+    _doctor_cmd._check_surface_versions(tmp_path, ok, warn)
+    assert lines[0][0] == "warn" and "1.4.0: .codex/agents" in lines[0][1]

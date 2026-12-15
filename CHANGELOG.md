@@ -5,6 +5,14 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### doctor (agentteams version across agent surfaces)
+
+- `researchteam doctor` compares `agentteams_version` in the `references/build-log.json` of every agent surface present
+  (`.github/agents`, `.claude/agents`, `.agents/agents`, `.goose/recipes`, `.codex/agents`, `.grok/agents`,
+  `.agentteams/canonical`) and warns when they differ, naming each version and its surfaces. Frozen surfaces are listed
+  apart and not compared. Informational: it never fails doctor. Requested by infrastructure-management after a fleet
+  survey found mixed versions in 17 researchteam-lineage repositories.
+
 ### chore (agent files re-rendered under agentteams 1.5.6)
 
 - `researchteam update --layer1-only` (`agentteams --update --merge`) re-renders the generated agent files of every
