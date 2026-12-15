@@ -65,9 +65,9 @@ passages usable at 390 px.
   SHA-256 (not its text). The page shows one "Codebook" view, which lists the outcomes, and links each code on a
   person's page to its level. `codes.csv` carries the display text (`value_label`: the level's label, or the code
   itself for the missing value and `mixed`), not the code, so the link goes by outcome key and label. When
-  `codebook.json` is given, the exporter refuses a `codes.csv` row whose `key` is not an outcome there, or whose
-  `value_label` is none of that outcome's level labels, its NA codes, its missing code or `mixed`. Flags (a
-  `value_label` that is yes/no wording, CONTRACT 2.3) come from attributes, not outcomes, and are not checked.
+  `codebook.json` is given, the exporter checks each `codes.csv` row whose `key` is an outcome there, and refuses
+  one whose `value_label` is none of that outcome's level labels, its NA codes, its missing code or `mixed`. Rows
+  with other keys (flags, whose `value_label` is yes/no wording, CONTRACT 2.3) pass unchecked.
 - **B. As A, and also embed the codebook file's text**, shown as plain text. This is fuller, but the file has no
   fixed format, may be large, and may hold coding notes a project does not mean to publish.
 - **C. A hand-written `codebook.json`**, with the projection not involved. This needs more work from each project,
@@ -128,7 +128,8 @@ Consequences of D4 B for the build (row S4g), from the rules this note cites und
 
 - The browser-test dependency (for example Playwright and its browser) is a new dependency under `@security`
   Rule S-10: cooldown, vulnerability search, latest-stable and a `@security` review before it is pinned.
-- The CI change is under `.github/workflows/`, so the pull request needs a `@security` PASS naming that path under
-  PS-2, as well as the review of the dependency.
+- Under PS-2 the pull request needs a `@security` PASS naming every listed path it touches: `.github/workflows/` for
+  the CI change, and `pyproject.toml` or `toolchain.lock` if the dependency's pin lands there. This is in addition to
+  the review of the dependency.
 - Step 4 of the build order adds the browser test; the size of row S4g grows accordingly. The dependency choice and its
   pin are proposed to `@security` before any workflow is edited.
