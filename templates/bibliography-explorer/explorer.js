@@ -383,7 +383,7 @@ export function mount(element, data, options = {}) {
 
   // Contract 1.3, ruling D2: every passage, filtered by attribution, counted, each passage attribute and period
   // (the period of the passage's person), sorted by person name (sort_name, else display_name, as the period list
-// sorts) then passage id by code point, PAGE_SIZE to a page.
+  // sorts) then passage id by code point, PAGE_SIZE to a page.
   function passagesView() {
     const st = passageState;
     const sortName = (ps) => { const p = persons.get(ps.person_id); return p.sort_name || p.display_name; };
@@ -399,8 +399,15 @@ export function mount(element, data, options = {}) {
     const list = h("ul", { class: "bibx-list bibx-passage-list" });
     const count = h("p", { class: "bibx-muted", "aria-live": "polite" });
     const pageText = h("span", { class: "bibx-muted" });
-    const prev = h("button", { type: "button", class: "bibx-toggle", on: { click: () => { st.page -= 1; fill(); } } }, L.previous);
-    const next = h("button", { type: "button", class: "bibx-toggle", on: { click: () => { st.page += 1; fill(); } } }, L.next);
+    // A disabled button cannot keep focus: when the one just used becomes disabled, focus moves to the other.
+    const turn = (step) => () => {
+      st.page += step;
+      fill();
+      const [used, other] = step < 0 ? [prev, next] : [next, prev];
+      if (used.disabled && !other.disabled) other.focus();
+    };
+    const prev = h("button", { type: "button", class: "bibx-toggle", on: { click: turn(-1) } }, L.previous);
+    const next = h("button", { type: "button", class: "bibx-toggle", on: { click: turn(1) } }, L.next);
     const idBase = `bibx-pf-${Math.random().toString(36).slice(2)}`;
     const choice = (name, text, options, get, set) => {
       const id = `${idBase}-${name}`;

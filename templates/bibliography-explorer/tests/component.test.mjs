@@ -158,6 +158,9 @@ const passageIds = (host) => host.all((n) => n.tagName === "li" && n.classList.c
   mount(host, data, { initial: { view: "passages" } });
   const [prev] = buttons(host, "Previous");
   const [next] = buttons(host, "Next");
+  const focused = [];
+  prev.focus = () => focused.push("prev");
+  next.focus = () => focused.push("next");
   ok(passageIds(host).length === 200 && host.textContent.includes("1–200 of 450") && prev.disabled === true,
     "the first page holds 200 passages and cannot go back");
   next.listeners.click[0]();
@@ -165,6 +168,9 @@ const passageIds = (host) => host.all((n) => n.tagName === "li" && n.classList.c
   next.listeners.click[0]();
   ok(passageIds(host).length === 50 && host.textContent.includes("401–450 of 450") && next.disabled === true,
     "the last page holds the rest and cannot go on");
+  ok(JSON.stringify(focused) === '["prev"]', "when Next becomes disabled, focus moves to Previous");
+  prev.listeners.click[0](); prev.listeners.click[0]();
+  ok(prev.disabled === true && focused.at(-1) === "next", "when Previous becomes disabled, focus moves to Next");
   choose(host, "-counted", "true");
   ok(host.textContent.includes("Page 1 of 3"), "a filter change returns to the first page");
 }
