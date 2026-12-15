@@ -58,7 +58,13 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 // Serves the template folder, read-only, on 127.0.0.1 at a free port.
 function serve() {
   const server = http.createServer((req, res) => {
-    let rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    let rel;
+    try {
+      rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    } catch {                                // a malformed % escape: refuse it, do not end the run
+      res.writeHead(400).end("bad request");
+      return;
+    }
     if (rel === "/favicon.ico") {            // the browser asks for one on its own; the example has none
       res.writeHead(204).end();
       return;
@@ -81,11 +87,14 @@ function serve() {
 
 function launch(chrome, profile) {
   const args = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run",
-    "--no-default-browser-check", "--disable-gpu", "--disable-extensions", "--hide-scrollbars", "about:blank"];
+    "--no-default-browser-check", "--disable-gpu", "--disable-extensions", "--hide-scrollbars",
+    // no traffic of Chrome's own (component updates, field trials, sync): the test needs only 127.0.0.1
+    "--disable-background-networking", "--disable-component-update", "about:blank"];
   // Ubuntu runners restrict the unprivileged user namespaces Chrome's sandbox needs. The page is this
   // repository's own example, served from 127.0.0.1, so the sandbox is dropped on Linux only.
   if (process.platform === "linux") args.unshift("--no-sandbox");
-  const proc = spawn(chrome, args, { stdio: ["ignore", "ignore", "pipe"] });
+  // Its own process group, so cleanup can end Chrome's helper processes too (they write to the profile).
+  const proc = spawn(chrome, args, { stdio: ["ignore", "ignore", "pipe"], detached: process.platform !== "win32" });
   const url = new Promise((resolve, reject) => {
     let seen = "";
     const timer = setTimeout(() => reject(new Error(`Chrome printed no DevTools URL within ${STEP_MS} ms:\n${seen}`)),
@@ -329,15 +338,23 @@ async function main() {
   let server = null, browser = null, cdp = null;
   const guard = setTimeout(() => { console.log(`FAIL the run took longer than ${TOTAL_MS} ms`); cleanup().finally(() => process.exit(1)); }, TOTAL_MS);
   async function cleanup() {
-    if (cdp) cdp.close();
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     if (browser && browser.proc.exitCode === null) {
       const exited = new Promise((r) => browser.proc.once("exit", r));
-      browser.proc.kill("SIGKILL");
-      await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))]);
+      // Close Chrome the orderly way first, so it ends its helper processes itself; then kill the whole group.
+      if (cdp) await Promise.race([cdp.send("Browser.close").catch(() => {}), sleep(3000)]);
+      await Promise.race([exited, sleep(5000)]);
+      if (browser.proc.exitCode === null) {
+        try { process.kill(-browser.proc.pid, "SIGKILL"); } catch { browser.proc.kill("SIGKILL"); }
+        await Promise.race([exited, sleep(5000)]);
+      }
     }
+    if (cdp) cdp.close();
     if (server) await new Promise((r) => server.close(r));
-    for (let k = 0; k < 5; k++) {
-      try { rmSync(profile, { recursive: true, force: true }); break; } catch { await new Promise((r) => setTimeout(r, 200)); }
+    // A helper that outlived the browser can still write a file after a removal, so remove until it stays gone.
+    for (let k = 0; k < 50 && existsSync(profile); k++) {
+      try { rmSync(profile, { recursive: true, force: true }); } catch { /* retried below */ }
+      await sleep(200);
     }
   }
   try {
