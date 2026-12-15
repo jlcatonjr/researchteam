@@ -67,7 +67,7 @@ def main(argv=None) -> int:
         return refuse(f"{study.spec_rel} is malformed; nothing was written")
     author = is_author_frame(study.spec)
     if study.spec["unit"]["kind"] not in ("passage", "work") and not author:
-        return refuse("the rollup takes passage or work codes to their author (4.2, line 403); this is an author "
+        return refuse("the rollup takes passage or work codes to their author (4.2); this is an author "
                       "study, whose rollup is defined in version 2 only (13.13)")
     out, errors = locate_in_study(study, out_arg, "output")
     if errors:

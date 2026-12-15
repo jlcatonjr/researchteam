@@ -9,7 +9,7 @@ its dropped list, each with a provenance record beside it.
   units, so ``--passages`` and ``--registry`` are refused there and neither is written (``frame-author-outputs``).
   An exclusion rule other than ``not-on-question`` is refused in an author study's frame, as 4.7 defines no other
   over cells (``frame-exclude-rule``; not ruled, the tool's choice). In an author study of any other version it
-  refuses (4.7, line 580; open point 2).
+  refuses (4.7; open point 2).
 - It refuses where a bucketer is a plug-in (line 639, open point 6), the identity source is a vantage module, or the
   evidence is in a plug-in format (code this version does not load).
 - ``--out`` takes the frame's full path, which ends in ``.csv``; the dropped list is that path with ``.csv`` replaced
@@ -202,7 +202,7 @@ def main(argv=None) -> int:
         return refuse("the passage registry is not written for this study; nothing was written")
     if spec["unit"]["kind"] not in ("passage", "work") and not author:
         return refuse("an author study's frame is not part of version 1, and the frame tool refuses to run in one "
-                      "(4.7, lines 579-580; open point 2; a version 2 author study has a frame, 13.13)")
+                      "(4.7; open point 2; a version 2 author study has a frame, 13.13)")
     if author:
         given = [flag for flag, arg in (("--passages", passages_arg), (REGISTRY_FLAG, registry_arg)) if arg is not None]
         if given:

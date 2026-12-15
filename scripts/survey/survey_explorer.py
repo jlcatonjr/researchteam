@@ -50,7 +50,7 @@ among the inputs of every record. It is also where this tool takes its period id
 
 Refuses, and writes nothing, where the projection could only guess, or where the result would misstate a count:
 
-- an author study of a version other than 2 (version 1 has no rollup or frame there, 4.2 line 403, 4.7 line 579;
+- an author study of a version other than 2 (version 1 has no rollup or frame there, 4.2, 4.7;
   open point 2);
 - an evidence format that is a plug-in, or an identity source this version does not load;
 - the rollup file not current, or not what ``survey-rollup`` gives from the study's inputs (as ``load_final`` holds
@@ -468,8 +468,8 @@ def main(argv=None) -> int:
     spec = study.spec
     author = is_author_frame(spec)
     if spec["unit"]["kind"] not in ("passage", "work") and not author:
-        return refuse("the projection reads the rollup, which version 1 has for passage and work studies only (4.2, "
-                      "line 403); this is an author study, whose rollup is defined in version 2 only (13.13); nothing "
+        return refuse("the projection reads the rollup, which version 1 has for passage and work studies only (4.2); "
+                      "this is an author study, whose rollup is defined in version 2 only (13.13); nothing "
                       "was written")
     if spec["evidence"]["format"] != "survey-evidence-0":
         return refuse("the evidence is in a plug-in format, which this version does not project; nothing was written")

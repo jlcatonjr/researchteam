@@ -619,7 +619,7 @@ a reader has a **provenance record**:
 The frame is the table an analysis reads: one row per cell, with its background attributes and its
 outcomes. The frame builder writes it from the final codes, the attribution file, the evidence and the
 specification. This section fixes the frame of a passage or work study. An author study's frame is not
-part of version 1, and the frame tool refuses to run in one.
+part of version 1, and the frame tool refuses to run in one (version 2 defines it: 13.13).
 
 **Cells.** A *cell* is one author (a person or a collective) and one value of each attribute in
 `unit.rollup_by`. Its `unit_id` is `<person_id>|<value>|...`, in the order `rollup_by` gives; with no
@@ -986,7 +986,7 @@ Bridge commands, each taking a project:
 | `survey-agreement` | reports agreement between passes A and B |
 | `survey-finalize` | writes final codes, fail-closed (4.2) |
 | `survey-rollup` | rolls final codes up to the author |
-| `survey-frame` | writes the frame of a passage or work study, and its passage list (4.7). It refuses in an author study |
+| `survey-frame` | writes the frame of a passage or work study, and its passage list (4.7). It refuses in a version 1 author study (a version 2 author study's frame: 13.13) |
 | `survey-quotecheck` | re-finds each quotation at its locus or against its fetch receipt |
 | `survey-fetch` | writes the fetch receipts a row cites and lacks; a dry run without `--network`; needs S0 cleared (13.10) |
 
@@ -1113,7 +1113,7 @@ They change rule 5's last sentence only in that 1.2's `codes.csv` has `split` an
     string could not be read back unambiguously.
 
 Among its other refusals (the command's own description lists them all), the projection refuses, and writes
-nothing, for an author study, and for an evidence row that
+nothing, for a version 1 author study (version 2: 13.13), and for an evidence row that
 the explorer would reject (an empty value; neither `source_id` nor `citation`). It also refuses a rollup that
 is not current, a registry person with no `author_kind` (`explorer-person-kind`), and an established code
 with no evidence (`explorer-code-evidence`).
@@ -1397,7 +1397,8 @@ own schema id and version (ruled, C7; the values ruled on 2026-12-11):
 - schema id `researchteam.passage-registry`, version `1.0`;
 - JSON Lines, UTF-8: one object per unit of the attribution file (called a passage below), one per line;
 - written only when the command is given `--registry <path>` (the flag's name ruled, 2026-12-11) together with
-  `--passages`; refused in a version 1 study (`passage-registry-version`) and, like the frame, in an author study.
+  `--passages`; refused in a version 1 study (`passage-registry-version`) and in an author study (in version 2, which
+  has an author study's frame, the registry and the passage list are refused there, 13.13).
 
 **Which passages.** **Ruled (operator, 2026-12-11):** one object for every unit of the attribution
 file (4.3), counted or not, and whether or not any evidence row names it, so that a reader can tell "no such
@@ -1814,7 +1815,7 @@ the validator refuses it in an author study.
   provenance record lists gates S5 and S6.
 - **No passage list and no passage registry.** There are no attribution units, so `survey-frame` refuses
   `--passages` and `--registry` (13.6) in an author study and writes neither.
-- **Explorer (section 9).** `persons.csv` gives every registry person `author_kind` `person`; `codes.csv` comes
+- **Explorer (section 9).** `persons.csv` gives every registry person the kind `person` (its `kind` column); `codes.csv` comes
   from the rollup above; `evidence.csv` is the person's rows, as for any study. `passages.csv` is not written,
   even where `explorer.json` declares `attribution_map`.
 
