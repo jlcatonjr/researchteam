@@ -301,7 +301,7 @@ def test_the_schema_names_the_version_2_checks():
     for rid, _sec, _desc in sp.V2_RULES:
         assert rid in schema.generate()["description"]
     assert {r for r, _s, _d in sp.V2_RULES} == {"engine-pin-path", "engine-pin-missing", "engine-pin-no-s6",
-                                                  "engine-pin-uncovered"}
+                                                  "engine-pin-uncovered", "author-unit-key"}
 
 
 # --------------------------------------------------------------------------- 13.6 the passage registry

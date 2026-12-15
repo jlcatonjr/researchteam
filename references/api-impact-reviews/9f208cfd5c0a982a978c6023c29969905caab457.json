@@ -1,0 +1,8 @@
+{
+  "patch_id": "9f208cfd5c0a982a978c6023c29969905caab457",
+  "commit": "06a33b2cb6998cd26a534713826bfb28efeb1bf5",
+  "subject": "feat(survey): an author study's frame in contract version 2 (13.13)",
+  "impact": "9 symbols added, 1 schemas changed",
+  "note": "Reviewed 2026-12-15: 9 added symbols are internal helpers of scripts/survey (no external import surface; consumers call the survey CLIs). study.schema.json gains rule author-unit-key, which only refuses keys in a schema_version 2 author study; no released study is affected (v2 author path is new in 13.13).",
+  "recorded_at": "2026-12-15T13:58:34Z"
+}

@@ -5,6 +5,17 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### survey (an author study's frame, contract version 2, 13.13)
+
+- A version 2 study whose `unit.kind` is `author` now rolls up, builds a frame and projects to the explorer
+  (operator ruling, 2026-12-15; `docs/design/survey-author-study-frame.design-note.md`). The unit is the person:
+  `survey-rollup` takes each person's single final code per outcome, `survey-frame` writes one cell per registry
+  person (`unit_kind` `person`; period from the person's own `work_date` rows, then `life_dates`), and
+  `survey-explorer` writes no `passages.csv`. `--passages` and `--registry` are refused there; the validator refuses
+  `unit.attribution`, `unit.passage_attributes`, `unit.rollup_by`, `unit.rollup_types` and `unit.exclude_from_rollup`
+  in such a study (`author-unit-key`). Version 1 and `"0"` author studies still refuse. The tools' own choices are in
+  `docs/survey-toolkit.md` 13.14.
+
 ### doctor (agentteams version across agent surfaces)
 
 - `researchteam doctor` compares `agentteams_version` in the `references/build-log.json` of every agent surface present

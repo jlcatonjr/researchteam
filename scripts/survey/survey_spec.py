@@ -451,7 +451,12 @@ V2_RULES = (
     ("engine-pin-missing", "13.4", "an engine_pin file that does not exist, unless status is draft"),
     ("engine-pin-no-s6", "13.4", "an engine_pin in a study that declares no gate S6"),
     ("engine-pin-uncovered", "13.4", "an engine_pin that gate S6 does not cover (judged on resolved paths)"),
+    ("author-unit-key", "13.13", "in an author study, unit.attribution, unit.passage_attributes, unit.rollup_by, "
+                                 "unit.rollup_types or unit.exclude_from_rollup (each is defined over attribution "
+                                 "units, which an author study has not)"),
 )
+#: The ``unit`` keys an author study declares none of (13.13): each is defined over attribution units.
+AUTHOR_REFUSED_UNIT_KEYS = ("attribution", "passage_attributes", "rollup_by", "rollup_types", "exclude_from_rollup")
 #: Version 2's note (13.4): an engine_pin covered by a gate other than S6 as well. Reported, never an error.
 ENGINE_PIN_OTHER_GATE = "engine-pin-other-gate"
 #: A gate that covers a file in the receipts folder (operator ruling Q5a, 2026-12-12). Reported, never an error.
@@ -727,6 +732,7 @@ def load_study(project: str, repo_root: Path) -> Study:
         errors, notes = check_engine_pin(study)
         study.findings += errors
         study.notes += notes
+        study.findings += [Finding(f.rule, f"{spec_rel}#{f.where}", f.message) for f in check_author_unit(spec)]
     study.notes += receipts_covered_notes(study)
     return study
 
@@ -734,6 +740,22 @@ def load_study(project: str, repo_root: Path) -> Study:
 def is_v2(spec: dict) -> bool:
     """Whether a (shape-valid) specification declares contract version 2 (13.1)."""
     return spec.get("schema_version") == V2
+
+
+def is_author_frame(spec: dict) -> bool:
+    """Whether a (shape-valid) specification is a version 2 author study, whose rollup, frame and explorer projection
+    13.13 defines. In an author study of any other version those stages refuse (open point 2)."""
+    return is_v2(spec) and spec["unit"]["kind"] == "author"
+
+
+def check_author_unit(spec: dict) -> list[Finding]:
+    """A version 2 author study declares none of :data:`AUTHOR_REFUSED_UNIT_KEYS` (13.13): each is defined over
+    attribution units, and an author study has no attribution file (``author-unit-key``)."""
+    if not is_author_frame(spec):
+        return []
+    return [Finding("author-unit-key", f"/unit/{key}", f"unit.{key} is defined over attribution units; an author "
+                    f"study has none, so it declares no unit.{key} (13.13)")
+            for key in AUTHOR_REFUSED_UNIT_KEYS if key in spec["unit"]]
 
 
 def version_refusals(spec, declared: list) -> list[Finding]:

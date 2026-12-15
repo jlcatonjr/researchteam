@@ -34,6 +34,15 @@ What it writes into ``--out`` (a folder inside the study's folder), and from wha
   ``person_id`` read through the merges and ``attribution`` mapped to the explorer's three values (ruled). Not
   ruled; the tool's choice: it is written only when ``explorer.json`` declares ``attribution_map``.
 
+In a version 2 author study (13.13; section 9): ``persons.csv`` gives every registry person ``kind`` ``person`` and
+the period worked out by 13.13's rule (the person's counted rows: ``work_date``, then ``life_dates``); ``codes.csv``
+comes from the author study's rollup, each established value's evidence that of the person's own final row, its
+``split`` empty; ``evidence.csv`` is projected as for any study. ``passages.csv`` is never written, even where
+``explorer.json`` declares ``attribution_map``. Not ruled; the tool's choices: the map is not read in an author study
+(there are no attribution statuses to map), so ``evidence.csv`` has no ``attribution`` column and its ``counted`` and
+``not_counted_reason`` cells are empty, as for a person-level row; no frame is built (there is no passage list to
+build with it); and a ``passages.csv`` or its record in ``--out`` is refused as stale (``explorer-passages-stale``).
+
 ``explorer.json`` is not written. It holds the explorer's vocabularies, labels and periods, which the survey contract
 does not give, so it stays the project's file. It is read from ``--out`` (where the exporter reads it) and listed
 among the inputs of every record. It is also where this tool takes its period ids from, and its
@@ -41,7 +50,8 @@ among the inputs of every record. It is also where this tool takes its period id
 
 Refuses, and writes nothing, where the projection could only guess, or where the result would misstate a count:
 
-- an author study (version 1 has no rollup or frame there, 4.2 line 403, 4.7 line 579);
+- an author study of a version other than 2 (version 1 has no rollup or frame there, 4.2, 4.7;
+  open point 2);
 - an evidence format that is a plug-in, or an identity source this version does not load;
 - the rollup file not current, or not what ``survey-rollup`` gives from the study's inputs (as ``load_final`` holds
   the final file);
@@ -85,20 +95,22 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
-from survey_cells import PASSAGE_COLUMNS, build, cell_period, frame_outcomes, is_counted, quoted_csv  # noqa: E402
+from survey_cells import (  # noqa: E402
+    PASSAGE_COLUMNS, build, cell_period, frame_outcomes, is_counted, person_period, quoted_csv,
+)
 from survey_core import (  # noqa: E402
     Finding, SurveyUsageError, fold_path, load_json_strict, parse_args, print_findings, q, read_capped, reason, refuse,
     safe, sha256_bytes, symlink_components, usage_exit,
 )
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, REGISTRY_COLUMNS  # noqa: E402
-from survey_final import authors, csv_bytes, locate_in_study, merged_persons, roll_up, rollup_columns  # noqa: E402
-from survey_finalize import load_final, overrides_bytes, write_outputs  # noqa: E402
+from survey_final import authors, csv_bytes, locate_in_study, merged_persons, rollup_columns  # noqa: E402
+from survey_finalize import load_final, overrides_bytes, study_rollup, write_outputs  # noqa: E402
 from survey_frame import load_tables  # noqa: E402
 from survey_identity import identity_refusals  # noqa: E402
 from survey_provenance import (  # noqa: E402
     ABSENT, MAX_INPUT_BYTES, check_current, gate_entries, make_record, record_bytes, record_rel,
 )
-from survey_spec import load_study  # noqa: E402
+from survey_spec import is_author_frame, load_study  # noqa: E402
 from survey_tables import rows_from_bytes  # noqa: E402
 
 PROG = "survey_explorer.py"
@@ -260,10 +272,12 @@ def check_tiers(spec: dict, config: dict, where: str) -> list:
     return findings
 
 
-def project_persons(spec: dict, registry: list, attribution: dict, evidence: list, persons: dict, periods: dict,
-                    unplaced: str | None, author_of: dict, kind_of: dict) -> tuple:
+def project_persons(spec: dict, registry: list, attribution: dict, evidence: list, persons: dict,
+                    periods: dict, unplaced: str | None, author_of: dict, kind_of: dict) -> tuple:
     """``(rows, findings)``: one explorer person per registry row, in registry order. *author_of* and *kind_of* are
-    what ``authors`` gives."""
+    what ``authors`` gives. In a version 2 author study (13.13) every person's kind is ``person``, and the period is
+    13.13's, over the person's own rows."""
+    author = is_author_frame(spec)
     findings = []
     counted_tiers = set(spec["evidence"]["counted_tiers"])
     person_of = lambda pid: persons.get(pid, pid)  # noqa: E731
@@ -271,13 +285,16 @@ def project_persons(spec: dict, registry: list, attribution: dict, evidence: lis
     for n, r in registry:
         pid = r["person_id"]
         where = f"registry row {n} ({q(pid)})"
-        kind = kind_of.get(pid)
+        kind = "person" if author else kind_of.get(pid)
         if kind is None:
             findings.append(Finding("explorer-person-kind", where, "the person has no author_kind in the attribution "
                                     "file (4.3); the explorer needs a kind, and the projection does not supply one"))
             continue
-        passages = {u for u, a in attribution.items() if author_of[u] == pid and is_counted(spec, a)}
-        number = cell_period(spec, pid, passages, evidence, counted_tiers, person_of)
+        if author:
+            number = person_period(spec, pid, evidence, counted_tiers, person_of)
+        else:
+            passages = {u for u, a in attribution.items() if author_of[u] == pid and is_counted(spec, a)}
+            number = cell_period(spec, pid, passages, evidence, counted_tiers, person_of)
         period = periods.get(number) if number else unplaced
         if period is None:
             if number:
@@ -290,19 +307,28 @@ def project_persons(spec: dict, registry: list, attribution: dict, evidence: lis
     return rows, findings
 
 
-def project_codes(spec: dict, rollup: list, final_rows: list, attribution: dict, author_of: dict, known: set) -> tuple:
+def project_codes(spec: dict, rollup: list, final_rows: list, attribution: dict, author_of: dict,
+                  known: set) -> tuple:
     """``(rows, findings)``: one explorer code per rollup row and rolled-up outcome (section 9, lines 976-977).
     *author_of* is what ``authors`` gives. With ``unit.rollup_by``, a rollup row is one split: its ``split`` is
     ``key=value`` per key, joined with ``;`` in declared order, and its evidence is that of the person's counted
-    passages with those values (9.1, rules 7 and 9). ``rollup_rule`` is the outcome's rule on every row (rule 8)."""
+    passages with those values (9.1, rules 7 and 9). ``rollup_rule`` is the outcome's rule on every row (rule 8).
+    In a version 2 author study (13.13) a final row's unit is its person, and every final row counts."""
+    author = is_author_frame(spec)
     outcomes = frame_outcomes(spec)
     keys = spec["unit"].get("rollup_by", [])
     behind: dict = {}  # (person, split values, outcome) -> [(code, evidence ids)] in final-file order
     for r in final_rows:
-        a = attribution.get(r["unit_id"])
-        if r["pass"] != "final" or r["outcome"] not in outcomes or a is None or not is_counted(spec, a):
+        if r["pass"] != "final" or r["outcome"] not in outcomes:
             continue
-        behind.setdefault((author_of[r["unit_id"]], tuple(a[k] for k in keys), r["outcome"]), []).append(
+        if author:
+            person, values = r["unit_id"], ()
+        else:
+            a = attribution.get(r["unit_id"])
+            if a is None or not is_counted(spec, a):
+                continue
+            person, values = author_of[r["unit_id"]], tuple(a[k] for k in keys)
+        behind.setdefault((person, values, r["outcome"]), []).append(
             (r["code"], [e for e in r["evidence_ids"].split(";") if e != ""]))
     rows, findings = [], []
     for r in rollup:
@@ -372,7 +398,7 @@ def _load_verified_rollup(root: Path, study, loaded, rollup_rel: str, rollup_rec
     if merge_findings:
         print_findings(merge_findings)
         return None, None, None, None, refuse("the overrides file's merges cannot be read; nothing was written")
-    rolled = roll_up(study, loaded.rows, loaded.attribution, persons)
+    rolled = study_rollup(study, loaded, persons)
     if rolled.findings or csv_bytes(rollup_columns(spec), rolled.rows) != rollup_data:
         print_findings(rolled.findings)
         return None, None, None, None, refuse(
@@ -395,7 +421,8 @@ def _load_verified_rollup(root: Path, study, loaded, rollup_rel: str, rollup_rec
 
 def _load_explorer_config(root: Path, spec: dict, config_rel: str, passages_rel: str) -> tuple:
     """Load ``explorer.json``, check stale ``passages.csv`` when unmapped, and validate tiers/periods.
-    Returns ``(config_data, amap, periods, unplaced, findings, code)``."""
+    Returns ``(config_data, amap, periods, unplaced, findings, code)``. In a version 2 author study the map is not
+    read (13.13: ``passages.csv`` is never written there), so *amap* is None and a ``passages.csv`` is stale."""
     config_data, error = read_input(root, config_rel)
     if config_data is None:
         return None, None, None, None, [], refuse(
@@ -406,17 +433,19 @@ def _load_explorer_config(root: Path, spec: dict, config_rel: str, passages_rel:
     if errs or not isinstance(config, dict):
         print_findings(errs)
         return None, None, None, None, [], refuse(f"{q(config_rel)} is not a JSON object; nothing was written")
+    author = is_author_frame(spec)
     declared = (spec["unit"].get("attribution") or {}).get("statuses")
-    amap, findings = attribution_map(config, config_rel, declared)
-    if MAP_KEY not in config:
+    amap, findings = attribution_map(config, config_rel, declared) if not author else (None, [])
+    if MAP_KEY not in config or author:
         # Not ruled by the operator; the tool's choice: a passages.csv left from a run with a map would be read by
         # the exporter beside tables that no longer match it. The user removes it; the tool never deletes it.
         stale = [rel for rel in (passages_rel, record_rel(passages_rel))
                  if os.path.lexists(root.joinpath(*rel.split("/")))]
         if stale:
-            print_findings([Finding("explorer-passages-stale", rel, f"explorer.json declares no {MAP_KEY}, so this run "
-                                    "writes no passages.csv; the stale file must be removed by the user (the tool "
-                                    "never deletes it)") for rel in stale])
+            why = "this is an author study (13.13)" if author else f"explorer.json declares no {MAP_KEY}"
+            print_findings([Finding("explorer-passages-stale", rel, f"{why}, so this run writes no passages.csv; the "
+                                    "stale file must be removed by the user (the tool never deletes it)")
+                            for rel in stale])
             return None, None, None, None, [], refuse(
                 "a passages.csv or its record from an earlier run is in the output folder; remove it first; "
                 "nothing was written"
@@ -437,9 +466,11 @@ def main(argv=None) -> int:
         print_findings(study.findings)
         return refuse(f"{study.spec_rel} is malformed; nothing was written")
     spec = study.spec
-    if spec["unit"]["kind"] not in ("passage", "work"):
-        return refuse("the projection reads the rollup, which version 1 has for passage and work studies only (4.2, "
-                      "line 403); this is an author study; nothing was written")
+    author = is_author_frame(spec)
+    if spec["unit"]["kind"] not in ("passage", "work") and not author:
+        return refuse("the projection reads the rollup, which version 1 has for passage and work studies only (4.2); "
+                      "this is an author study, whose rollup is defined in version 2 only (13.13); nothing "
+                      "was written")
     if spec["evidence"]["format"] != "survey-evidence-0":
         return refuse("the evidence is in a plug-in format, which this version does not project; nothing was written")
     stops = identity_refusals(study)
@@ -479,22 +510,26 @@ def main(argv=None) -> int:
     if evidence.findings or registry.findings:
         print_findings(evidence.findings + registry.findings)
         return refuse("the evidence file or the registry cannot be read; nothing was written")
-    # The passage list, built with the frame exactly as survey-frame builds it (4.7; 9.1, rule 11).
-    tables, table_findings = load_tables(study, loaded.data)
-    if table_findings:
-        print_findings(table_findings)
-        return refuse("a bucket table cannot be read, and the passage list is built with the frame; nothing was "
-                      "written")
-    built = build(spec, loaded.rows, loaded.attribution, [r for _n, r in evidence.rows], tables, persons)
-    if built.findings:
-        print_findings(built.findings)
-        return refuse("a cell breaks the frame's checks (4.7), and the passage list is built with the frame; nothing "
-                      "was written")
+    # The passage list, built with the frame exactly as survey-frame builds it (4.7; 9.1, rule 11). An author study
+    # has none (13.13), and no frame is built for it.
+    built_passages: list = []
+    if not author:
+        tables, table_findings = load_tables(study, loaded.data)
+        if table_findings:
+            print_findings(table_findings)
+            return refuse("a bucket table cannot be read, and the passage list is built with the frame; nothing was "
+                          "written")
+        built = build(spec, loaded.rows, loaded.attribution, [r for _n, r in evidence.rows], tables, persons)
+        if built.findings:
+            print_findings(built.findings)
+            return refuse("a cell breaks the frame's checks (4.7), and the passage list is built with the frame; "
+                          "nothing was written")
+        built_passages = built.passages
     evidence_person = {r["id"]: persons.get(r["person_id"], r["person_id"]) for _n, r in evidence.rows}
     passage_rows, pa_findings = [], []
     if amap is not None:
-        passage_rows, pa_findings = project_passages(built.passages, persons, amap, evidence_person)
-    by_evidence = {p["evidence_id"]: p for p in (passage_rows if amap is not None else built.passages)}
+        passage_rows, pa_findings = project_passages(built_passages, persons, amap, evidence_person)
+    by_evidence = {p["evidence_id"]: p for p in (passage_rows if amap is not None else built_passages)}
     author_of, kind_of, a_findings = authors(loaded.attribution, persons)
     ev_rows, ev_findings = project_evidence(evidence.rows, persons, by_evidence, amap)
     person_rows, p_findings = project_persons(spec, registry.rows, loaded.attribution, [r for _n, r in evidence.rows],
