@@ -1,0 +1,8 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+1,git-operations,Publish GitHub release v1.5.1 from the signed tag,docs/release/release-notes-v1.5.1.md,release page,done,operator picker 2026-12-15; gh release create --verify-tag --latest,
+2,orchestrator,Re-render every surface with researchteam update --layer1-only,toolchain.lock (v1.5.6),PR #353,done,full main checkout; 116 files; doctor 6 failures to 3,
+3,orchestrator,Move the two Notes regions above the first fence (orchestrator: above Invariant Core),2,PR #353,done,doctor 3 failures to 1,2
+4,orchestrator,Record the post-merge pin checks and the v1.5.6 move in the policy,operator script log,spec and docs/release-policy.md,done,checks run on tag v1.5.1 at 2026-12-15T02:21Z,
+5,security,PS-2 review naming .github/agents/ and .claude/CLAUDE.md,PR #353,verdict,in-progress,CONDITIONAL PASS at 2243d2d; re-review at the final head,"2,3,4"
+6,conflict-auditor,Consistency audit,PR #353,findings,done,6 findings: date explained (UTC); policy fixed; PS-1 already amended on main (#350); Notes placement fixed; pointer hashes generator-owned; this plan added,"2,3,4"
+7,git-operations,Merge on the operator's live answer naming the head,"5,6; CI green",merge commit,pending,,"5,6"

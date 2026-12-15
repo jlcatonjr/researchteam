@@ -44,6 +44,7 @@ DIRECTORY_SURFACES: dict[str, tuple[str, str]] = {
     "grok": (".grok/agents", ".md"),
 }
 
+# interpretation-advisor and visual-designer joined the AGENTS.md roster with the agentteams 1.5.6 re-render (PR #353).
 # Gaps known on 2026-12-11 (plan P6, steps P6.1 and P6.3: a test only, no render, no roster change). When a gap is
 # closed or a new one appears, the test fails; update the list in the same pull request that changes the roster.
 #
@@ -53,10 +54,8 @@ DIRECTORY_SURFACES: dict[str, tuple[str, str]] = {
 AGENTS_MD_KNOWN_GAP = frozenset(
     {
         "content-enricher",  # in every directory surface, not in the AGENTS.md roster groups
-        "interpretation-advisor",  # project agent de-bridged into the hub by PR #303 (CHANGELOG 1.4.1)
         "team-builder",  # the team-building agent; in every directory surface only
         "tool-pandoc",  # tool specialist; in every directory surface only
-        "visual-designer",  # in every directory surface only
         "workstream-expert",  # parametric expert; AGENTS.md lists the four named experts instead
     }
 )

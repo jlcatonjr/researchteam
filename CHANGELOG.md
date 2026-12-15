@@ -5,6 +5,25 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### chore (agent files re-rendered under agentteams 1.5.6)
+
+- `researchteam update --layer1-only` (`agentteams --update --merge`) re-renders the generated agent files of every
+  surface (`.github`, `.claude`, `.codex`, `.goose`, `AGENTS.md`, `.goosehints`, `.github/copilot-instructions.md`)
+  under the v1.5.6 pin; `--doctor`'s three "out of date" failures clear.
+- The `## Project-Specific Notes` region of `.github/agents/orchestrator.agent.md` and `security.agent.md` moves to
+  just before each body's first `AGENTTEAMS` fence, so Copilot's 30,000-character truncation no longer drops it.
+- `docs/release/pin-agentteams-v1.5.6.decision-spec.json` records the post-merge checks C1, C2, C4 and C7 (all pass).
+- Kept from `main`, not taken from the render: `.goose/sandbox.sb`, `.claude/settings.hooks.example.json` and
+  `.goose/recipes/team-builder.yaml`. The 1.5.6 render dropped the hub protections PR #303 added (write denials for
+  `.agentteams` and `.goose/recipes`, the `Edit(/.agentteams/**)` and `Edit(/.claude/agents/**)` denials, and the
+  team-builder recipe's tool limits and read-only file extension); `tests/test_hub_protections.py` caught it.
+- `.codex/` is kept from `main` as well. The 1.5.6 render dropped the read-only shell command list from 18
+  read-only Codex agents and rewrote `@security`'s protected-agent-file list from `.github/agents/*.agent.md` to
+  `.codex/agents/*.agent.md`. `--doctor` does not flag `.codex/` as out of date.
+- `tests/test_roster_equality.py`: `interpretation-advisor` and `visual-designer` leave the AGENTS.md known-gap list;
+  the re-render adds them to its roster.
+- Still failing: `AGENTS.md` (37 KB) exceeds Codex's 32 KiB budget; needs an upstream agentteams change.
+
 ## 1.5.1 (tag `v1.5.1`, on `release/1.5`)
 
 ### security (agentteams 1.5.6)

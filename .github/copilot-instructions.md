@@ -379,18 +379,17 @@ default explicitly by saying so in their first line.
 > `emit`; instruction files do not, so it is declared here. Additions here may extend the
 > Constitutional Rules; they may not weaken the Constitutional Core.
 
-<!-- PROJECTED-RULES:BEGIN source=.claude/CLAUDE.md source-sha256=47626957e72790e07856a3fce05e58a6a3af392fa61f49dfd4b7266f730a7334 copy-sha256=8377ca3bfa6840b10f071455310320f32cb7df6bbf4589f525357273c2d6dafe mode=copy -->
+<!-- PROJECTED-RULES:BEGIN source=.claude/CLAUDE.md source-sha256=89106efa6ce9d432796728f6d839d2a1bb09e8b5e01df92bf4359ba62587ff46 copy-sha256=4a0969c563fc32f0595dd5b376d380efffa54a19599b075cb26651693254dba7 mode=copy -->
 > **Projected from `.claude/CLAUDE.md`** (`## Project-Specific Rules`) by agentteams. Edit the rules there; this block is regenerated on `--update` and by `--sync-project-rules`. Agents missing on this provider are listed in `references/agent-surface-matrix.md`.
 
 - **PS-1 All session work is public (operator ruling, 2026-11-14).** Keep no notes, plans, drafts,
   scripts or records only in a session scratchpad, the system root (`/private/tmp`, `/tmp`), an
   ignored path (`tmp/`), a local `git stash`, or untracked files.
   - Anything worth keeping is committed to a tracked path and pushed:
-    - plans to `references/plans/`;
+    - plans to `plans/YYYY-Www/` (operator ruling R2, 2026-12-11; earlier plans remain archived under `references/plans/`);
     - release and signing records to `docs/release/`;
     - session records to `workSummaries/`.
-  - Rule 9 copies in `tmp/by-week/` are working copies; the tracked copy is the record, written
-    before the session closes.
+  - Rule 9 plans are authored directly in `plans/YYYY-Www/` and committed before the session closes; `tmp/by-week/` holds only legacy working copies and operator handoff scripts/logs.
   - Superseded work is pushed to an `archive/` branch, not stashed.
   - Scratch space outside the repository may hold only what can be rebuilt from public sources,
     and it is deleted when the session ends.

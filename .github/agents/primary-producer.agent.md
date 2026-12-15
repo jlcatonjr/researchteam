@@ -3,10 +3,26 @@ name: Primary Producer — ResearchTeam
 description: "Drafts and revises deliverables in ResearchTeam from Component Briefs provided by workstream expert agents"
 tools: ['read', 'edit', 'search']
 effort: medium
-
 user-invocable: false
 model: ["Claude Opus 4.8 (copilot)"]
 reasoning-effort: medium
+handoffs:
+  - label: Cohesion Audit
+    agent: cohesion-repairer
+    prompt: "Draft is ready for cohesion audit."
+    send: false
+  - label: Quality Audit
+    agent: quality-auditor
+    prompt: "Revised draft is ready for quality audit."
+    send: false
+  - label: Conflict Audit
+    agent: conflict-auditor
+    prompt: "New deliverable added. Run consistency check."
+    send: false
+  - label: Return to Orchestrator
+    agent: orchestrator
+    prompt: "Deliverable production is complete."
+    send: false
 ---
 
 <!-- AGENTTEAMS:BEGIN content v=1 -->
