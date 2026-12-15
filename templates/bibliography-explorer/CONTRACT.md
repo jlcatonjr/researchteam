@@ -1,8 +1,8 @@
 # Bibliography explorer: data contract
 
 **Status:** agreed with the first integrating project on 2026-11-18. Schema id
-`researchteam.bibliography-explorer`, version `1.2` (2026-12-11; section 7 lists what changed from
-`1.0` to `1.1`, section 8 what changed from `1.1` to `1.2`). The exporter is
+`researchteam.bibliography-explorer`, version `1.3` (2026-12-15; section 7 lists what changed from
+`1.0` to `1.1`, section 8 what changed from `1.1` to `1.2`, section 9 what changed from `1.2` to `1.3`). The exporter is
 `scripts/build_bibliography_explorer.py`; the citation code is `scripts/bibtex_chicago.py`.
 
 The bibliography explorer is a reusable component: period → person → bio and attributes → sources →
@@ -37,7 +37,7 @@ not written as an empty string.
 ```
 {
   "schema": "researchteam.bibliography-explorer",
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "meta": {
     "title": string,
     "notice"?: string,                  // caveat shown at the top of every view
@@ -53,7 +53,8 @@ not written as an empty string.
   "evidence": [ Evidence ],             // 2.4
   "sources": [ Source ],                // 2.5
   "links":   [ Link ],                  // 2.6
-  "passages"?: [ Passage ]              // 2.7; only when passages.csv was given
+  "passages"?: [ Passage ],             // 2.7; only when passages.csv was given
+  "codebook"?: Codebook                 // 2.8 (1.3); only when codebook.json was given
 }
 ```
 
@@ -65,11 +66,19 @@ not written as an empty string.
   "tiers":           [ { "id", "label", "establishes": bool, "description"? } ],
   "access":          [ { "id", "label" } ],
   "roles":           [ { "id", "label" } ],      // roles on "by" links: author, editor, ...
-  "person_kinds":    [ { "id", "label" } ]       // person, institution, corporate, ...
+  "person_kinds":    [ { "id", "label" } ],      // person, institution, corporate, ...
+  "passage_attributes"?: [ { "id", "label",      // 1.3: an attribute of a passage, e.g. its genre
+                             "levels": [ { "code": string, "label": string, "order"?: int } ] } ]
 }
 ```
 
 `tiers[].establishes` is the only thing that decides whether a value counts as established (2.3).
+
+`passage_attributes` (1.3) is optional and written only when `explorer.json` declares it. Each entry is one
+attribute of a passage with its levels: a level's `code` is what `passage_attributes.csv` holds, its `label`
+what the component shows. Codes are non-empty and unique within their attribute; `order`, when given, is an
+integer. The shape is the survey study's `LevelSet` (`docs/survey-toolkit.md`, section 2), with `key` named
+`id`.
 
 ### 2.2 Period
 
@@ -278,7 +287,8 @@ into runs so the component can set titles in italics without interpreting markup
   "person_id": <person id>,                 // equal to the evidence row's person_id
   "attribution": "secure" | "disputed" | "spurious",
   "counted": bool,
-  "not_counted_reason"?: string }           // present exactly when counted is false
+  "not_counted_reason"?: string,            // present exactly when counted is false
+  "attributes"?: { <passage_attributes id>: <level code> } }   // 1.3: from passage_attributes.csv
 ```
 
 One per row of `passages.csv`, in file order. A passage's `person_id` must equal its evidence row's
@@ -286,8 +296,41 @@ One per row of `passages.csv`, in file order. A passage's `person_id` must equal
 into, for evidence and for passages alike, so the two always agree when both come from the projection. A
 raw survey passage list from a study with merges must therefore go through the projection; copied by hand,
 it still names the merged id and is refused. The component shows, under each piece of evidence, the
-passages that name it, with their attribution and whether they are counted. A passage browser and a
-codebook display are not part of 1.2.
+passages that name it, with their attribution and whether they are counted.
+
+**Passage attributes (1.3).** `attributes` holds a passage's rows of `passage_attributes.csv`, one entry per
+attribute, each value a level code of that attribute (2.1). A passage named on several rows of
+`passages.csv` carries the same attributes on each. A passage need not have every declared attribute. The
+component lists every passage in a Passages view (section 5), filtered by attribution, counted, each passage
+attribute and period (the period of the passage's person).
+
+### 2.8 Codebook (1.3)
+
+```
+{ "outcomes": [ {
+    "key": string,                            // an id; the codes.csv key of this outcome
+    "label": string,
+    "scale": "nominal" | "ordinal",
+    "levels": [ { "code": string, "label": string, "order"?: int } ],   // at least one
+    "na_codes"?: [ string ],
+    "missing": string,                        // the code of a value not established
+    "merges"?: { string: string },            // codes merged into others, shown as given
+    "rollup": string,                         // the rollup rule, e.g. "max-order"
+    "present_code"?: string,
+    "codebook_file"?: { "path": string,       // the study's own codebook file: its path and SHA-256 only
+                        "sha256": string } } ] }
+```
+
+What each code of an outcome means. It is written by the survey projection from the study's `study.json`
+(`docs/survey-toolkit.md`, section 9) and carried as given, in file order. The study's own codebook file is
+named by its repository-relative path and SHA-256, never copied: its text has no fixed format and may hold
+notes the project does not publish. The component shows the outcomes in a Codebook view and links each code
+on a person's page whose `key` is an outcome here to that outcome's level.
+
+**Codes are checked against it.** When `codebook.json` is given, each `codes.csv` row whose `key` is an
+outcome here must have a `value_label` that is the label of one of the outcome's levels, one of its
+`na_codes`, its `missing` code, or `mixed` (2.3). Rows with any other key (for example flags, whose
+`value_label` is yes/no wording) are not checked.
 
 ## 3. Input tables (what a project supplies)
 
@@ -296,7 +339,7 @@ A list inside a CSV cell is separated by `;`.
 
 | File | Required | Columns or shape |
 |---|---|---|
-| `explorer.json` | yes | `{ "title", "notice"?, "vocab": {…2.1…}, "periods": [ …2.2… ], "attribution_map"?: { <status>: "secure" \| "disputed" \| "spurious" } }` |
+| `explorer.json` | yes | `{ "title", "notice"?, "vocab": {…2.1…}, "periods": [ …2.2… ], "attribution_map"?: { <status>: "secure" \| "disputed" \| "spurious" } }`; `vocab.passage_attributes` is optional (1.3) |
 | `persons.csv` | yes | `id, kind, display_name, sort_name, aliases, period_id, period_year, year_basis` |
 | `evidence.csv` | yes | `id, person_id, attribute_kind, value, tier, source_id, citation, locator, quote, url, access, via, audit`, plus optionally any of `basis, reporter, note` (1.1) and `attribution, counted, not_counted_reason` (1.2) |
 | the `.bib` file | no | passed by path (`--bib`); a source id of `bibliography` origin is its BibTeX key |
@@ -304,6 +347,8 @@ A list inside a CSV cell is separated by `;`.
 | `links.csv` | no | `person_id, source_id, role, basis` — the `by` links |
 | `codes.csv` | no | `person_id, key, label, value_label, established, basis, evidence_ids`, plus optionally any of `split, rollup_rule` (1.2) |
 | `passages.csv` | no | `unit_id, passage_id, evidence_id, person_id, attribution, counted, not_counted_reason` (1.2): the survey passage list's seven columns, unchanged (`docs/survey-toolkit.md` 4.7) |
+| `passage_attributes.csv` | no | `passage_id, key, value` (1.3): one row per passage and attribute; needs `passages.csv` |
+| `codebook.json` | no | `{ "outcomes": [ …2.8… ] }` (1.3) |
 | `bios.json` | no | `{ <person id>: Bio }` |
 | `groups.json` | no | `{ <person id>: [ Group ] }` |
 | `source_attributes.csv` | no | `source_id, label, value` — shown on the source in file order |
@@ -342,6 +387,22 @@ before any write, a run whose output folder still holds a `passages.csv` or its 
 stale file; the projection never deletes it. It is an input-side map, not a vocabulary: it is
 not written to the explorer file. A row whose tier does not establish (for example a "not established"
 tier that records what was searched) is kept and shown like any other.
+
+**The 1.3 inputs, exactly.**
+
+| File | Field | Value |
+|---|---|---|
+| `passage_attributes.csv` | `passage_id` | a `passage_id` of `passages.csv` |
+| `passage_attributes.csv` | `key` | an `id` of `vocab.passage_attributes`; at most one row per passage and key |
+| `passage_attributes.csv` | `value` | a level `code` of that attribute |
+| `codebook.json` | `outcomes[].key` | an id (rule 7), unique |
+| `codebook.json` | `outcomes[].label`, `missing`, `rollup` | non-empty text |
+| `codebook.json` | `outcomes[].scale` | exactly `nominal` or `ordinal` |
+| `codebook.json` | `outcomes[].levels` | a non-empty list; each `code` and `label` non-empty, each `code` unique within the outcome, `order` an integer when given |
+| `codebook.json` | `outcomes[].na_codes` | a list of non-empty strings |
+| `codebook.json` | `outcomes[].merges` | an object whose keys and values are non-empty strings |
+| `codebook.json` | `outcomes[].present_code` | non-empty text |
+| `codebook.json` | `outcomes[].codebook_file` | `{ "path", "sha256" }`: a non-empty path and 64 lower-case hex digits |
 
 **How an evidence row finds its source:**
 
@@ -394,6 +455,11 @@ Errors (no output):
   without a `not_counted_reason`; a `not_counted_reason` on a counted row, in either file; in
   `passages.csv`, an `evidence_id` that does not resolve or is given twice, or a `person_id` that
   differs from the evidence row's (the sources of each 1.2 error are listed in section 8);
+- in `explorer.json`, a `vocab.passage_attributes` entry that is malformed (2.1); a `passage_attributes.csv`
+  without `passages.csv`, or with a `passage_id` that `passages.csv` does not hold, a `key` that is not
+  declared, a `value` that is not one of the key's level codes, or a key given twice for one passage; a
+  `codebook.json` that breaks the table of section 3, or a `codes.csv` `value_label` that its outcome's
+  codebook does not hold (2.8) (the sources of each 1.3 error are listed in section 9);
 - a `by` link without a role, or given twice; a `doi` that does not start with `10.` once a leading
   `https://doi.org/` or `doi:` is removed; a `.bib` entry of an unsupported type; a `.bib` entry that cannot be
   parsed or decoded;
@@ -417,7 +483,10 @@ A dependency-free ES module: `mount(element, data, options)` returns `{ show(tar
 Views: period list with counts → persons in a period, with a name filter, sortable by name or year,
 each showing kind and year and marked when nothing about them is established → person (bio, attributes
 with evidence, codes, groups, sources about, works by) → source (citation, summary or "No summary yet",
-fields, links, note, attributes, linked persons with role). `options.onNavigate(target)` is called after
+fields, links, note, attributes, linked persons with role). With 1.3 data, the period list also leads to a
+Passages view (every passage, with filters by attribution, counted, each passage attribute and period,
+sorted by person name (its sort name, as in the period list) then passage id, 200 to a page) and a Codebook view (each outcome and its levels; a
+code on a person's page links to its level). `options.onNavigate(target)` is called after
 every navigation except the initial view, so the host can sync its own UI; the component itself does not touch the URL. Styling
 is by CSS custom properties only, so it takes the host's light and dark tokens. It works at 390 px, by
 keyboard, and inside a host tab panel. Details: `README.md` beside this file.
@@ -494,3 +563,35 @@ refuses the export if it does not match.
 
 Not in 1.2: the passage browser and the codebook display (1.3, ruling C6), and the passage registry
 (a survey output, ruling C7).
+
+## 9. Changes in 1.3 (2026-12-15)
+
+Additive; nothing in 1.2 is removed or changes meaning for a 1.2 input. Operator rulings of 2026-12-15
+(`docs/design/survey-explorer-contract-1.3.design-note.md`, section "Rulings", D1 to D4).
+
+- A new optional input `passage_attributes.csv` (`passage_id, key, value`), with the attributes and their
+  levels declared in `explorer.json` as `vocab.passage_attributes` (D1). It is written to each passage as
+  `attributes` (2.7). `passages.csv` keeps its seven columns.
+- A new optional input `codebook.json` (D3), written to the file as `codebook` (2.8): each outcome's levels,
+  NA codes, missing code, merges, rollup rule and present code, and the study's codebook file by path and
+  SHA-256 only.
+- The component gains a Passages view with filters and pages of 200 (D2) and a Codebook view, with a code on
+  a person's page linked to its level (D3). Its test is the Node component test (D4 A); a test in a real
+  browser is added separately (D4 B).
+- New errors (section 4), each with its source:
+  - a malformed `vocab.passage_attributes`, a `key` not declared there, or a `value` that is not one of the
+    key's level codes: ruling D1 (labels and levels through a vocabulary);
+  - a `passage_attributes.csv` without `passages.csv`, or a `passage_id` that `passages.csv` does not hold:
+    ruling D1 (attributes of the passages the file lists);
+  - a key given twice for one passage: ruling D1 ("no passage has a key twice");
+  - a `codebook.json` that breaks the table of section 3: ruling D3 (the fields it lists);
+  - a `codes.csv` row whose `key` is a codebook outcome and whose `value_label` that outcome does not hold:
+    ruling D3 (the note's text of option A: rows with other keys pass unchecked).
+- The exporter writes `schema_version` `1.3` whether or not any new input is present. The component opens
+  1.0 to 1.3 files and refuses a newer minor version (ruling C8, unchanged).
+
+Compatibility: a 1.2 input (no `passage_attributes.csv`, no `codebook.json`, no
+`vocab.passage_attributes`) exports unchanged apart from the version string. A 1.2 component refuses a 1.3
+file (C8); take the exporter and the component from the same commit (`FILES.sha256`). A 1.2 project
+directory that already holds a file named `passage_attributes.csv` or `codebook.json` is now read and
+checked.

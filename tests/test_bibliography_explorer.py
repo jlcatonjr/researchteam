@@ -218,7 +218,7 @@ def test_quote_is_kept_exactly_and_other_cells_are_trimmed(inputs):
 def test_evidence_basis_reporter_and_note_are_carried(inputs):
     """Contract 1.1: the three optional evidence columns reach the explorer file; empty cells are omitted."""
     doc, run, _ = export(inputs)
-    assert run.errors == [] and doc["schema_version"] == "1.2"
+    assert run.errors == [] and doc["schema_version"] == "1.3"
     ev = {e["id"]: e for e in doc["evidence"]}
     assert (ev["ev-005"]["basis"], ev["ev-005"]["reporter"], ev["ev-005"]["note"]) == \
         ("reported", "the encyclopedia's anonymous editor", "The entry names no source for this.")
@@ -268,13 +268,33 @@ def add_columns(path: Path, values: dict) -> None:
     path.write_text(out.getvalue(), encoding="utf-8")
 
 
+def strip_1_3(inputs: Path) -> None:
+    """The example inputs as a 1.2 project would have them: no passage attributes and no codebook."""
+    (inputs / "passage_attributes.csv").unlink()
+    (inputs / "codebook.json").unlink()
+    cfg = json.loads((inputs / "explorer.json").read_text(encoding="utf-8"))
+    del cfg["vocab"]["passage_attributes"]
+    (inputs / "explorer.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def test_a_1_1_input_exports_unchanged_apart_from_the_version(inputs):
-    """C8: the example inputs use no 1.2 column; the committed file differs from 1.1 only in schema_version."""
+    """C8: the example inputs without their 1.2 and 1.3 files give no 1.2 or 1.3 field, only the version."""
+    strip_1_3(inputs)
+    (inputs / "passages.csv").unlink()
     doc, run, _ = export(inputs)
-    assert run.errors == [] and doc["schema_version"] == "1.2" and "passages" not in doc
-    assert "passages" not in doc["meta"]["counts"]
+    assert run.errors == [] and doc["schema_version"] == "1.3" and "passages" not in doc and "codebook" not in doc
+    assert "passages" not in doc["meta"]["counts"] and "passage_attributes" not in doc["vocab"]
     text = exporter.dumps(doc)
-    assert not re.search(r'"(attribution|counted|not_counted_reason|split|rollup_rule)"', text)
+    assert not re.search(r'"(attribution|counted|not_counted_reason|split|rollup_rule|codebook|levels)"', text)
+
+
+def test_a_1_2_input_exports_unchanged_apart_from_the_version(inputs):
+    """Contract 1.3, section 9: without passage_attributes.csv, codebook.json and vocab.passage_attributes, nothing
+    new is written; the passages are as 1.2 wrote them."""
+    strip_1_3(inputs)
+    doc, run, _ = export(inputs)
+    assert run.errors == [] and doc["schema_version"] == "1.3" and "codebook" not in doc
+    assert "passage_attributes" not in doc["vocab"] and all("attributes" not in p for p in doc["passages"])
 
 
 def test_attribution_and_counted_are_carried_and_uncounted_rows_do_not_establish(inputs):
@@ -369,6 +389,7 @@ PASSAGE_HEADER = "unit_id,passage_id,evidence_id,person_id,attribution,counted,n
 
 def test_passages_are_read_and_written(inputs):
     """C5: passages.csv with the survey passage list's seven columns."""
+    (inputs / "passage_attributes.csv").unlink()     # the example's describe its own passages
     (inputs / "passages.csv").write_text(
         PASSAGE_HEADER + "ada-wickmere,p-01,ev-001,ada-wickmere,secure,true,\n"
         "ada-wickmere,p-02,ev-003,ada-wickmere,disputed,false,attribution-disputed\n", encoding="utf-8")
@@ -404,6 +425,124 @@ def test_passages_with_an_extra_column_fail_closed(inputs):
     (inputs / "passages.csv").write_text(PASSAGE_HEADER.replace("\n", ",locator\n"), encoding="utf-8")
     doc, run, _ = export(inputs)
     assert doc is None and any("columns must be exactly" in e for e in run.errors)
+
+
+# --------------------------------------------------------------------------- contract 1.3
+def test_passage_attributes_and_the_codebook_are_carried(inputs):
+    """D1, D3: the example's passage attributes reach each passage; the codebook is carried as given."""
+    doc, run, _ = export(inputs)
+    assert run.errors == []
+    assert [a["id"] for a in doc["vocab"]["passage_attributes"]] == ["genre", "hand"]
+    ps = {p["passage_id"]: p for p in doc["passages"]}
+    assert ps["pa-01"]["attributes"] == {"genre": "entry", "hand": "scribe"}
+    assert ps["pa-04"]["attributes"] == {"genre": "minute"}      # a passage need not have every attribute
+    outcomes = {o["key"]: o for o in doc["codebook"]["outcomes"]}
+    assert list(outcomes) == ["is-master", "is-keeper"]
+    assert outcomes["is-master"]["codebook_file"]["path"].endswith("is-master.md")
+    assert "na_codes" not in outcomes["is-master"] and outcomes["is-keeper"]["merges"] == {"sometimes": "once"}
+    assert {i["name"] for i in doc["meta"]["inputs"]} >= {"passage_attributes.csv", "codebook.json"}
+
+
+def test_a_passage_named_on_several_rows_carries_its_attributes_on_each(inputs):
+    path = inputs / "passages.csv"
+    path.write_text(path.read_text(encoding="utf-8").replace("ionut_glasswright,pa-04,ev-009",
+                                                             "ada-wickmere,pa-01,ev-006").replace(
+        "ada-wickmere,pa-01,ev-006,ionut_glasswright", "ada-wickmere,pa-01,ev-006,ada-wickmere"), encoding="utf-8")
+    edit(inputs / "passage_attributes.csv", "pa-04,genre,minute\n", "")
+    doc, run, _ = export(inputs)
+    assert run.errors == []
+    assert [p["attributes"] for p in doc["passages"] if p["passage_id"] == "pa-01"] == \
+        [{"genre": "entry", "hand": "scribe"}] * 2
+
+
+@pytest.mark.parametrize("row, message", [
+    ("pa-99,genre,entry", "unknown passage 'pa-99'"),
+    ("pa-04,colour,red", "is not declared in vocab.passage_attributes"),
+    ("pa-04,hand,quill", "is not a level code of 'hand'"),
+    ("pa-01,genre,letter", "is given twice for passage 'pa-01'"),
+])
+def test_a_bad_passage_attribute_row_fails_closed(inputs, row, message):
+    path = inputs / "passage_attributes.csv"
+    path.write_text(path.read_text(encoding="utf-8") + row + "\n", encoding="utf-8")
+    doc, run, _ = export(inputs)
+    assert doc is None and any(message in e for e in run.errors), run.errors
+
+
+def test_passage_attributes_without_passages_fail_closed(inputs):
+    (inputs / "passages.csv").unlink()
+    doc, run, _ = export(inputs)
+    assert doc is None and any("given without passages.csv" in e for e in run.errors), run.errors
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('"levels": [\n        {"code": "own", "label": "Own hand"},\n        {"code": "scribe", "label": "A scribe\'s hand"}\n      ]',
+     '"levels": []', "levels: must be a non-empty list"),
+    ('{"code": "scribe", "label": "A scribe\'s hand"}', '{"code": "own", "label": "A scribe\'s hand"}',
+     "the code 'own' is used twice"),
+    ('{"code": "own", "label": "Own hand"}', '{"code": "own", "label": "Own hand", "order": "1"}',
+     "order must be an integer"),
+    ('{"id": "hand", "label": "Whose hand",', '{"id": "hand", "label": "Whose hand", "multi": true,', "unknown key multi"),
+])
+def test_a_bad_passage_attribute_vocabulary_fails_closed(inputs, old, new, message):
+    edit(inputs / "explorer.json", old, new)
+    doc, run, _ = export(inputs)
+    assert doc is None and any(message in e for e in run.errors), run.errors
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda o: o.update(scale="interval"), "scale must be one of nominal, ordinal"),
+    (lambda o: o.update(levels=[]), "levels: must be a non-empty list"),
+    (lambda o: o.update(key="bad key"), "is not a valid id"),
+    (lambda o: o.update(missing=""), "missing: must be a non-empty string"),
+    (lambda o: o.update(na_codes=["NA", ""]), "na_codes must be a list of non-empty strings"),
+    (lambda o: o.update(merges={"a": ""}), "merges must be an object of non-empty strings"),
+    (lambda o: o["codebook_file"].update(sha256="ABC"), "sha256 must be 64 lower-case hex digits"),
+    (lambda o: o["codebook_file"].update(text="the codebook"), "unknown key text"),
+    (lambda o: o.update(definition="x"), "unknown key definition"),
+    (lambda o: o.pop("rollup"), "missing rollup"),
+])
+def test_a_bad_codebook_fails_closed(inputs, change, message):
+    path = inputs / "codebook.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    change(doc["outcomes"][0])
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    out, run, _ = export(inputs)
+    assert out is None and any(message in e for e in run.errors), run.errors
+
+
+def test_a_codebook_key_given_twice_fails_closed(inputs):
+    path = inputs / "codebook.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["outcomes"].append(doc["outcomes"][0])
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    out, run, _ = export(inputs)
+    assert out is None and any("the key 'is-master' is used twice" in e for e in run.errors), run.errors
+
+
+@pytest.mark.parametrize("value_label, ok", [
+    ("Yes", True), ("No", True), ("Not established", True), ("mixed", True),
+    ("yes", False),        # a level's code is not its label
+    ("Perhaps", False),
+])
+def test_codes_are_checked_against_the_codebook(inputs, value_label, ok):
+    """2.8: a code whose key is an outcome takes a level label, an NA code, the missing code or mixed."""
+    edit(inputs / "codes.csv", "Held guild office,Yes,true", f"Held guild office,{value_label},true")
+    doc, run, _ = export(inputs)
+    assert (run.errors == []) is ok, run.errors
+    if not ok:
+        assert any("is not a level label, an NA code, the missing code or 'mixed'" in e for e in run.errors)
+
+
+def test_a_code_whose_key_is_not_a_codebook_outcome_is_not_checked(inputs):
+    """2.8: flags and other keys pass; the example's 'period' code is not an outcome."""
+    edit(inputs / "codes.csv", "ada-wickmere,period,Period,Charter years", "ada-wickmere,period,Period,Whatever")
+    assert export(inputs)[1].errors == []
+
+
+def test_an_na_code_is_accepted(inputs):
+    edit(inputs / "codes.csv", "ada-wickmere,is-keeper,Kept the pattern book,Not established,false,,",
+         "ada-wickmere,is-keeper,Kept the pattern book,NA,false,,")
+    assert export(inputs)[1].errors == []
 
 
 def test_component_shows_the_evidence_basis_reporter_and_note():
@@ -567,13 +706,14 @@ def test_the_component_test_passes_in_node():
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-def test_component_refuses_a_newer_minor_version_and_shows_the_1_2_fields():
-    """A static check that runs without Node: the minor version is checked, and the 1.2 fields are read."""
+def test_component_refuses_a_newer_minor_version_and_shows_the_1_2_and_1_3_fields():
+    """A static check that runs without Node: the minor version is checked, and the 1.2 and 1.3 fields are read."""
     source = (TEMPLATE / "explorer.js").read_text(encoding="utf-8")
-    assert "const SCHEMA_MINOR = 2;" in source and "Number(m[2]) > SCHEMA_MINOR" in source
-    assert 'role: "alert"' in source
+    assert "const SCHEMA_MINOR = 3;" in source and "Number(m[2]) > SCHEMA_MINOR" in source
+    assert 'role: "alert"' in source and "const PAGE_SIZE = 200;" in source
     for shown in ("ev.attribution", "ev.counted === false", "ev.not_counted_reason", "c.split", "c.rollup_rule",
-                  "data.passages"):
+                  "data.passages", "data.vocab.passage_attributes", "ps.attributes", "data.codebook",
+                  "o.codebook_file"):
         assert shown in source, shown
 
 
