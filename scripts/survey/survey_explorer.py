@@ -1,5 +1,5 @@
-"""``survey-explorer <project> <final file> --rollup <rollup file> --out <dir>`` (contract section 9, lines 963-985;
-section 10, step 5; section 7, lines 938-939): project a passage or work study's rows to the bibliography explorer's
+"""``survey-explorer <project> <final file> --rollup <rollup file> --out <dir>`` (contract section 9;
+section 10, step 5; section 7): project a passage or work study's rows to the bibliography explorer's
 input tables at explorer contract 1.3 (``templates/bibliography-explorer/CONTRACT.md``, sections 3, 8 and 9), each
 with a provenance record beside it (4.6). The 1.2 columns and ``passages.csv`` follow the operator's rulings of
 2026-12-12 (section 9.1, rules 7 to 11), and ``passage_attributes.csv`` and ``codebook.json`` the rulings of
@@ -8,24 +8,24 @@ below are this tool's own fail-closed choices, not rulings.
 
 What it writes into ``--out`` (a folder inside the study's folder), and from what:
 
-- ``evidence.csv``: one explorer row per survey evidence row, in file order (line 969). The first thirteen columns of
-  4.1 are copied, then ``basis``, ``reporter`` and ``note`` as they are (lines 971-973); ``unit_id`` is dropped
-  (line 968); a row's ``downgraded_from`` is appended to its ``audit`` as ``downgraded from: <value>`` (lines
-  969-970). A ``person_id`` that the overrides file merged into another person is written as that person, as the
+- ``evidence.csv``: one explorer row per survey evidence row, in file order (section 9). The first thirteen columns of
+  4.1 are copied, then ``basis``, ``reporter`` and ``note`` as they are; ``unit_id`` is dropped
+  (section 9); a row's ``downgraded_from`` is appended to its ``audit`` as ``downgraded from: <value>``
+  (section 9). A ``person_id`` that the overrides file merged into another person is written as that person, as the
   rollup and the frame read it (operator ruling D, 2026-11-25): the registry holds no row for a merged id.
   Then ``attribution``, ``counted`` and ``not_counted_reason``: for a row on an attribution unit, the passage
   list's values (4.7, ``passage_reason``), the status mapped through ``attribution_map`` (ruled). Not ruled; the
   tool's choice: the ``attribution`` column is written only when ``explorer.json`` declares ``attribution_map``,
   and a person-level row (which the passage list does not list) leaves the three cells empty.
-- ``persons.csv``: one row per registry row (lines 978-979): ``id`` and ``display_name`` from the registry; ``kind``
+- ``persons.csv``: one row per registry row (section 9): ``id`` and ``display_name`` from the registry; ``kind``
   the person's ``author_kind`` in the attribution file (4.3); ``period_id`` the explorer period whose ``label`` is the
   survey period's label (``periods.labels``), the period worked out by the frame's rule (4.7, lines 623-633) over the
   person's counted passages, or the explorer's one unestablished period when no year places the person.
   ``sort_name``, ``aliases``, ``period_year`` and ``year_basis`` are empty: the survey gives no value for them.
-- ``codes.csv``: one row per rollup row and rolled-up outcome (lines 976-977), from the rollup file, which must be
+- ``codes.csv``: one row per rollup row and rolled-up outcome (section 9), from the rollup file, which must be
   current and exactly what ``survey-rollup`` gives from the study's inputs. ``label`` is the outcome's label;
   ``value_label`` the level's label, or the code itself for the missing value and ``mixed``; ``established`` is
-  ``false`` for the outcome's missing value only (line 977); ``evidence_ids`` the final rows' evidence behind the
+  ``false`` for the outcome's missing value only (section 9); ``evidence_ids`` the final rows' evidence behind the
   value (those whose code is the value; every level code's for ``mixed``), in the final file's order, each once;
   ``basis`` is empty (a rolled-up value has no single basis); ``split`` the row's ``unit.rollup_by`` values as
   ``key=value`` joined with ``;`` in declared order (empty without ``rollup_by``), and the evidence restricted to the

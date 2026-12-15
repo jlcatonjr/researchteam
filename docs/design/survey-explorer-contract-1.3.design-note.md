@@ -133,3 +133,12 @@ Consequences of D4 B for the build (row S4g), from the rules this note cites und
   the review of the dependency.
 - Step 4 of the build order adds the browser test; the size of row S4g grows accordingly. The dependency choice and its
   pin are proposed to `@security` before any workflow is edited.
+
+Later rulings the same day (picker; recorded in `plans/2026-W51/explorer-1.3-build.plan.md`) change two points of
+this note. Where they differ, they hold:
+
+- **Two pull requests**, not one (section 3): PR 1 builds contract 1.3, the exporter, the projection, the page and
+  the Node test; PR 2 adds the real-browser test and the CI change.
+- **Browser engine:** the runner's preinstalled Chrome, driven over the DevTools protocol with Node's built-in
+  WebSocket, because Chrome can take screenshots. No new package or pin, so no Rule S-10 dependency review; the
+  workflow change still needs a `@security` PASS naming `.github/workflows/` (PS-2).

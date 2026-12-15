@@ -1211,8 +1211,8 @@ Still open:
 2. **An author study's frame.** Version 1 fixes the frame of a passage or work study only (4.7).
    Taken into version 2 (operator ruling, 2026-12-15; 13.13). It stays open for a version 1 study.
 3. **Explorer contract 1.2.** Settled on 2026-12-12: explorer contract 1.2 reads the passage list as
-   `passages.csv` (9.1, rules 7 to 11). What remains open here is only what 9.1 marks "not ruled; the
-   tool's choice". The passage registry (13.6) stays a separate output and is not an explorer input.
+   `passages.csv` (9.1, rules 7 to 11). What remains open here is only what 9.1 and 9.2 mark "not ruled;
+   the tool's choice". The passage registry (13.6) stays a separate output and is not an explorer input.
 4. **A counted unit with no final code.** The frame writes an empty cell for it, as for "not applicable"
    (4.7). Whether that should stop the build, or be reported apart, is open: a study coded in rounds
    builds frames while some units are not yet coded.
