@@ -1,0 +1,7 @@
+unit_id,passage_id,evidence_id,person_id,attribution,counted,not_counted_reason
+ada-wickmere,pa-01,ev-003,ada-wickmere,secure,true,
+ada-wickmere,pa-02,ev-004,ada-wickmere,secure,true,
+ada-wickmere,pa-03,ev-005,ada-wickmere,disputed,false,attribution-disputed
+ionut_glasswright,pa-04,ev-009,ionut_glasswright,secure,true,
+tolliver-brask,pa-05,ev-011,tolliver-brask,spurious,false,attribution-spurious
+nessa-quillon,pa-06,ev-015,nessa-quillon,secure,true,

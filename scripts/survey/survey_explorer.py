@@ -1,30 +1,31 @@
-"""``survey-explorer <project> <final file> --rollup <rollup file> --out <dir>`` (contract section 9, lines 963-985;
-section 10, step 5; section 7, lines 938-939): project a passage or work study's rows to the bibliography explorer's
-input tables at explorer contract 1.2 (``templates/bibliography-explorer/CONTRACT.md``, sections 3 and 8), each
+"""``survey-explorer <project> <final file> --rollup <rollup file> --out <dir>`` (contract section 9;
+section 10, step 5; section 7): project a passage or work study's rows to the bibliography explorer's
+input tables at explorer contract 1.3 (``templates/bibliography-explorer/CONTRACT.md``, sections 3, 8 and 9), each
 with a provenance record beside it (4.6). The 1.2 columns and ``passages.csv`` follow the operator's rulings of
-2026-12-12 (section 9.1, rules 7 to 11) where those rule; the points marked "not ruled; the tool's choice" below are
-this tool's own fail-closed choices, not rulings.
+2026-12-12 (section 9.1, rules 7 to 11), and ``passage_attributes.csv`` and ``codebook.json`` the rulings of
+2026-12-15 on explorer 1.3 (D1, D3; section 9.2), where those rule; the points marked "not ruled; the tool's choice"
+below are this tool's own fail-closed choices, not rulings.
 
 What it writes into ``--out`` (a folder inside the study's folder), and from what:
 
-- ``evidence.csv``: one explorer row per survey evidence row, in file order (line 969). The first thirteen columns of
-  4.1 are copied, then ``basis``, ``reporter`` and ``note`` as they are (lines 971-973); ``unit_id`` is dropped
-  (line 968); a row's ``downgraded_from`` is appended to its ``audit`` as ``downgraded from: <value>`` (lines
-  969-970). A ``person_id`` that the overrides file merged into another person is written as that person, as the
+- ``evidence.csv``: one explorer row per survey evidence row, in file order (section 9). The first thirteen columns of
+  4.1 are copied, then ``basis``, ``reporter`` and ``note`` as they are; ``unit_id`` is dropped
+  (section 9); a row's ``downgraded_from`` is appended to its ``audit`` as ``downgraded from: <value>``
+  (section 9). A ``person_id`` that the overrides file merged into another person is written as that person, as the
   rollup and the frame read it (operator ruling D, 2026-11-25): the registry holds no row for a merged id.
   Then ``attribution``, ``counted`` and ``not_counted_reason``: for a row on an attribution unit, the passage
   list's values (4.7, ``passage_reason``), the status mapped through ``attribution_map`` (ruled). Not ruled; the
   tool's choice: the ``attribution`` column is written only when ``explorer.json`` declares ``attribution_map``,
   and a person-level row (which the passage list does not list) leaves the three cells empty.
-- ``persons.csv``: one row per registry row (lines 978-979): ``id`` and ``display_name`` from the registry; ``kind``
+- ``persons.csv``: one row per registry row (section 9): ``id`` and ``display_name`` from the registry; ``kind``
   the person's ``author_kind`` in the attribution file (4.3); ``period_id`` the explorer period whose ``label`` is the
   survey period's label (``periods.labels``), the period worked out by the frame's rule (4.7, lines 623-633) over the
   person's counted passages, or the explorer's one unestablished period when no year places the person.
   ``sort_name``, ``aliases``, ``period_year`` and ``year_basis`` are empty: the survey gives no value for them.
-- ``codes.csv``: one row per rollup row and rolled-up outcome (lines 976-977), from the rollup file, which must be
+- ``codes.csv``: one row per rollup row and rolled-up outcome (section 9), from the rollup file, which must be
   current and exactly what ``survey-rollup`` gives from the study's inputs. ``label`` is the outcome's label;
   ``value_label`` the level's label, or the code itself for the missing value and ``mixed``; ``established`` is
-  ``false`` for the outcome's missing value only (line 977); ``evidence_ids`` the final rows' evidence behind the
+  ``false`` for the outcome's missing value only (section 9); ``evidence_ids`` the final rows' evidence behind the
   value (those whose code is the value; every level code's for ``mixed``), in the final file's order, each once;
   ``basis`` is empty (a rolled-up value has no single basis); ``split`` the row's ``unit.rollup_by`` values as
   ``key=value`` joined with ``;`` in declared order (empty without ``rollup_by``), and the evidence restricted to the
@@ -33,6 +34,17 @@ What it writes into ``--out`` (a folder inside the study's folder), and from wha
 - ``passages.csv``: the passage list of 4.7, as ``survey-frame`` builds it, its seven columns in its order, with
   ``person_id`` read through the merges and ``attribution`` mapped to the explorer's three values (ruled). Not
   ruled; the tool's choice: it is written only when ``explorer.json`` declares ``attribution_map``.
+- ``passage_attributes.csv`` (explorer 1.3, ruling D1): ``passage_id, key, value``, one row per passage of
+  ``passages.csv`` (first appearance, in its order) and per key of ``unit.passage_attributes`` (declared order), the
+  value the passage's cell in the attribution file (4.3). Not ruled; the tool's choice: it is written only beside
+  ``passages.csv`` and only when ``explorer.json`` declares ``vocab.passage_attributes``, which must then be the
+  study's ``LevelSet`` list exactly (``key`` named ``id``; ``explorer-passage-attribute-vocab``), so the explorer
+  shows the study's own labels.
+- ``codebook.json`` (explorer 1.3, ruling D3): one outcome per ``outcomes`` entry of ``study.json``, in declared
+  order: ``key``, ``label``, ``scale``, ``levels``, ``missing`` (``DEFAULT_MISSING``, ``NE``, when not declared),
+  ``rollup``, and
+  ``na_codes``, ``merges``, ``present_code`` where declared. An outcome that names a ``codebook`` file carries
+  ``codebook_file``: its repository-relative path and the SHA-256 of its bytes, never its text. Written in every run.
 
 In a version 2 author study (13.13; section 9): ``persons.csv`` gives every registry person ``kind`` ``person`` and
 the period worked out by 13.13's rule (the person's counted rows: ``work_date``, then ``life_dates``); ``codes.csv``
@@ -41,7 +53,8 @@ comes from the author study's rollup, each established value's evidence that of 
 ``explorer.json`` declares ``attribution_map``. Not ruled; the tool's choices: the map is not read in an author study
 (there are no attribution statuses to map), so ``evidence.csv`` has no ``attribution`` column and its ``counted`` and
 ``not_counted_reason`` cells are empty, as for a person-level row; no frame is built (there is no passage list to
-build with it); and a ``passages.csv`` or its record in ``--out`` is refused as stale (``explorer-passages-stale``).
+build with it); and a ``passages.csv`` or its record in ``--out`` is refused as stale (``explorer-passages-stale``),
+as is a ``passage_attributes.csv`` (it is never written there). ``codebook.json`` is written as for any study.
 
 ``explorer.json`` is not written. It holds the explorer's vocabularies, labels and periods, which the survey contract
 does not give, so it stays the project's file. It is read from ``--out`` (where the exporter reads it) and listed
@@ -74,7 +87,12 @@ Refuses, and writes nothing, where the projection could only guess, or where the
 - a passage whose ``person_id``, read through the merges, is not its evidence row's (``explorer-passage-person``;
   not ruled; the tool's choice);
 - no ``attribution_map`` while ``passages.csv`` or its record is in ``--out`` (``explorer-passages-stale``; not
-  ruled; the tool's choice): the user removes the stale file, the tool never deletes it;
+  ruled; the tool's choice): the user removes the stale file, the tool never deletes it; likewise a
+  ``passage_attributes.csv`` or its record when this run does not write one;
+- a ``vocab.passage_attributes`` in ``explorer.json`` that is not the study's ``LevelSet`` list
+  (``explorer-passage-attribute-vocab``; not ruled; the tool's choice);
+- a declared ``codebook`` file that cannot be read, is larger than the input cap, or has a symbolic link in its path
+  (``explorer-codebook-file``; not ruled; the tool's choice: its SHA-256 is what the explorer shows);
 - a split value containing ``;`` or ``=`` (``explorer-split-value``; not ruled; the tool's choice): the split
   string would be ambiguous.
 
@@ -86,6 +104,7 @@ Exit 0 when written (or unchanged), 1 when refused, 2 on a usage error.
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -110,7 +129,7 @@ from survey_identity import identity_refusals  # noqa: E402
 from survey_provenance import (  # noqa: E402
     ABSENT, MAX_INPUT_BYTES, check_current, gate_entries, make_record, record_bytes, record_rel,
 )
-from survey_spec import is_author_frame, load_study  # noqa: E402
+from survey_spec import DEFAULT_MISSING, is_author_frame, load_study  # noqa: E402
 from survey_tables import rows_from_bytes  # noqa: E402
 
 PROG = "survey_explorer.py"
@@ -118,7 +137,8 @@ TOOL = "survey-explorer"
 ROLLUP_TOOL = "survey-rollup"
 #: The gates every output's record lists: the stage rests on the final codes and the rollup (D6).
 GATES = ("S5",)
-#: Explorer contract 1.2, section 3: the input tables this tool writes, with their columns in the exporter's order.
+#: Explorer contract 1.2, section 3: the input tables this tool writes, with their columns in the exporter's order
+#: (1.3 adds ``passage_attributes.csv`` and ``codebook.json``, below).
 EXPLORER_EVIDENCE = ("id", "person_id", "attribute_kind", "value", "tier", "source_id", "citation", "locator", "quote",
                      "url", "access", "via", "audit", "basis", "reporter", "note")
 #: The 1.2 evidence columns (9.1, rule 11): ``attribution`` only with a map, the other two always.
@@ -132,6 +152,10 @@ EXPLORER_CODES = ("person_id", "key", "label", "value_label", "established", "ba
 ATTRIBUTIONS = ("secure", "disputed", "spurious")
 MAP_KEY = "attribution_map"
 CONFIG = "explorer.json"
+#: Explorer contract 1.3 (rulings D1, D3): the passage attributes file, its vocabulary key, and the codebook.
+EXPLORER_PASSAGE_ATTRIBUTES = ("passage_id", "key", "value")
+VOCAB_KEY = "passage_attributes"
+CODEBOOK = "codebook.json"
 MIXED = "mixed"
 DOWNGRADED = "downgraded from: "
 
@@ -223,6 +247,87 @@ def project_passages(passages: list, persons: dict, amap: dict, evidence_person:
             continue
         rows.append(dict(p, person_id=person, attribution=amap[status]))
     return rows, findings
+
+
+def project_passage_attributes(passages: list, attribution: dict, keys: list) -> list:
+    """Explorer 1.3 (ruling D1): ``passage_attributes.csv``'s rows. One row per passage of *passages* (first
+    appearance, in its order) and key of *keys* (declared order), the value the passage's attribution-file cell."""
+    rows, seen = [], set()
+    for p in passages:
+        pid = p["passage_id"]
+        if pid in seen:
+            continue
+        seen.add(pid)
+        rows += [{"passage_id": pid, "key": k, "value": attribution[pid][k]} for k in keys]
+    return rows
+
+
+def passage_attribute_vocab(spec: dict, config: dict, where: str) -> tuple:
+    """``(declared, findings)``: whether ``explorer.json`` declares ``vocab.passage_attributes``, and, when it does,
+    a finding unless it is the study's ``LevelSet`` list exactly, with ``key`` named ``id`` (not ruled; the tool's
+    choice: the explorer then shows the study's own labels and levels)."""
+    vocab = config.get("vocab") if isinstance(config.get("vocab"), dict) else {}
+    if VOCAB_KEY not in vocab:
+        return False, []
+    want = [{"id": ls["key"], "label": ls["label"], "levels": [dict(lv) for lv in ls["levels"]]}
+            for ls in spec["unit"].get("passage_attributes", [])]
+    if vocab[VOCAB_KEY] != want:
+        return True, [Finding("explorer-passage-attribute-vocab", where, f"vocab.{VOCAB_KEY} is not the study's "
+                              "unit.passage_attributes (each LevelSet with its key as id, its label and its levels, in "
+                              "declared order); the explorer would show labels or levels the study does not declare")]
+    return True, []
+
+
+def project_codebook(spec: dict, files: dict) -> dict:
+    """Explorer 1.3 (ruling D3): ``codebook.json`` from ``study.json`` only. *files* maps an outcome's index to the
+    ``(repository-relative path, SHA-256)`` of its declared codebook file; the file's text is never copied."""
+    outcomes = []
+    for i, o in enumerate(spec["outcomes"]):
+        item = {"key": o["key"], "label": o["label"], "scale": o["scale"],
+                "levels": [dict(lv) for lv in o["levels"]], "missing": o.get("missing", DEFAULT_MISSING),
+                "rollup": o["rollup"]}
+        if o.get("na_codes"):
+            item["na_codes"] = list(o["na_codes"])
+        if o.get("merges"):
+            item["merges"] = dict(o["merges"])
+        if "present_code" in o:
+            item["present_code"] = o["present_code"]
+        if i in files:
+            item["codebook_file"] = {"path": files[i][0], "sha256": files[i][1]}
+        outcomes.append(item)
+    return {"outcomes": outcomes}
+
+
+def codebook_bytes(doc: dict) -> bytes:
+    """The codebook in the form of ``build_bibliography_explorer.dumps`` (``scripts/build_bibliography_explorer.py``):
+    keys sorted, one-space indent, non-ASCII kept, LF, a final newline. Keep the two in step."""
+    return (json.dumps(doc, ensure_ascii=False, sort_keys=True, indent=1) + "\n").encode("utf-8")
+
+
+def read_codebook_files(root: Path, study) -> tuple:
+    """``({outcome index: (path, sha256)}, [(path, bytes)], findings)``: each declared ``codebook`` file, read once."""
+    files, read, findings, cache = {}, [], [], {}
+    for i, _o in enumerate(study.spec["outcomes"]):
+        rp = study.paths.get(f"/outcomes/{i}/codebook")
+        if rp is None:
+            continue
+        rel = rp.repo_rel
+        if rel not in cache:
+            links = symlink_components(root, rel)
+            if links:
+                findings.append(Finding("explorer-codebook-file", rel, f"a component of the path is a symbolic link "
+                                        f"({', '.join(map(q, links))})"))
+                cache[rel] = None
+                continue
+            data, error = read_input(root, rel)
+            if data is None:
+                findings.append(Finding("explorer-codebook-file", rel, error))
+            else:
+                read.append((rel, data))
+            cache[rel] = data
+        if cache[rel] is not None:
+            files[i] = (rel, sha256_bytes(cache[rel]))
+    return files, read, findings
 
 
 def explorer_periods(spec: dict, config: dict, where: str) -> tuple:
@@ -419,20 +524,22 @@ def _load_verified_rollup(root: Path, study, loaded, rollup_rel: str, rollup_rec
     return rollup_data, rec_data, persons, rolled, 0
 
 
-def _load_explorer_config(root: Path, spec: dict, config_rel: str, passages_rel: str) -> tuple:
+def _load_explorer_config(root: Path, spec: dict, config_rel: str, passages_rel: str, pa_rel: str) -> tuple:
     """Load ``explorer.json``, check stale ``passages.csv`` when unmapped, and validate tiers/periods.
-    Returns ``(config_data, amap, periods, unplaced, findings, code)``. In a version 2 author study the map is not
-    read (13.13: ``passages.csv`` is never written there), so *amap* is None and a ``passages.csv`` is stale."""
+    Returns ``(config_data, amap, periods, unplaced, findings, write_pa, code)``. In a version 2 author study the map
+    is not read (13.13: ``passages.csv`` is never written there), so *amap* is None and a ``passages.csv`` is stale.
+    *write_pa* is whether ``passage_attributes.csv`` is written (explorer 1.3): beside ``passages.csv``, when
+    ``explorer.json`` declares ``vocab.passage_attributes``; otherwise one in the output folder is stale."""
     config_data, error = read_input(root, config_rel)
     if config_data is None:
-        return None, None, None, None, [], refuse(
+        return None, None, None, None, [], False, refuse(
             f"{error}: the projection reads the project's explorer.json (vocabularies and periods) from the "
             "output folder; nothing was written"
         )
     config, errs = load_json_strict(config_data, config_rel)
     if errs or not isinstance(config, dict):
         print_findings(errs)
-        return None, None, None, None, [], refuse(f"{q(config_rel)} is not a JSON object; nothing was written")
+        return None, None, None, None, [], False, refuse(f"{q(config_rel)} is not a JSON object; nothing was written")
     author = is_author_frame(spec)
     declared = (spec["unit"].get("attribution") or {}).get("statuses")
     amap, findings = attribution_map(config, config_rel, declared) if not author else (None, [])
@@ -446,14 +553,29 @@ def _load_explorer_config(root: Path, spec: dict, config_rel: str, passages_rel:
             print_findings([Finding("explorer-passages-stale", rel, f"{why}, so this run writes no passages.csv; the "
                                     "stale file must be removed by the user (the tool never deletes it)")
                             for rel in stale])
-            return None, None, None, None, [], refuse(
+            return None, None, None, None, [], False, refuse(
                 "a passages.csv or its record from an earlier run is in the output folder; remove it first; "
                 "nothing was written"
             )
+    declared, pa_findings = passage_attribute_vocab(spec, config, config_rel)
+    write_pa = declared and amap is not None and not author
+    if not write_pa:
+        # Not ruled by the operator; the tool's choice, as for passages.csv above.
+        stale = [rel for rel in (pa_rel, record_rel(pa_rel)) if os.path.lexists(root.joinpath(*rel.split("/")))]
+        if stale:
+            print_findings([Finding("explorer-passages-stale", rel, "this run writes no passage_attributes.csv (it is "
+                                    f"written beside passages.csv when explorer.json declares vocab.{VOCAB_KEY}); "
+                                    "the stale file must be removed by the user (the tool never deletes it)")
+                            for rel in stale])
+            return None, None, None, None, [], False, refuse(
+                "a passage_attributes.csv or its record from an earlier run is in the output folder; remove it "
+                "first; nothing was written"
+            )
+    findings += pa_findings if write_pa else []
     findings += check_tiers(spec, config, config_rel)
     periods, unplaced, period_findings = explorer_periods(spec, config, config_rel)
     findings += period_findings
-    return config_data, amap, periods, unplaced, findings, 0
+    return config_data, amap, periods, unplaced, findings, write_pa, 0
 
 
 def main(argv=None) -> int:
@@ -482,7 +604,8 @@ def main(argv=None) -> int:
     if errors or r_errors:
         print_findings(errors + r_errors)
         return refuse("a path is not allowed; nothing was written")
-    out_rels = [f"{folder.repo_rel}/{name}" for name in ("persons.csv", "evidence.csv", "codes.csv", "passages.csv")]
+    out_rels = [f"{folder.repo_rel}/{name}" for name in ("persons.csv", "evidence.csv", "codes.csv", "passages.csv",
+                                                           "passage_attributes.csv", CODEBOOK)]
     config_rel = f"{folder.repo_rel}/{CONFIG}"
     rollup_rel, rollup_rec = rollup_rp.repo_rel, record_rel(rollup_rp.repo_rel)
     if fold_path(rollup_rel) in {fold_path(p) for p in out_rels + [config_rel]}:
@@ -498,9 +621,12 @@ def main(argv=None) -> int:
     rollup_data, rec_data, persons, rolled, code = _load_verified_rollup(root, study, loaded, rollup_rel, rollup_rec)
     if code != 0:
         return code
-    config_data, amap, periods, unplaced, findings, code = _load_explorer_config(root, spec, config_rel, out_rels[3])
+    config_data, amap, periods, unplaced, findings, write_pa, code = _load_explorer_config(
+        root, spec, config_rel, out_rels[3], out_rels[4])
     if code != 0:
         return code
+    codebook_files, codebook_read, cb_findings = read_codebook_files(root, study)
+    findings += cb_findings
     # The rows, parsed from the bytes load_final hashed.
     ev_rel = study.paths["/evidence/file"].repo_rel
     reg_rp = study.paths.get("/identity/registry")
@@ -539,11 +665,14 @@ def main(argv=None) -> int:
     findings += pa_findings + ev_findings + a_findings + p_findings + c_findings
     if findings:
         print_findings(findings)
-        return refuse("the rows cannot be projected to explorer contract 1.2 without a guess; nothing was written")
-    inputs = list(loaded.inputs) + [(rollup_rel, sha256_bytes(rollup_data)),
-                                    (rollup_rec, sha256_bytes(rec_data) if rec_data is not None else ABSENT),
-                                    (config_rel, sha256_bytes(config_data))]
+        return refuse("the rows cannot be projected to explorer contract 1.3 without a guess; nothing was written")
+    inputs = list(loaded.inputs) + [(rel, sha256_bytes(data)) for rel, data in codebook_read] + [
+        (rollup_rel, sha256_bytes(rollup_data)),
+        (rollup_rec, sha256_bytes(rec_data) if rec_data is not None else ABSENT),
+        (config_rel, sha256_bytes(config_data))]
     guards = dict(loaded.guards)
+    for rel, data in codebook_read:
+        guards[rel] = sha256_bytes(data)
     guards[rollup_rel] = sha256_bytes(rollup_data)
     guards[rollup_rec] = sha256_bytes(rec_data) if rec_data is not None else None
     guards[config_rel] = sha256_bytes(config_data)
@@ -554,13 +683,21 @@ def main(argv=None) -> int:
                (out_rels[2], quoted_csv(EXPLORER_CODES, code_rows))]
     if amap is not None:
         outputs.append((out_rels[3], quoted_csv(PASSAGE_COLUMNS, passage_rows)))
+    pa_rows = []
+    if write_pa:
+        keys = [ls["key"] for ls in spec["unit"].get("passage_attributes", [])]
+        pa_rows = project_passage_attributes(passage_rows, loaded.attribution, keys)
+        outputs.append((out_rels[4], quoted_csv(EXPLORER_PASSAGE_ATTRIBUTES, pa_rows)))
+    outputs.append((out_rels[5], codebook_bytes(project_codebook(spec, codebook_files))))
     items = [(rel, data, record_bytes(make_record(study, rel, TOOL, inputs, gates, plugins=[],
                                                   legacy_exceptions=loaded.exceptions))) for rel, data in outputs]
     code = write_outputs(root, study, items, guards, TOOL)
     if code == 0:
         passages_note = f", {len(passage_rows)} passage(s)" if amap is not None else ""
-        print(safe(f"explorer tables (contract 1.2): {len(person_rows)} person(s), {len(ev_rows)} evidence row(s), "
-                   f"{len(code_rows)} code(s){passages_note}"))
+        pa_note = f", {len(pa_rows)} passage attribute(s)" if write_pa else ""
+        print(safe(f"explorer tables (contract 1.3): {len(person_rows)} person(s), {len(ev_rows)} evidence row(s), "
+                   f"{len(code_rows)} code(s){passages_note}{pa_note}, codebook of {len(spec['outcomes'])} "
+                   "outcome(s)"))
     return code
 
 

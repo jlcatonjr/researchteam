@@ -28,6 +28,17 @@
     "person_kinds": [
       {"id": "person", "label": "Person"},
       {"id": "institution", "label": "Institution"}
+    ],
+    "passage_attributes": [
+      {"id": "genre", "label": "Kind of passage", "levels": [
+        {"code": "minute", "label": "Guild minute", "order": 1},
+        {"code": "letter", "label": "Letter", "order": 2},
+        {"code": "entry", "label": "Reference entry", "order": 3}
+      ]},
+      {"id": "hand", "label": "Whose hand", "levels": [
+        {"code": "own", "label": "Own hand"},
+        {"code": "scribe", "label": "A scribe's hand"}
+      ]}
     ]
   },
   "periods": [

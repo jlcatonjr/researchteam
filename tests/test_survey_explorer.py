@@ -1,7 +1,8 @@
 """Step E: survey-explorer, the projection of a passage or work study's rows to the bibliography explorer's input
-tables at explorer contract 1.2 (survey contract section 9 and 9.1, rules 7 to 11, operator rulings of 2026-12-12;
-explorer contract sections 3 and 8). Expected outputs are worked
+tables at explorer contract 1.3 (survey contract section 9 and 9.1, rules 7 to 11, operator rulings of 2026-12-12;
+section 9.2, rulings D1 and D3 of 2026-12-15; explorer contract sections 3, 8 and 9). Expected outputs are worked
 out by hand from the invented study; the end-to-end test hands them to the explorer's own exporter."""
+import hashlib
 import json
 import sys
 
@@ -145,7 +146,7 @@ def test_end_to_end_the_explorer_exporter_accepts_the_tables(tmp_path):
     assert _project(root)[0] == 0
     doc, x, _made = exporter.build(root / EXP)
     assert x.errors == [] and doc is not None
-    assert doc["schema_version"] == "1.2"
+    assert doc["schema_version"] == "1.3"
     persons = {p["id"]: p for p in doc["persons"]}
     assert persons["warden-01"]["period"] == {"id": "p-early"}
     assert [c["value_label"] for c in persons["warden-02"]["codes"]] == ["Tolerates"]
@@ -665,3 +666,131 @@ def test_a_passage_person_mismatch_writes_nothing(tmp_path, monkeypatch):
                         lambda passages, persons, amap, _ev: real(passages, persons, amap, {}))
     out = _refused(root, needle="without a guess")
     assert "[explorer-passage-person]" in out
+
+
+# --------------------------------------------------------------------------- explorer 1.3 (9.2, rulings D1 and D3)
+#: The study's LevelSet as explorer.json's vocab.passage_attributes (key named id).
+PA_VOCAB = [{"id": "genre", "label": "Genre", "levels": [{"code": "logbook", "label": "Logbook"},
+                                                        {"code": "letter", "label": "Letter"},
+                                                        {"code": "draft", "label": "Draft"}]}]
+CONFIG_PA = dict(CONFIG_MAP, vocab=dict(CONFIG["vocab"], passage_attributes=PA_VOCAB))
+#: By hand from the attribution file: one row per passage of passages.csv, in its order.
+PASSAGE_ATTRIBUTES = (b'"passage_id","key","value"\n'
+                      b'"p-001","genre","logbook"\n"p-002","genre","letter"\n"p-003","genre","letter"\n')
+
+
+def _codebook_sha() -> str:
+    return hashlib.sha256((EXAMPLE / "codebooks" / "slack_bell.md").read_bytes()).hexdigest()
+
+
+def test_the_codebook_is_written_from_the_study(tmp_path):
+    """D3: every outcome of study.json, in declared order; the codebook file by path and SHA-256, not its text."""
+    root = _repo(tmp_path)
+    code, out, _ = _project(root)
+    assert code == 0, out
+    assert "codebook of 2 outcome(s)" in out
+    doc = json.loads((root / EXP / "codebook.json").read_bytes())
+    assert doc == {"outcomes": [
+        {"key": "slack_bell", "label": "Ringing the bell at slack water", "scale": "ordinal",
+         "levels": [{"code": "against", "label": "Against", "order": 1},
+                    {"code": "tolerates", "label": "Tolerates", "order": 2},
+                    {"code": "for", "label": "For", "order": 3}],
+         "na_codes": ["NA"], "missing": "NE", "rollup": "max-order",
+         "codebook_file": {"path": f"{STUDY_REL}/codebooks/slack_bell.md", "sha256": _codebook_sha()}},
+        {"key": "bell_metal", "label": "Preferred bell metal", "scale": "nominal",
+         "levels": [{"code": "bronze", "label": "Bronze"}, {"code": "iron", "label": "Iron"}],
+         "missing": "NE", "rollup": "none"}]}
+    raw = (root / EXP / "codebook.json").read_bytes()
+    assert raw.endswith(b"]\n}\n") and b"\r" not in raw
+    assert (EXAMPLE / "codebooks" / "slack_bell.md").read_bytes() not in raw
+    rec = json.loads((root / EXP / "codebook.json.provenance.json").read_bytes())
+    assert prov.check_record_shape(rec, "r") == [] and rec["tool"] == "survey-explorer"
+    assert f"{STUDY_REL}/codebooks/slack_bell.md" in [e["path"] for e in rec["inputs"]]
+    assert not (root / EXP / "passage_attributes.csv").exists()
+    built, x, _made = exporter.build(root / EXP)
+    assert x.errors == [] and [o["key"] for o in built["codebook"]["outcomes"]] == ["slack_bell", "bell_metal"]
+
+
+def test_passage_attributes_are_written_with_the_vocabulary_and_the_map(tmp_path):
+    """D1: beside passages.csv, when explorer.json declares vocab.passage_attributes as the study's LevelSets."""
+    root = _repo(tmp_path, config=CONFIG_PA, split=True)
+    code, out, _ = _project(root)
+    assert code == 0, out
+    assert "3 passage(s), 3 passage attribute(s)" in out
+    assert (root / EXP / "passage_attributes.csv").read_bytes() == PASSAGE_ATTRIBUTES
+    assert prov.check_current(root, f"{EXP}/passage_attributes.csv.provenance.json").built
+    doc, x, _made = exporter.build(root / EXP)
+    assert x.errors == []
+    assert {p["passage_id"]: p["attributes"] for p in doc["passages"]} == \
+        {"p-001": {"genre": "logbook"}, "p-002": {"genre": "letter"}, "p-003": {"genre": "letter"}}
+    assert doc["vocab"]["passage_attributes"] == PA_VOCAB
+    target = root / "explorer-data.json"
+    assert exporter.main([str(root / EXP), "--out", str(target), "--report", str(root / "report.txt")]) == 0
+
+
+def test_the_vocabulary_without_a_map_writes_no_passage_attributes(tmp_path):
+    root = _repo(tmp_path, config=dict(CONFIG, vocab=dict(CONFIG["vocab"], passage_attributes=PA_VOCAB)), split=True)
+    code, out, _ = _project(root)
+    assert code == 0, out
+    assert not (root / EXP / "passage_attributes.csv").exists() and "passage attribute(s)" not in out
+
+
+@pytest.mark.parametrize("vocab", [
+    [dict(PA_VOCAB[0], label="Kind")],
+    [dict(PA_VOCAB[0], levels=PA_VOCAB[0]["levels"][:2])],
+    PA_VOCAB + [{"id": "hand", "label": "Hand", "levels": [{"code": "own", "label": "Own"}]}],
+    [],
+])
+def test_a_vocabulary_that_is_not_the_studys_is_refused(tmp_path, vocab):
+    root = _repo(tmp_path, config=dict(CONFIG_MAP, vocab=dict(CONFIG["vocab"], passage_attributes=vocab)), split=True)
+    out = _refused(root, needle="without a guess")
+    assert "explorer-passage-attribute-vocab" in out
+
+
+@pytest.mark.parametrize("name", ["passage_attributes.csv", "passage_attributes.csv.provenance.json"])
+def test_a_stale_passage_attributes_file_is_refused_and_kept(tmp_path, name):
+    root = _repo(tmp_path, config=CONFIG_MAP, split=True)
+    (root / EXP / name).write_text("stale\n", encoding="utf-8")
+    out = _refused(root, needle="remove it first")
+    assert "explorer-passages-stale" in out and (root / EXP / name).read_text(encoding="utf-8") == "stale\n"
+
+
+def test_a_codebook_file_behind_a_symbolic_link_is_refused(tmp_path):
+    """Not ruled; the tool's choice: the SHA-256 the explorer shows must be of the file the study names."""
+    root = _repo(tmp_path)
+    book = root / STUDY_REL / "codebooks" / "slack_bell.md"
+    real = root / STUDY_REL / "codebooks" / "real.md"
+    book.rename(real)
+    book.symlink_to(real.name)
+    out = _refused(root, needle="without a guess")
+    assert "explorer-codebook-file" in out and "symbolic link" in out
+
+
+@pytest.mark.parametrize("failure, message", [("unreadable", "cannot be read"), ("oversized", "is larger than")])
+def test_a_codebook_file_that_cannot_be_read_or_is_too_large_is_refused(tmp_path, monkeypatch, failure, message):
+    """Not ruled; the tool's choice: no SHA-256 is shown for a file the projection could not read whole."""
+    root = _repo(tmp_path)
+    real = survey_explorer.read_capped
+
+    def capped(path, limit):
+        if path.name == "slack_bell.md":
+            if failure == "unreadable":
+                raise PermissionError(13, "Permission denied")
+            return None                    # what read_capped gives for a file over the cap
+        return real(path, limit)
+    monkeypatch.setattr(survey_explorer, "read_capped", capped)
+    out = _refused(root, needle="without a guess")
+    assert "explorer-codebook-file" in out and message in out
+
+
+def test_project_codebook_and_passage_attributes_are_pure():
+    spec = {"outcomes": [{"key": "k", "label": "K", "scale": "nominal", "levels": [{"code": "a", "label": "A"}],
+                          "rollup": "any-present", "present_code": "a", "merges": {"b": "a"}, "na_codes": []}]}
+    assert survey_explorer.project_codebook(spec, {}) == {"outcomes": [
+        {"key": "k", "label": "K", "scale": "nominal", "levels": [{"code": "a", "label": "A"}], "missing": "NE",
+         "rollup": "any-present", "present_code": "a", "merges": {"b": "a"}}]}
+    rows = survey_explorer.project_passage_attributes(
+        [{"passage_id": "p-1"}, {"passage_id": "p-1"}, {"passage_id": "p-2"}],
+        {"p-1": {"x": "1", "y": "2"}, "p-2": {"x": "3", "y": "4"}}, ["y", "x"])
+    assert rows == [{"passage_id": "p-1", "key": "y", "value": "2"}, {"passage_id": "p-1", "key": "x", "value": "1"},
+                    {"passage_id": "p-2", "key": "y", "value": "4"}, {"passage_id": "p-2", "key": "x", "value": "3"}]

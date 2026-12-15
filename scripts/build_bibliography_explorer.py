@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bibtex_chicago as bc  # noqa: E402
 
 SCHEMA = "researchteam.bibliography-explorer"
-SCHEMA_VERSION = "1.2"
+SCHEMA_VERSION = "1.3"
 EXPORTER_ID = "researchteam-bibliography-explorer-exporter-v1"
 ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 URL_RX = re.compile(r"^https?://\S+$")
@@ -52,6 +52,7 @@ CSV_COLUMNS = {
     "source_attributes.csv": ["source_id", "label", "value"],
     "passages.csv": ["unit_id", "passage_id", "evidence_id", "person_id", "attribution", "counted",
                      "not_counted_reason"],
+    "passage_attributes.csv": ["passage_id", "key", "value"],
 }
 # Columns a file may carry besides its required ones (contract 1.1 and 1.2). An absent one reads as empty cells.
 CSV_OPTIONAL = {"evidence.csv": ["basis", "reporter", "note", "attribution", "counted", "not_counted_reason"],
@@ -65,6 +66,25 @@ VOCABS = {
     "roles": ({"id", "label"}, set()),
     "person_kinds": ({"id", "label"}, set()),
 }
+# Contract 1.3, ruling D1: an optional vocabulary of passage attributes, each with its levels (2.1).
+OPTIONAL_VOCABS = {"passage_attributes": ({"id", "label", "levels"}, set())}
+# Contract 1.3, ruling D3: the codebook's outcomes (2.8).
+SCALES = ("nominal", "ordinal")
+OUTCOME_KEYS = ({"key", "label", "scale", "levels", "missing", "rollup"},
+                {"na_codes", "merges", "present_code", "codebook_file"})
+SHA_RX = re.compile(r"^[0-9a-f]{64}$")
+MIXED = "mixed"
+
+
+def _relative_path_problem(path: str) -> str | None:
+    """Contract 1.3, 2.8: why *path* is not a repository-relative path (S-8: no machine paths), or None."""
+    if path.startswith(("/", "~")) or re.match(r"^[A-Za-z]:", path):
+        return "must be repository-relative, not absolute"
+    if "\\" in path:
+        return "must use '/' and no backslash"
+    if ".." in path.split("/"):
+        return "must not have a '..' segment"
+    return None
 
 
 class Export:
@@ -227,8 +247,10 @@ def _config(x: Export) -> tuple[dict, dict, list]:
                     x.error(f"explorer.json attribution_map[{status!r}]: {value!r} is not one of "
                             f"{', '.join(ATTRIBUTIONS)}")
     vocab = dict(empty)
-    if x.keys(cfg["vocab"], set(VOCABS), set(), "explorer.json vocab"):
-        for name, (required, optional) in VOCABS.items():
+    if x.keys(cfg["vocab"], set(VOCABS), set(OPTIONAL_VOCABS), "explorer.json vocab"):
+        for name, (required, optional) in (VOCABS | OPTIONAL_VOCABS).items():
+            if name not in cfg["vocab"]:
+                continue
             items, seen = cfg["vocab"][name], set()
             if not isinstance(items, list):
                 x.error(f"explorer.json vocab.{name}: must be a list")
@@ -248,9 +270,37 @@ def _config(x: Export) -> tuple[dict, dict, list]:
                         x.error(f"{where}: {flag} must be true or false")
                 if "order" in item and (not isinstance(item["order"], int) or isinstance(item["order"], bool)):
                     x.error(f"{where}: order must be an integer")
+                if "levels" in item and not _levels(x, item["levels"], where + " levels"):
+                    continue
                 good.append(item)
             vocab[name] = good
     return cfg, vocab, _periods(x, cfg["periods"])
+
+
+def _levels(x: Export, levels, where: str) -> bool:
+    """Contract 1.3 (2.1, 2.8): a non-empty list of { code, label, order? }, codes unique and labels unique (the
+    Codebook link and the codebook check of codes.csv go by label)."""
+    if not isinstance(levels, list) or not levels:
+        x.error(f"{where}: must be a non-empty list")
+        return False
+    ok, seen = True, {"code": set(), "label": set()}
+    for n, level in enumerate(levels):
+        lw = f"{where}[{n}]"
+        if not x.keys(level, {"code", "label"}, {"order"}, lw):
+            ok = False
+            continue
+        for field in ("code", "label"):
+            if not x.text(level[field], f"{lw} {field}"):    # a list or an object is reported here, never hashed
+                ok = False
+            elif level[field] in seen[field]:
+                x.error(f"{lw}: the {field} {level[field]!r} is used twice")
+                ok = False
+            else:
+                seen[field].add(level[field])
+        if "order" in level and (not isinstance(level["order"], int) or isinstance(level["order"], bool)):
+            x.error(f"{lw}: order must be an integer")
+            ok = False
+    return ok
 
 
 def _periods(x: Export, items) -> list:
@@ -510,8 +560,9 @@ def _owned(x: Export, ids, person_id: str, owner: dict, where: str) -> list:
 
 
 # --------------------------------------------------------------------------- person extras
-def _codes(x: Export, persons: dict, owner: dict) -> None:
-    seen = set()
+def _codes(x: Export, persons: dict, owner: dict) -> list:
+    """Read codes.csv into each person's codes. Returns ``[(row number, person id, code)]`` for later checks."""
+    seen, read = set(), []
     for row in x.csv("codes.csv"):
         where = f"codes.csv row {row['_row']}"
         if row["person_id"] not in persons:
@@ -532,10 +583,12 @@ def _codes(x: Export, persons: dict, owner: dict) -> None:
             x.error(f"{where}: an established code needs evidence")
             ok = False
         if ok:
-            persons[row["person_id"]].setdefault("codes", []).append(_put(
-                {"key": row["key"], "label": row["label"], "value_label": row["value_label"],
-                 "established": established, "evidence_ids": ids}, basis=row["basis"], split=row["split"],
-                rollup_rule=row["rollup_rule"]))
+            code = _put({"key": row["key"], "label": row["label"], "value_label": row["value_label"],
+                         "established": established, "evidence_ids": ids}, basis=row["basis"], split=row["split"],
+                        rollup_rule=row["rollup_rule"])
+            persons[row["person_id"]].setdefault("codes", []).append(code)
+            read.append((row["_row"], row["person_id"], code))
+    return read
 
 
 def _passages(x: Export, evidence: list) -> list | None:
@@ -577,6 +630,111 @@ def _passages(x: Export, evidence: list) -> list | None:
                                                   "attribution")} | {"counted": row["counted"] == "true"},
                             not_counted_reason=row["not_counted_reason"]))
     return out
+
+
+def _passage_attributes(x: Export, vocab: dict, passages: list | None) -> None:
+    """Contract 1.3, section 2.7 and ruling D1: passage_attributes.csv, written to each passage as attributes."""
+    if not (x.dir / "passage_attributes.csv").is_file():
+        return
+    rows = x.csv("passage_attributes.csv")
+    if passages is None:
+        x.error("passage_attributes.csv: given without passages.csv; it describes the passages that file lists")
+        return
+    levels = {a["id"]: {lv["code"] for lv in a["levels"]} for a in vocab.get("passage_attributes", [])}
+    by_passage: dict[str, list] = {}
+    for p in passages:
+        by_passage.setdefault(p["passage_id"], []).append(p)
+    found: dict[str, dict] = {}
+    for row in rows:
+        where = f"passage_attributes.csv row {row['_row']}"
+        ok = True
+        if row["passage_id"] not in by_passage:
+            x.error(f"{where}: unknown passage {row['passage_id']!r}")
+            ok = False
+        if row["key"] not in levels:
+            x.error(f"{where}: the key {row['key']!r} is not declared in vocab.passage_attributes")
+            ok = False
+        elif row["value"] not in levels[row["key"]]:
+            x.error(f"{where}: {row['value']!r} is not a level code of {row['key']!r}")
+            ok = False
+        given = found.setdefault(row["passage_id"], {})
+        if row["key"] in given:
+            x.error(f"{where}: the key {row['key']!r} is given twice for passage {row['passage_id']!r}")
+            ok = False
+        if ok:
+            given[row["key"]] = row["value"]
+    for pid, attrs in found.items():
+        if attrs and pid in by_passage:
+            for p in by_passage[pid]:
+                p["attributes"] = dict(attrs)
+
+
+def _codebook(x: Export) -> dict | None:
+    """Contract 1.3, section 2.8 and ruling D3: codebook.json, carried as given. None when absent."""
+    cb = x.json("codebook.json")
+    if cb is None:
+        return None
+    if not x.keys(cb, {"outcomes"}, set(), "codebook.json"):
+        return None
+    if not isinstance(cb["outcomes"], list):
+        x.error("codebook.json outcomes: must be a list")
+        return None
+    out, seen = [], set()
+    for n, o in enumerate(cb["outcomes"]):
+        where = f"codebook.json outcomes[{n}]"
+        if not x.keys(o, *OUTCOME_KEYS, where) or not x.ident(o["key"], where + " key"):
+            continue
+        ok = True
+        if o["key"] in seen:
+            x.error(f"{where}: the key {o['key']!r} is used twice")
+            ok = False
+        seen.add(o["key"])
+        ok = all([x.text(o[k], f"{where} {k}") for k in ("label", "missing", "rollup")]) and ok
+        if o["scale"] not in SCALES:
+            x.error(f"{where}: scale must be one of {', '.join(SCALES)}")
+            ok = False
+        ok = _levels(x, o["levels"], where + " levels") and ok
+        na = o.get("na_codes", [])
+        if not isinstance(na, list) or not all(isinstance(c, str) and c.strip() for c in na):
+            x.error(f"{where}: na_codes must be a list of non-empty strings")
+            ok = False
+        merges = o.get("merges", {})
+        if not isinstance(merges, dict) or not all(isinstance(v, str) and k.strip() and v.strip()
+                                                   for k, v in merges.items()):
+            x.error(f"{where}: merges must be an object of non-empty strings")
+            ok = False
+        if "present_code" in o:
+            ok = x.text(o["present_code"], where + " present_code") and ok
+        if "codebook_file" in o:
+            f = o["codebook_file"]
+            if not x.keys(f, {"path", "sha256"}, set(), where + " codebook_file"):
+                ok = False
+            else:
+                if x.text(f["path"], where + " codebook_file path"):
+                    problem = _relative_path_problem(f["path"])
+                    if problem:
+                        x.error(f"{where}: codebook_file path {f['path']!r} {problem}")
+                        ok = False
+                else:
+                    ok = False
+                if not (isinstance(f["sha256"], str) and SHA_RX.match(f["sha256"])):
+                    x.error(f"{where}: codebook_file sha256 must be 64 lower-case hex digits")
+                    ok = False
+        if ok:
+            out.append(_put({k: o[k] for k in OUTCOME_KEYS[0]}, na_codes=na, merges=merges or None,
+                            present_code=o.get("present_code"), codebook_file=o.get("codebook_file")))
+    return {"outcomes": out}
+
+
+def _check_codes(x: Export, codes: list, codebook: dict) -> None:
+    """Contract 1.3, 2.8: a code whose key is a codebook outcome takes a value_label that outcome holds. *codes* is
+    what ``_codes`` returns."""
+    allowed = {o["key"]: {lv["label"] for lv in o["levels"]} | set(o.get("na_codes", [])) | {o["missing"], MIXED}
+               for o in codebook["outcomes"]}
+    for n, _pid, c in codes:
+        if c["key"] in allowed and c["value_label"] not in allowed[c["key"]]:
+            x.error(f"codes.csv row {n}: the value_label {c['value_label']!r} is not a level label, an NA code, the "
+                    f"missing code or 'mixed' of the outcome {c['key']!r} in codebook.json")
 
 
 def _bios(x: Export, persons: dict, owner: dict) -> None:
@@ -797,13 +955,17 @@ def build(input_dir: Path, bib: Path | None = None, literature: Path | None = No
     persons = _persons(x, vocab, periods)
     evidence, made = _evidence(x, vocab, persons, sources)
     owner = {e["id"]: e["person_id"] for e in evidence}
-    _codes(x, persons, owner)
+    codes = _codes(x, persons, owner)
     _bios(x, persons, owner)
     _groups(x, persons, owner)
     _summaries(x, sources, literature)
     _source_attributes(x, sources)
     links = _links(x, vocab, persons, sources, evidence)
     passages = _passages(x, evidence)
+    _passage_attributes(x, vocab, passages)
+    codebook = _codebook(x)
+    if codebook is not None:
+        _check_codes(x, codes, codebook)
     if x.errors:
         return None, x, made
     meta = _put({
@@ -819,6 +981,8 @@ def build(input_dir: Path, bib: Path | None = None, literature: Path | None = No
            "sources": list(sources.values()), "links": links}
     if passages is not None:
         doc["passages"] = passages
+    if codebook is not None:
+        doc["codebook"] = codebook
     return doc, x, made
 
 

@@ -5,6 +5,21 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### explorer (contract 1.3: passage browser and codebook display)
+
+- **Bibliography explorer contract 1.3** (operator rulings D1 to D4, 2026-12-15;
+  `docs/design/survey-explorer-contract-1.3.design-note.md`). Two new optional inputs: `passage_attributes.csv`
+  (`passage_id, key, value`, with `vocab.passage_attributes` in `explorer.json`), written to each passage as
+  `attributes`, and `codebook.json`, written to the file as `codebook`. The exporter checks both and, when a
+  codebook is given, refuses a code whose outcome does not hold its `value_label`; it writes `schema_version` `1.3`.
+  A 1.2 input exports unchanged apart from the version. The component adds a Passages view (filters by attribution,
+  counted, each passage attribute and period; 200 to a page) and a Codebook view, with codes on a person's page
+  linked to their level, and now refuses a file newer than 1.3. The example and `FILES.sha256` are updated.
+- **`survey-explorer`** writes `codebook.json` from `study.json` in every run (a codebook file by path and SHA-256,
+  never its text) and `passage_attributes.csv` beside `passages.csv` when `explorer.json` declares
+  `vocab.passage_attributes` as the study's `LevelSet`s (`docs/survey-toolkit.md` 9.2). A real-browser test of the
+  page follows in a separate pull request (D4 B).
+
 ## 1.6.0 (tag `v1.6.0`, on `release/1.6`)
 
 First release of the 1.6 line (`docs/release-policy.md`, "The 1.6 line"): researchteam 1.6 pins agentteams 1.6.
