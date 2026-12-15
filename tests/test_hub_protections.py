@@ -7,6 +7,10 @@ brief's `write_policy_frameworks` naming only codex, a layer-1 render of 2026-12
 agentteams; until that is settled, a render that removes a protection must fail here instead of landing unnoticed.
 Plan: plans/2026-W50/w50-p10-update-against-canonical-hub.plan.md
 
+The agentteams 1.5.6 re-render (PR #353) also dropped the read-only shell-command list from Codex agents and rewrote
+@security's protected agent-file list; the Codex tests at the end guard those.
+Plan: plans/2026-W51/rerender-agentteams-1.5.6.plan.md
+
 These tests read the committed files. They are skipped only when the repository has no `.agentteams/` folder at
 all; a hub folder without its pin fails.
 """
@@ -93,4 +97,48 @@ def test_goose_team_builder_keeps_its_tool_limits():
     assert readfs is not None, f"team-builder.yaml: the read-only file extension is gone. {DROPPED}"
     assert set(readfs.get("available_tools") or ["?"]) <= {"read_file", "list_dir", "find", "grep", "stat"}, (
         f"team-builder.yaml: the read-only file extension gained a tool. {DROPPED}"
+    )
+
+
+# The agentteams 1.5.6 re-render (PR #353) also dropped the read-only shell-command list from these Codex agents
+# and rewrote @security's protected agent-file list to name `.codex/agents/*.agent.md`. PR #353 kept `.codex/`
+# from main; these tests stop a later render from landing the same loss.
+CODEX_DROPPED = "The agentteams 1.5.6 render dropped this (PR #353). Do not land that render."
+CODEX_READ_ONLY_LIST = "Your `read`/`search` grant covers these read-only commands"
+CODEX_AGENTS_WITH_THE_LIST = (
+    "adversarial", "agent-refactor", "code-hygiene", "cohesion-repairer", "conclusion-expert", "conflict-auditor",
+    "conflict-resolution", "content-enricher", "devops-bloat", "interpretation-advisor", "literature-review-expert",
+    "main-analysis-expert", "pr-notifier", "primary-producer", "quality-auditor", "reference-manager", "security",
+    "technical-validator", "topic-scoping-expert", "workstream-expert",
+)
+# Codex agents without the list: write-capable agents, and five read-only agents that never carried it on main.
+CODEX_AGENTS_WITHOUT_THE_LIST = (
+    "agent-updater", "cleanup", "format-converter", "git-operations", "navigator", "orchestrator", "output-compiler",
+    "pr-manager", "repo-liaison", "research-analyst", "retrieval-integrator", "team-builder", "tool-doc-researcher",
+    "tool-pandoc", "visual-designer", "work-summarizer",
+)
+
+
+def test_every_codex_agent_is_classified():
+    on_disk = {p.stem for p in (REPO / ".codex" / "agents").glob("*.toml")}
+    unclassified = on_disk - set(CODEX_AGENTS_WITH_THE_LIST) - set(CODEX_AGENTS_WITHOUT_THE_LIST)
+    assert not unclassified, (
+        f"Codex agents {sorted(unclassified)} are in neither list; add each to CODEX_AGENTS_WITH_THE_LIST or "
+        "CODEX_AGENTS_WITHOUT_THE_LIST in tests/test_hub_protections.py."
+    )
+
+
+@pytest.mark.parametrize("agent", CODEX_AGENTS_WITH_THE_LIST)
+def test_codex_agents_keep_the_read_only_command_list(agent):
+    text = (REPO / ".codex" / "agents" / f"{agent}.toml").read_text(encoding="utf-8")
+    assert CODEX_READ_ONLY_LIST in text, f".codex/agents/{agent}.toml lost its read-only shell-command list. {CODEX_DROPPED}"
+
+
+def test_codex_security_keeps_the_copilot_agent_files_protected():
+    text = (REPO / ".codex" / "agents" / "security.toml").read_text(encoding="utf-8")
+    assert "`.github/agents/*.agent.md`" in text, (
+        f".codex/agents/security.toml no longer lists .github/agents/*.agent.md as protected agent files. {CODEX_DROPPED}"
+    )
+    assert "`.codex/agents/*.agent.md`" not in text, (
+        f".codex/agents/security.toml names .codex/agents/*.agent.md, a path rewritten by the render. {CODEX_DROPPED}"
     )
