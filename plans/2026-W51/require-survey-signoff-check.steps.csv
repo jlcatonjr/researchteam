@@ -1,0 +1,7 @@
+step,agent,action,inputs,outputs,status,notes
+1,orchestrator,Write plan and handoff script,ruleset 27289499 read-back,plan; tmp/by-week/2026-W51/require-survey-signoff-check.sh,done,
+2,security,Review the handoff script,script,PASS/HALT,done,CONDITIONAL PASS require-check:survey-signoff:main; conditions 1-2 applied to the script (bypass_actors==[] precondition + read-back of bypass_actors/conditions; undo via projected PUT); condition 3: S2qb lifts only for manifests/S0/
+3,orchestrator,Ask the operator to run it,script,picker answer,done,2026-12-15: asked; operator answered to proceed; not yet run (ruleset read back unchanged)
+4,operator,Run the script,script,log + backup beside script,pending,
+5,orchestrator,Verify read-back and record; lift the S2qb standing condition,ruleset,plan rows; daily summary,pending,
+6,conflict-auditor,Close-out consistency check,records,findings,pending,
