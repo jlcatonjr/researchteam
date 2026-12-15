@@ -1,0 +1,8 @@
+{
+  "patch_id": "6db7e33fa4d356850709ec0225e7e5ff58bfddc7",
+  "commit": "159e7becf27a984964b8ac3d66938720a26691c1",
+  "subject": "docs(explorer): 1.3 example, README, hash list, CHANGELOG; plan steps 1-6 done",
+  "impact": "3 structural added",
+  "note": "Reviewed 2026-12-15 (@code-hygiene and a correctness review; findings fixed in 5743f03, fd0209f, 822de7b). 5 added symbols in scripts/survey/survey_explorer.py are internal helpers of the survey-explorer projection (no external import surface; consumers call the CLI). 3 added example inputs (passages.csv, passage_attributes.csv, codebook.json) under templates/bibliography-explorer/example are optional explorer 1.3 inputs; a 1.2 input exports unchanged apart from the version (tested).",
+  "recorded_at": "2026-12-15T23:02:45Z"
+}

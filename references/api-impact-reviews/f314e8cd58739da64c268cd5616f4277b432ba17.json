@@ -1,0 +1,8 @@
+{
+  "patch_id": "f314e8cd58739da64c268cd5616f4277b432ba17",
+  "commit": "83be4b77fae75b8fc15affbefd20d95abb052dcb",
+  "subject": "feat(survey): survey-explorer writes codebook.json and passage_attributes.csv (explorer 1.3)",
+  "impact": "5 symbols added",
+  "note": "Reviewed 2026-12-15 (@code-hygiene and a correctness review; findings fixed in 5743f03, fd0209f, 822de7b). 5 added symbols in scripts/survey/survey_explorer.py are internal helpers of the survey-explorer projection (no external import surface; consumers call the CLI). 3 added example inputs (passages.csv, passage_attributes.csv, codebook.json) under templates/bibliography-explorer/example are optional explorer 1.3 inputs; a 1.2 input exports unchanged apart from the version (tested).",
+  "recorded_at": "2026-12-15T23:02:45Z"
+}
