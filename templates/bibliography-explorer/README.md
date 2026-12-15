@@ -87,6 +87,23 @@ keeps them itself with `onNavigate` and `show`.
 The component test runs in Node with a DOM shim: `node templates/bibliography-explorer/tests/component.test.mjs`.
 It covers the version check, the 1.2 fields, and the 1.3 Passages view (filters, order, pages) and Codebook view.
 
+### Browser test
+
+`tests/browser.test.mjs` checks the page in real headless Chrome over the DevTools protocol, with no
+dependencies (Node 22 or later and an installed Chrome or Chromium; nothing is downloaded). It serves the example
+from `127.0.0.1` and checks that it loads with no console error, the period list, the Passages view's filters and
+pages (focus moves off a pager button when it becomes disabled), the code link into the Codebook view, that Tab
+reaches the view links, and that nothing overflows at 390 px. It writes screenshots of the Passages and Codebook
+views at 390 and 1280 px. To run it and look at them:
+
+```bash
+node templates/bibliography-explorer/tests/browser.test.mjs --out /tmp/bibx-screenshots
+```
+
+Chrome is `$CHROME`, else `google-chrome`, `google-chrome-stable`, `chromium` or `chromium-browser` on `PATH`,
+else the macOS application. Without `--out` the screenshots go to a new folder in the OS temp folder, printed at
+the end. CI runs it on every pull request with the runner's own Chrome and keeps the screenshots on the runner.
+
 With 1.3 data, the period list also offers "All passages" and "Codebook". On a person's page, a code whose key is
 an outcome of the codebook links to that outcome's level.
 
@@ -113,7 +130,7 @@ The properties are `--bibx-text`, `--bibx-muted`, `--bibx-line`, `--bibx-surface
 
 `tests/test_bibliography_explorer.py` covers the LaTeX decoder, the name reader, the BibTeX parser, each
 citation template, the exporter's checks, the example's currency and this folder's hash list. CI runs the
-component test above in Node; layout is checked by hand in a browser against the example. The example's inputs
+component test above in Node, and the browser test in headless Chrome. The example's inputs
 include `passages.csv`, `passage_attributes.csv` and `codebook.json`, so it shows the 1.3 views; its codebook
 file path and hash are invented.
 

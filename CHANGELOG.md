@@ -19,6 +19,11 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   never its text) and `passage_attributes.csv` beside `passages.csv` when `explorer.json` declares
   `vocab.passage_attributes` as the study's `LevelSet`s (`docs/survey-toolkit.md` 9.2). A real-browser test of the
   page follows in a separate pull request (D4 B).
+- **Explorer browser test** (D4 B; operator ruling of 2026-12-15: the runner's own Chrome, no new package):
+  `templates/bibliography-explorer/tests/browser.test.mjs` drives headless Chrome over the DevTools protocol with Node's
+  built-in WebSocket, checks the example's views, filters, pages, focus, keyboard and 390 px layout, and writes
+  screenshots at 390 and 1280 px. CI checks for Chrome and Node 22 or later in the existing test step, so the test
+  never skips there; no artifact is uploaded.
 
 ## 1.6.0 (tag `v1.6.0`, on `release/1.6`)
 
