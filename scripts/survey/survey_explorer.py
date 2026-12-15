@@ -41,7 +41,8 @@ What it writes into ``--out`` (a folder inside the study's folder), and from wha
   study's ``LevelSet`` list exactly (``key`` named ``id``; ``explorer-passage-attribute-vocab``), so the explorer
   shows the study's own labels.
 - ``codebook.json`` (explorer 1.3, ruling D3): one outcome per ``outcomes`` entry of ``study.json``, in declared
-  order: ``key``, ``label``, ``scale``, ``levels``, ``missing`` (``NE`` when not declared), ``rollup``, and
+  order: ``key``, ``label``, ``scale``, ``levels``, ``missing`` (``DEFAULT_MISSING``, ``NE``, when not declared),
+  ``rollup``, and
   ``na_codes``, ``merges``, ``present_code`` where declared. An outcome that names a ``codebook`` file carries
   ``codebook_file``: its repository-relative path and the SHA-256 of its bytes, never its text. Written in every run.
 
@@ -128,7 +129,7 @@ from survey_identity import identity_refusals  # noqa: E402
 from survey_provenance import (  # noqa: E402
     ABSENT, MAX_INPUT_BYTES, check_current, gate_entries, make_record, record_bytes, record_rel,
 )
-from survey_spec import is_author_frame, load_study  # noqa: E402
+from survey_spec import DEFAULT_MISSING, is_author_frame, load_study  # noqa: E402
 from survey_tables import rows_from_bytes  # noqa: E402
 
 PROG = "survey_explorer.py"
@@ -283,7 +284,8 @@ def project_codebook(spec: dict, files: dict) -> dict:
     outcomes = []
     for i, o in enumerate(spec["outcomes"]):
         item = {"key": o["key"], "label": o["label"], "scale": o["scale"],
-                "levels": [dict(lv) for lv in o["levels"]], "missing": o.get("missing", "NE"), "rollup": o["rollup"]}
+                "levels": [dict(lv) for lv in o["levels"]], "missing": o.get("missing", DEFAULT_MISSING),
+                "rollup": o["rollup"]}
         if o.get("na_codes"):
             item["na_codes"] = list(o["na_codes"])
         if o.get("merges"):
@@ -297,7 +299,8 @@ def project_codebook(spec: dict, files: dict) -> dict:
 
 
 def codebook_bytes(doc: dict) -> bytes:
-    """The codebook as the exporter writes JSON: keys sorted, one-space indent, LF, a final newline."""
+    """The codebook in the form of ``build_bibliography_explorer.dumps`` (``scripts/build_bibliography_explorer.py``):
+    keys sorted, one-space indent, non-ASCII kept, LF, a final newline. Keep the two in step."""
     return (json.dumps(doc, ensure_ascii=False, sort_keys=True, indent=1) + "\n").encode("utf-8")
 
 

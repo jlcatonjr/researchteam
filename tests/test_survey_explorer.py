@@ -766,6 +766,23 @@ def test_a_codebook_file_behind_a_symbolic_link_is_refused(tmp_path):
     assert "explorer-codebook-file" in out and "symbolic link" in out
 
 
+@pytest.mark.parametrize("failure, message", [("unreadable", "cannot be read"), ("oversized", "is larger than")])
+def test_a_codebook_file_that_cannot_be_read_or_is_too_large_is_refused(tmp_path, monkeypatch, failure, message):
+    """Not ruled; the tool's choice: no SHA-256 is shown for a file the projection could not read whole."""
+    root = _repo(tmp_path)
+    real = survey_explorer.read_capped
+
+    def capped(path, limit):
+        if path.name == "slack_bell.md":
+            if failure == "unreadable":
+                raise PermissionError(13, "Permission denied")
+            return None                    # what read_capped gives for a file over the cap
+        return real(path, limit)
+    monkeypatch.setattr(survey_explorer, "read_capped", capped)
+    out = _refused(root, needle="without a guess")
+    assert "explorer-codebook-file" in out and message in out
+
+
 def test_project_codebook_and_passage_attributes_are_pure():
     spec = {"outcomes": [{"key": "k", "label": "K", "scale": "nominal", "levels": [{"code": "a", "label": "A"}],
                           "rollup": "any-present", "present_code": "a", "merges": {"b": "a"}, "na_codes": []}]}
