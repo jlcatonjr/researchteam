@@ -475,13 +475,20 @@ def test_passage_attributes_without_passages_fail_closed(inputs):
 
 
 @pytest.mark.parametrize("old, new, message", [
-    ('"levels": [\n        {"code": "own", "label": "Own hand"},\n        {"code": "scribe", "label": "A scribe\'s hand"}\n      ]',
-     '"levels": []', "levels: must be a non-empty list"),
+    ('"levels": [\n        {"code": "own", "label": "Own hand"},\n'
+     '        {"code": "scribe", "label": "A scribe\'s hand"}\n      ]', '"levels": []', "levels: must be a non-empty list"),
     ('{"code": "scribe", "label": "A scribe\'s hand"}', '{"code": "own", "label": "A scribe\'s hand"}',
      "the code 'own' is used twice"),
     ('{"code": "own", "label": "Own hand"}', '{"code": "own", "label": "Own hand", "order": "1"}',
      "order must be an integer"),
-    ('{"id": "hand", "label": "Whose hand",', '{"id": "hand", "label": "Whose hand", "multi": true,', "unknown key multi"),
+    ('{"id": "hand", "label": "Whose hand",', '{"id": "hand", "label": "Whose hand", "multi": true,',
+     "unknown key multi"),
+    ('{"code": "own", "label": "Own hand"}', '{"code": ["own"], "label": "Own hand"}',
+     "code: must be a non-empty string"),
+    ('{"code": "own", "label": "Own hand"}', '{"code": "own", "label": {"en": "Own"}}',
+     "label: must be a non-empty string"),
+    ('{"code": "scribe", "label": "A scribe\'s hand"}', '{"code": "scribe", "label": "Own hand"}',
+     "the label 'Own hand' is used twice"),
 ])
 def test_a_bad_passage_attribute_vocabulary_fails_closed(inputs, old, new, message):
     edit(inputs / "explorer.json", old, new)
@@ -500,6 +507,19 @@ def test_a_bad_passage_attribute_vocabulary_fails_closed(inputs, old, new, messa
     (lambda o: o["codebook_file"].update(text="the codebook"), "unknown key text"),
     (lambda o: o.update(definition="x"), "unknown key definition"),
     (lambda o: o.pop("rollup"), "missing rollup"),
+    (lambda o: o.update(levels=[{"code": {"y": 1}, "label": "Yes"}]), "code: must be a non-empty string"),
+    (lambda o: o.update(levels=[{"code": ["y"], "label": "Yes"}, {"code": ["y"], "label": "No"}]),
+     "code: must be a non-empty string"),
+    (lambda o: o.update(levels=[{"code": "yes", "label": "Yes"}, {"code": "no", "label": "Yes"}]),
+     "the label 'Yes' is used twice"),
+    (lambda o: o.update(present_code=""), "present_code: must be a non-empty string"),
+    (lambda o: o["codebook_file"].pop("path"), "codebook_file: missing path"),
+    (lambda o: o["codebook_file"].pop("sha256"), "codebook_file: missing sha256"),
+    (lambda o: o["codebook_file"].update(path="/home/someone/is-master.md"), "must be repository-relative"),
+    (lambda o: o["codebook_file"].update(path="C:/books/is-master.md"), "must be repository-relative"),
+    (lambda o: o["codebook_file"].update(path="~/is-master.md"), "must be repository-relative"),
+    (lambda o: o["codebook_file"].update(path="codebooks\\is-master.md"), "no backslash"),
+    (lambda o: o["codebook_file"].update(path="codebooks/../../is-master.md"), "must not have a '..' segment"),
 ])
 def test_a_bad_codebook_fails_closed(inputs, change, message):
     path = inputs / "codebook.json"
@@ -508,6 +528,13 @@ def test_a_bad_codebook_fails_closed(inputs, change, message):
     path.write_text(json.dumps(doc), encoding="utf-8")
     out, run, _ = export(inputs)
     assert out is None and any(message in e for e in run.errors), run.errors
+
+
+@pytest.mark.parametrize("outcomes", [{"is-master": {}}, "is-master", None])
+def test_codebook_outcomes_that_are_not_a_list_fail_closed(inputs, outcomes):
+    (inputs / "codebook.json").write_text(json.dumps({"outcomes": outcomes}), encoding="utf-8")
+    out, run, _ = export(inputs)
+    assert out is None and any("codebook.json outcomes: must be a list" in e for e in run.errors), run.errors
 
 
 def test_a_codebook_key_given_twice_fails_closed(inputs):
@@ -530,7 +557,8 @@ def test_codes_are_checked_against_the_codebook(inputs, value_label, ok):
     doc, run, _ = export(inputs)
     assert (run.errors == []) is ok, run.errors
     if not ok:
-        assert any("is not a level label, an NA code, the missing code or 'mixed'" in e for e in run.errors)
+        assert any(e.startswith("codes.csv row 3: ") and "is not a level label, an NA code, the missing code or "
+                   "'mixed' of the outcome 'is-master'" in e for e in run.errors), run.errors
 
 
 def test_a_code_whose_key_is_not_a_codebook_outcome_is_not_checked(inputs):

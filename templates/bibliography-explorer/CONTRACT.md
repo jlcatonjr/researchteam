@@ -76,8 +76,8 @@ not written as an empty string.
 
 `passage_attributes` (1.3) is optional and written only when `explorer.json` declares it. Each entry is one
 attribute of a passage with its levels: a level's `code` is what `passage_attributes.csv` holds, its `label`
-what the component shows. Codes are non-empty and unique within their attribute; `order`, when given, is an
-integer. The shape is the survey study's `LevelSet` (`docs/survey-toolkit.md`, section 2), with `key` named
+what the component shows. Codes and labels are non-empty, and each is unique within its attribute; `order`,
+when given, is an integer. The shape is the survey study's `LevelSet` (`docs/survey-toolkit.md`, section 2), with `key` named
 `id`.
 
 ### 2.2 Period
@@ -398,11 +398,11 @@ tier that records what was searched) is kept and shown like any other.
 | `codebook.json` | `outcomes[].key` | an id (rule 7), unique |
 | `codebook.json` | `outcomes[].label`, `missing`, `rollup` | non-empty text |
 | `codebook.json` | `outcomes[].scale` | exactly `nominal` or `ordinal` |
-| `codebook.json` | `outcomes[].levels` | a non-empty list; each `code` and `label` non-empty, each `code` unique within the outcome, `order` an integer when given |
+| `codebook.json` | `outcomes[].levels` | a non-empty list; each `code` and `label` non-empty, each `code` and each `label` unique within the outcome (a code on a person's page is matched to its level by label), `order` an integer when given |
 | `codebook.json` | `outcomes[].na_codes` | a list of non-empty strings |
 | `codebook.json` | `outcomes[].merges` | an object whose keys and values are non-empty strings |
 | `codebook.json` | `outcomes[].present_code` | non-empty text |
-| `codebook.json` | `outcomes[].codebook_file` | `{ "path", "sha256" }`: a non-empty path and 64 lower-case hex digits |
+| `codebook.json` | `outcomes[].codebook_file` | `{ "path", "sha256" }`: a non-empty repository-relative path (not absolute, no backslash, no `..` segment) and 64 lower-case hex digits |
 
 **How an evidence row finds its source:**
 
@@ -581,6 +581,10 @@ Additive; nothing in 1.2 is removed or changes meaning for a 1.2 input. Operator
 - New errors (section 4), each with its source:
   - a malformed `vocab.passage_attributes`, a `key` not declared there, or a `value` that is not one of the
     key's level codes: ruling D1 (labels and levels through a vocabulary);
+  - a level code or label given twice within one attribute or outcome: not a ruling; the component and the
+    codebook check of `codes.csv` find a level by its label, so two equal labels would be ambiguous;
+  - a `codebook_file.path` that is absolute, has a backslash or a `..` segment: not a ruling; D3 names the file by
+    its repository-relative path, and a machine path must not be published;
   - a `passage_attributes.csv` without `passages.csv`, or a `passage_id` that `passages.csv` does not hold:
     ruling D1 (attributes of the passages the file lists);
   - a key given twice for one passage: ruling D1 ("no passage has a key twice");
