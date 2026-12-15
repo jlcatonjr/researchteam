@@ -1,10 +1,10 @@
 step,agent,action,inputs,outputs,status,notes,depends_on
-1,primary-producer,Contract text 1.3,design note D1-D3,templates/bibliography-explorer/CONTRACT.md,pending,,
-2,primary-producer,Exporter: passage_attributes.csv; vocab.passage_attributes; codebook.json; version 1.3,CONTRACT.md 1.3,scripts/build_bibliography_explorer.py,pending,a 1.2 input exports unchanged apart from the version,1
-3,primary-producer,Projection writes passage_attributes.csv and codebook.json,study.json; attribution file,scripts/survey/survey_explorer.py,pending,codebook file by path and SHA-256 only,2
-4,primary-producer,Page: Passages view (filters; paging 200); Codebook view; code links; accept 1.3,CONTRACT.md 1.3,templates/bibliography-explorer/explorer.js; explorer.css,pending,,1
-5,primary-producer,Tests: exporter; projection; Node component test,steps 2-4,tests/; templates/bibliography-explorer/tests/component.test.mjs,pending,,2;3;4
-6,primary-producer,Example data; README; survey-toolkit cross-references; CHANGELOG,steps 1-5,example/; README.md; docs/survey-toolkit.md; CHANGELOG.md,pending,,5
+1,primary-producer,Contract text 1.3,design note D1-D3,templates/bibliography-explorer/CONTRACT.md,done,,
+2,primary-producer,Exporter: passage_attributes.csv; vocab.passage_attributes; codebook.json; version 1.3,CONTRACT.md 1.3,scripts/build_bibliography_explorer.py,done,a 1.2 input exports unchanged apart from the version,1
+3,primary-producer,Projection writes passage_attributes.csv and codebook.json,study.json; attribution file,scripts/survey/survey_explorer.py,done,codebook file by path and SHA-256 only,2
+4,primary-producer,Page: Passages view (filters; paging 200); Codebook view; code links; accept 1.3,CONTRACT.md 1.3,templates/bibliography-explorer/explorer.js; explorer.css,done,,1
+5,primary-producer,Tests: exporter; projection; Node component test,steps 2-4,tests/; templates/bibliography-explorer/tests/component.test.mjs,done,,2;3;4
+6,primary-producer,Example data; README; survey-toolkit cross-references; CHANGELOG,steps 1-5,example/; README.md; docs/survey-toolkit.md; CHANGELOG.md,done,,5
 7,orchestrator,Reviews: @code-hygiene; @technical-validator; @conflict-auditor,PR 1 diff,findings fixed,pending,,6
 8,git-operations,PR 1 merge path under PS-2,PR 1,merged,pending,operator's live answer naming PR and head,7
 9,primary-producer,Browser test: Node CDP driver for runner Chrome; views; filters; paging; screenshots at 390 px and desktop,example page,templates/bibliography-explorer/tests/,pending,no new package (operator ruling 2026-12-15),8

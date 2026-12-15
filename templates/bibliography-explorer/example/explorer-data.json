@@ -1,4 +1,60 @@
 {
+ "codebook": {
+  "outcomes": [
+   {
+    "codebook_file": {
+     "path": "Projects/lantern-guild/codebooks/is-master.md",
+     "sha256": "6b75f26d5874c4ccbe09c1d130bb84993773ff08c4b41fe2b0cfa1af5c6ac313"
+    },
+    "key": "is-master",
+    "label": "Held guild office",
+    "levels": [
+     {
+      "code": "yes",
+      "label": "Yes"
+     },
+     {
+      "code": "no",
+      "label": "No"
+     }
+    ],
+    "missing": "Not established",
+    "present_code": "yes",
+    "rollup": "any-present",
+    "scale": "nominal"
+   },
+   {
+    "key": "is-keeper",
+    "label": "Kept the pattern book",
+    "levels": [
+     {
+      "code": "never",
+      "label": "Never",
+      "order": 1
+     },
+     {
+      "code": "once",
+      "label": "Once",
+      "order": 2
+     },
+     {
+      "code": "often",
+      "label": "Often",
+      "order": 3
+     }
+    ],
+    "merges": {
+     "sometimes": "once"
+    },
+    "missing": "Not established",
+    "na_codes": [
+     "NA"
+    ],
+    "rollup": "max-order",
+    "scale": "ordinal"
+   }
+  ]
+ },
  "evidence": [
   {
    "access": "full-text",
@@ -347,6 +403,7 @@
   "counts": {
    "evidence": 16,
    "links": 16,
+   "passages": 6,
    "persons": 6,
    "sources": 12
   },
@@ -355,6 +412,10 @@
    {
     "name": "bios.json",
     "sha256": "894d27bd3d4b9d81566ab3cababd1f34d2d93b589e3824997f8ccfa6c2698fd7"
+   },
+   {
+    "name": "codebook.json",
+    "sha256": "52a85e99e9f26097e6f22eb07a4ebf493e62f71f69b9c4a9ee7fe7ad8224d289"
    },
    {
     "name": "codes.csv",
@@ -370,7 +431,7 @@
    },
    {
     "name": "explorer.json",
-    "sha256": "6fa8d060dd073175af298b67ea5c1cb6e0c7dfaf26d0b48873bb9441e6dd8dad"
+    "sha256": "db104121b2c5271e751ba224a30598d9fcf8e2d5a6bbe4be6b34a182f199815b"
    },
    {
     "name": "groups.json",
@@ -379,6 +440,14 @@
    {
     "name": "links.csv",
     "sha256": "f88ad26af55bbb9ee300ad98b164231319e9ed66dce5d28d3e5f3958189078a6"
+   },
+   {
+    "name": "passage_attributes.csv",
+    "sha256": "280f169abd9d7bea215b5f0988630f24866dafcc994ee8c176e232a5323f83eb"
+   },
+   {
+    "name": "passages.csv",
+    "sha256": "352974f0cfeb1b44856ce35d8f761a5ff977d8366218e1934dcd6cf382854472"
    },
    {
     "name": "persons.csv",
@@ -400,6 +469,80 @@
   "notice": "Invented example. Every person, institution, source and quotation here is made up to demonstrate the explorer. None of it is real.",
   "title": "Lantern Guild of Mirrowmere (invented example)"
  },
+ "passages": [
+  {
+   "attributes": {
+    "genre": "entry",
+    "hand": "scribe"
+   },
+   "attribution": "secure",
+   "counted": true,
+   "evidence_id": "ev-003",
+   "passage_id": "pa-01",
+   "person_id": "ada-wickmere",
+   "unit_id": "ada-wickmere"
+  },
+  {
+   "attributes": {
+    "genre": "minute",
+    "hand": "scribe"
+   },
+   "attribution": "secure",
+   "counted": true,
+   "evidence_id": "ev-004",
+   "passage_id": "pa-02",
+   "person_id": "ada-wickmere",
+   "unit_id": "ada-wickmere"
+  },
+  {
+   "attributes": {
+    "genre": "letter",
+    "hand": "own"
+   },
+   "attribution": "disputed",
+   "counted": false,
+   "evidence_id": "ev-005",
+   "not_counted_reason": "attribution-disputed",
+   "passage_id": "pa-03",
+   "person_id": "ada-wickmere",
+   "unit_id": "ada-wickmere"
+  },
+  {
+   "attributes": {
+    "genre": "minute"
+   },
+   "attribution": "secure",
+   "counted": true,
+   "evidence_id": "ev-009",
+   "passage_id": "pa-04",
+   "person_id": "ionut_glasswright",
+   "unit_id": "ionut_glasswright"
+  },
+  {
+   "attributes": {
+    "genre": "letter",
+    "hand": "scribe"
+   },
+   "attribution": "spurious",
+   "counted": false,
+   "evidence_id": "ev-011",
+   "not_counted_reason": "attribution-spurious",
+   "passage_id": "pa-05",
+   "person_id": "tolliver-brask",
+   "unit_id": "tolliver-brask"
+  },
+  {
+   "attributes": {
+    "genre": "entry"
+   },
+   "attribution": "secure",
+   "counted": true,
+   "evidence_id": "ev-015",
+   "passage_id": "pa-06",
+   "person_id": "nessa-quillon",
+   "unit_id": "nessa-quillon"
+  }
+ ],
  "periods": [
   {
    "end_year": 1799,
@@ -746,7 +889,7 @@
   }
  ],
  "schema": "researchteam.bibliography-explorer",
- "schema_version": "1.2",
+ "schema_version": "1.3",
  "sources": [
   {
    "attributes": [
@@ -1126,6 +1269,43 @@
     "label": "Works",
     "multi": true,
     "order": 4
+   }
+  ],
+  "passage_attributes": [
+   {
+    "id": "genre",
+    "label": "Kind of passage",
+    "levels": [
+     {
+      "code": "minute",
+      "label": "Guild minute",
+      "order": 1
+     },
+     {
+      "code": "letter",
+      "label": "Letter",
+      "order": 2
+     },
+     {
+      "code": "entry",
+      "label": "Reference entry",
+      "order": 3
+     }
+    ]
+   },
+   {
+    "id": "hand",
+    "label": "Whose hand",
+    "levels": [
+     {
+      "code": "own",
+      "label": "Own hand"
+     },
+     {
+      "code": "scribe",
+      "label": "A scribe's hand"
+     }
+    ]
    }
   ],
   "person_kinds": [

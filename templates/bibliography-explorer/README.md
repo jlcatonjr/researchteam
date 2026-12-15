@@ -73,16 +73,22 @@ python3 scripts/build_bibliography_explorer.py templates/bibliography-explorer/e
 | `{ view: "period", id }` | the people in a period, with a name filter and a sort by name or year |
 | `{ view: "person", id }` | a person: bio, attributes with evidence, codes, groups, sources, works |
 | `{ view: "source", id, person? }` | a source; `person` keeps that person in the breadcrumb |
+| `{ view: "passages" }` | 1.3: every passage, filtered by attribution, counted, each passage attribute and period, 200 to a page; only when the file has `passages` |
+| `{ view: "codebook", key?, value? }` | 1.3: each outcome of the codebook and its levels; `key` and `value` mark the level a code was opened from; only when the file has `codebook` |
 
 `show` throws on a target that is not in the data. `onNavigate` is called after each navigation, but not
 for the initial view. The component does not read or write the URL; a host that wants links to a view
 keeps them itself with `onNavigate` and `show`.
 
 `mount` refuses a file of another schema, another major version or a newer minor version than its own
-(contract 1.2, section 8): it shows the reason in the element (`.bibx-refused`, `role="alert"`) and throws.
+(contract 1.2, section 8; 1.3 opens 1.0 to 1.3): it shows the reason in the element (`.bibx-refused`, `role="alert"`) and throws.
 `versionProblem(data)` returns that reason, or `null`, without touching the page.
 
 The component test runs in Node with a DOM shim: `node templates/bibliography-explorer/tests/component.test.mjs`.
+It covers the version check, the 1.2 fields, and the 1.3 Passages view (filters, order, pages) and Codebook view.
+
+With 1.3 data, the period list also offers "All passages" and "Codebook". On a person's page, a code whose key is
+an outcome of the codebook links to that outcome's level.
 
 ## Styling
 
@@ -106,9 +112,10 @@ The properties are `--bibx-text`, `--bibx-muted`, `--bibx-line`, `--bibx-surface
 ## Tests
 
 `tests/test_bibliography_explorer.py` covers the LaTeX decoder, the name reader, the BibTeX parser, each
-citation template, the exporter's checks, the example's currency and this folder's hash list. The
-component was checked by hand in a browser against the example; the repository's CI has no JavaScript
-runtime, so the tests check the component only for the static safety properties above.
+citation template, the exporter's checks, the example's currency and this folder's hash list. CI runs the
+component test above in Node; layout is checked by hand in a browser against the example. The example's inputs
+include `passages.csv`, `passage_attributes.csv` and `codebook.json`, so it shows the 1.3 views; its codebook
+file path and hash are invented.
 
 After changing any of the five vendored files, rewrite the hash list from the repository root:
 

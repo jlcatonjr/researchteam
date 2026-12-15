@@ -1,0 +1,56 @@
+{
+  "outcomes": [
+    {
+      "key": "is-master",
+      "label": "Held guild office",
+      "scale": "nominal",
+      "levels": [
+        {
+          "code": "yes",
+          "label": "Yes"
+        },
+        {
+          "code": "no",
+          "label": "No"
+        }
+      ],
+      "missing": "Not established",
+      "rollup": "any-present",
+      "present_code": "yes",
+      "codebook_file": {
+        "path": "Projects/lantern-guild/codebooks/is-master.md",
+        "sha256": "6b75f26d5874c4ccbe09c1d130bb84993773ff08c4b41fe2b0cfa1af5c6ac313"
+      }
+    },
+    {
+      "key": "is-keeper",
+      "label": "Kept the pattern book",
+      "scale": "ordinal",
+      "levels": [
+        {
+          "code": "never",
+          "label": "Never",
+          "order": 1
+        },
+        {
+          "code": "once",
+          "label": "Once",
+          "order": 2
+        },
+        {
+          "code": "often",
+          "label": "Often",
+          "order": 3
+        }
+      ],
+      "na_codes": [
+        "NA"
+      ],
+      "missing": "Not established",
+      "merges": {
+        "sometimes": "once"
+      },
+      "rollup": "max-order"
+    }
+  ]
+}
