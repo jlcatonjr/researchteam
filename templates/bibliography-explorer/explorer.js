@@ -10,13 +10,16 @@
 //
 // Targets: { view: "periods" } | { view: "period", id } | { view: "person", id }
 //          | { view: "source", id, person? }   (person: the person the source was opened from)
+//          | { view: "passages" }              (1.3: every passage, with filters; needs passages in the file)
+//          | { view: "codebook", key?, value? } (1.3: the outcomes; key and value mark one code's level)
 //
 // Every string from the data is inserted as a text node. This file never parses markup from the data
 // and never touches the URL; a link is made only for an http(s) address.
 
 const SCHEMA = "researchteam.bibliography-explorer";
 const SCHEMA_MAJOR = 1;
-const SCHEMA_MINOR = 2;      // contract 1.2: a file with a newer minor version is refused (ruling C8)
+const SCHEMA_MINOR = 3;      // contract 1.3: a file with a newer minor version is refused (ruling C8)
+const PAGE_SIZE = 200;       // contract 1.3, ruling D2: passages shown to a page
 
 // Why this component cannot show *data*, or null when it can. Pure, so it can be tested without a DOM.
 export function versionProblem(data) {
@@ -81,6 +84,28 @@ export const DEFAULT_LABELS = {
   cell: "Cell",
   split: "Split",
   rollupRule: "Rollup rule",
+  allPassages: (n) => `All passages (${n})`,
+  passageBrowser: "Passages",
+  passagePerson: "Person",
+  any: "Any",
+  countedNo: "no",
+  passageRange: (from, to, n, total) => (n === total ? `${from}–${to} of ${total}` : `${from}–${to} of ${n} (${total} in all)`),
+  noPassageMatch: "No passage matches.",
+  filters: "Filter passages",
+  pager: "Pages",
+  previous: "Previous",
+  next: "Next",
+  page: (k, n) => `Page ${k} of ${n}`,
+  codebook: "Codebook",
+  noOutcomes: "No outcomes in the codebook.",
+  scale: "Scale",
+  levels: "Levels",
+  missingCode: "Not established",
+  naCodes: "Not applicable",
+  merges: "Merged codes",
+  presentCode: "Present code",
+  codebookFile: "Codebook file",
+  codeShown: (v) => `Opened from the code: ${v}`,
   audit: "Audit trail",
   supports: "Supports",
   codes: "Coded attributes",
@@ -184,11 +209,21 @@ export function mount(element, data, options = {}) {
     if (!passagesOf.has(ps.evidence_id)) passagesOf.set(ps.evidence_id, []);
     passagesOf.get(ps.evidence_id).push(ps);
   }
+  const passageAttrs = data.vocab.passage_attributes || [];
+  const outcomeOf = new Map(((data.codebook || {}).outcomes || []).map((o) => [o.key, o]));
+  const byOrder = (levels) => levels.map((lv, k) => [lv, k])
+    .sort(([a, i], [b, j]) => (a.order ?? Infinity) - (b.order ?? Infinity) || i - j).map(([lv]) => lv);
+  const levelLabel = (key, code) => {
+    const attr = vocab.passage_attributes && vocab.passage_attributes.get(key);
+    const level = attr && attr.levels.find((lv) => lv.code === code);
+    return level ? level.label : code;
+  };
   const hasEstablished = (p) => p.attributes.some((a) => a.established);
   const citationText = (s) => s.citation.chicago || s.citation.as_recorded || s.id;
 
   const root = h("div", { class: "bibx" });
   const listState = new Map();          // period id -> { filter, sort }
+  const passageState = { attribution: "", counted: "", period: "", attrs: {}, page: 0 };
   let current = null;
   element.append(root);
 
@@ -197,6 +232,13 @@ export function mount(element, data, options = {}) {
     const t = target || { view: "periods" };
     const maps = { period: periods, person: persons, source: sources };
     if (t.view === "periods") return { view: "periods" };
+    if (t.view === "passages" && data.passages) return { view: "passages" };
+    if (t.view === "codebook" && data.codebook && (t.key === undefined || outcomeOf.has(t.key))) {
+      const out = { view: "codebook" };
+      if (t.key !== undefined) out.key = t.key;
+      if (t.key !== undefined && typeof t.value === "string") out.value = t.value;
+      return out;
+    }
     if (!maps[t.view] || !maps[t.view].has(t.id)) {
       throw new Error(`bibliography explorer: unknown target ${JSON.stringify(t)}`);
     }
@@ -207,7 +249,8 @@ export function mount(element, data, options = {}) {
 
   function show(target, { notify = true, focus = true } = {}) {
     current = resolve(target);
-    const views = { periods: periodsView, period: periodView, person: personView, source: sourceView };
+    const views = { periods: periodsView, period: periodView, person: personView, source: sourceView,
+      passages: passagesView, codebook: codebookView };
     const body = views[current.view](current);
     root.replaceChildren(
       data.meta.notice ? h("p", { class: "bibx-notice", role: "note" }, data.meta.notice) : null,
@@ -215,7 +258,7 @@ export function mount(element, data, options = {}) {
       body,
     );
     if (focus) {
-      const heading = body.querySelector("[data-bibx-heading]");
+      const heading = body.querySelector("[data-bibx-focus]") || body.querySelector("[data-bibx-heading]");
       if (heading) heading.focus();
     }
     if (notify && typeof options.onNavigate === "function") options.onNavigate({ ...current });
@@ -231,6 +274,8 @@ export function mount(element, data, options = {}) {
       trail.push([{ view: "person", id: p.id }, p.display_name]);
     };
     if (t.view === "period") trail.push([t, periods.get(t.id).label]);
+    if (t.view === "passages") trail.push([t, L.passageBrowser]);
+    if (t.view === "codebook") trail.push([t, L.codebook]);
     if (t.view === "person") personCrumb(persons.get(t.id));
     if (t.view === "source") {
       if (t.person) personCrumb(persons.get(t.person));
@@ -319,6 +364,12 @@ export function mount(element, data, options = {}) {
 
   // -------------------------------------------------------------------------- views
   function periodsView() {
+    const more = [
+      data.passages ? h("li", null, navButton({ view: "passages" }, "bibx-rowbutton",
+        h("span", { class: "bibx-row-main" }, L.allPassages(data.passages.length)))) : null,
+      data.codebook ? h("li", null, navButton({ view: "codebook" }, "bibx-rowbutton",
+        h("span", { class: "bibx-row-main" }, L.codebook))) : null,
+    ].filter(Boolean);
     return h("div", { class: "bibx-view" },
       H(0, { tabindex: "-1", "data-bibx-heading": true }, data.meta.title),
       h("ul", { class: "bibx-list" }, data.periods.map((p) => {
@@ -326,7 +377,113 @@ export function mount(element, data, options = {}) {
         return h("li", null, navButton({ view: "period", id: p.id }, "bibx-rowbutton",
           h("span", { class: "bibx-row-main" }, p.label),
           h("span", { class: "bibx-row-meta" }, [periodRange(p), `${n} ${n === 1 ? L.person : L.persons}`].filter(Boolean).join(" · "))));
-      })));
+      })),
+      more.length ? h("ul", { class: "bibx-list bibx-more" }, more) : null);
+  }
+
+  // Contract 1.3, ruling D2: every passage, filtered by attribution, counted, each passage attribute and period
+  // (the period of the passage's person), sorted by person name (sort_name, else display_name, as the period list
+// sorts) then passage id by code point, PAGE_SIZE to a page.
+  function passagesView() {
+    const st = passageState;
+    const sortName = (ps) => { const p = persons.get(ps.person_id); return p.sort_name || p.display_name; };
+    const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+    const all = data.passages.map((ps, k) => [ps, k])
+      .sort(([a, i], [b, j]) => sortName(a).localeCompare(sortName(b)) || byCodePoint(a.passage_id, b.passage_id) || i - j)
+      .map(([ps]) => ps);
+    const periodOf = (ps) => persons.get(ps.person_id).period.id;
+    const matches = (ps) => (!st.attribution || ps.attribution === st.attribution)
+      && (!st.counted || String(ps.counted) === st.counted)
+      && (!st.period || periodOf(ps) === st.period)
+      && passageAttrs.every((a) => !st.attrs[a.id] || (ps.attributes || {})[a.id] === st.attrs[a.id]);
+    const list = h("ul", { class: "bibx-list bibx-passage-list" });
+    const count = h("p", { class: "bibx-muted", "aria-live": "polite" });
+    const pageText = h("span", { class: "bibx-muted" });
+    const prev = h("button", { type: "button", class: "bibx-toggle", on: { click: () => { st.page -= 1; fill(); } } }, L.previous);
+    const next = h("button", { type: "button", class: "bibx-toggle", on: { click: () => { st.page += 1; fill(); } } }, L.next);
+    const idBase = `bibx-pf-${Math.random().toString(36).slice(2)}`;
+    const choice = (name, text, options, get, set) => {
+      const id = `${idBase}-${name}`;
+      return h("span", { class: "bibx-filter" }, h("label", { for: id }, text),
+        h("select", { id, on: { change: (e) => { set(e.target.value); st.page = 0; fill(); } } },
+          [["", L.any], ...options].map(([value, label]) => h("option", { value, selected: value === get() }, label))));
+    };
+
+    function item(ps) {
+      const p = persons.get(ps.person_id);
+      return h("li", { class: "bibx-passage" },
+        h("dl", { class: "bibx-dl" },
+          row(L.passagePerson, navButton({ view: "person", id: p.id }, "bibx-link", p.display_name)),
+          row(L.period, periods.get(p.period.id).label),
+          row(L.passage, ps.passage_id),
+          row(L.cell, ps.unit_id),
+          row(L.attribution, ps.attribution),
+          row(L.counted, ps.counted ? L.countedYes
+            : h("span", { class: "bibx-badge bibx-no" }, L.notCounted(ps.not_counted_reason))),
+          passageAttrs.filter((a) => (ps.attributes || {})[a.id] !== undefined)
+            .map((a) => row(a.label, levelLabel(a.id, ps.attributes[a.id])))),
+        evidenceDetails([ps.evidence_id], { withValue: true, person: p.id }));
+    }
+
+    function fill() {
+      const shown = all.filter(matches);
+      const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+      st.page = Math.min(Math.max(st.page, 0), pages - 1);
+      const start = st.page * PAGE_SIZE;
+      const slice = shown.slice(start, start + PAGE_SIZE);
+      count.textContent = slice.length ? L.passageRange(start + 1, start + slice.length, shown.length, all.length)
+        : L.shown(0, all.length);
+      pageText.textContent = L.page(st.page + 1, pages);
+      prev.disabled = st.page === 0;
+      next.disabled = st.page >= pages - 1;
+      list.replaceChildren(...(slice.length ? slice.map(item) : [h("li", { class: "bibx-muted" }, L.noPassageMatch)]));
+    }
+
+    const view = h("div", { class: "bibx-view" },
+      H(0, { tabindex: "-1", "data-bibx-heading": true }, L.passageBrowser),
+      h("div", { class: "bibx-controls bibx-filters", role: "group", "aria-label": L.filters },
+        choice("attribution", L.attribution, ["secure", "disputed", "spurious"].map((v) => [v, v]),
+          () => st.attribution, (v) => { st.attribution = v; }),
+        choice("counted", L.counted, [["true", L.countedYes], ["false", L.countedNo]],
+          () => st.counted, (v) => { st.counted = v; }),
+        passageAttrs.map((a) => choice(`attr-${a.id}`, a.label, byOrder(a.levels).map((lv) => [lv.code, lv.label]),
+          () => st.attrs[a.id] || "", (v) => { st.attrs[a.id] = v; })),
+        choice("period", L.period, data.periods.map((p) => [p.id, p.label]),
+          () => st.period, (v) => { st.period = v; })),
+      count, list,
+      h("nav", { class: "bibx-pager", "aria-label": L.pager }, prev, pageText, next));
+    fill();
+    return view;
+  }
+
+  // Contract 1.3, ruling D3: each outcome of the codebook with its levels; a target's key and value mark the level
+  // a code on a person's page was opened from.
+  function codebookView(t) {
+    return h("div", { class: "bibx-view" },
+      H(0, { tabindex: "-1", "data-bibx-heading": true }, L.codebook),
+      data.codebook.outcomes.length ? data.codebook.outcomes.map((o) => outcomeSection(o, t))
+        : h("p", { class: "bibx-muted" }, L.noOutcomes));
+  }
+
+  function outcomeSection(o, t) {
+    const here = t.key === o.key;
+    const value = here ? t.value : undefined;
+    return h("section", { class: `bibx-section bibx-outcome${here ? " bibx-current" : ""}` },
+      H(1, here ? { tabindex: "-1", "data-bibx-focus": true } : null, o.label, h("span", { class: "bibx-muted" }, ` ${o.key}`)),
+      value !== undefined ? h("p", { class: "bibx-current-note" }, L.codeShown(value)) : null,
+      h("dl", { class: "bibx-dl" },
+        row(L.scale, o.scale),
+        row(L.rollupRule, o.rollup),
+        o.present_code !== undefined ? row(L.presentCode, o.present_code) : null,
+        row(L.missingCode, o.missing),
+        o.na_codes && o.na_codes.length ? row(L.naCodes, o.na_codes.join("; ")) : null,
+        o.merges ? row(L.merges, Object.entries(o.merges).map(([a, b]) => `${a} → ${b}`).join("; ")) : null,
+        o.codebook_file ? row(L.codebookFile, o.codebook_file.path,
+          h("span", { class: "bibx-muted bibx-hash" }, ` SHA-256 ${o.codebook_file.sha256}`)) : null),
+      H(2, null, L.levels),
+      h("ol", { class: "bibx-levels" }, byOrder(o.levels).map((lv) => h("li",
+        value === lv.label ? { class: "bibx-level bibx-current", "aria-current": "true" } : { class: "bibx-level" },
+        h("span", { class: "bibx-value" }, lv.label), h("span", { class: "bibx-muted" }, ` ${lv.code}`)))));
   }
 
   function periodView(t) {
@@ -416,6 +573,10 @@ export function mount(element, data, options = {}) {
     const about = links.filter((l) => l.relation === "about");
     const by = links.filter((l) => l.relation === "by");
     const sourceButton = (id) => navButton({ view: "source", id, person: p.id }, "bibx-link bibx-cite", citationRuns(sources.get(id)));
+    // Contract 1.3, 2.8: a code whose key is a codebook outcome links to that outcome's level.
+    const codeValue = (c) => (outcomeOf.has(c.key)
+      ? navButton({ view: "codebook", key: c.key, value: c.value_label }, "bibx-link bibx-value", c.value_label)
+      : h("span", { class: "bibx-value" }, c.value_label));
 
     return h("div", { class: "bibx-view" },
       H(0, { tabindex: "-1", "data-bibx-heading": true }, p.display_name),
@@ -435,7 +596,7 @@ export function mount(element, data, options = {}) {
             evidenceDetails(a.evidence_ids, { person: p.id })))));
       }) : h("p", { class: "bibx-muted" }, L.noAttributes)),
       p.codes && p.codes.length ? section(L.codes, h("ul", { class: "bibx-values" }, p.codes.map((c) => h("li", null,
-        h("span", { class: "bibx-code-label" }, `${c.label}: `), h("span", { class: "bibx-value" }, c.value_label), " ",
+        h("span", { class: "bibx-code-label" }, `${c.label}: `), codeValue(c), " ",
         c.split ? h("span", { class: "bibx-muted" }, `(${L.split}: ${c.split}) `) : null,
         badge(c.established), c.basis ? h("span", { class: "bibx-muted" }, ` ${L.basis}: ${c.basis}`) : null,
         c.rollup_rule ? h("span", { class: "bibx-muted" }, ` ${L.rollupRule}: ${c.rollup_rule}`) : null,
