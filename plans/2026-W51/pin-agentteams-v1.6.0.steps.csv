@@ -1,0 +1,12 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+1,orchestrator,Plan; agent-side checks (tag signature; ancestry; deps; term core; regression fix status),agentteams clone,plan,done,,
+2,repo-liaison,Bus: accept to infrastructure-management; tell agentteams d061e5b2 is not in v1.6.0,bus,messages,pending,,1
+3,orchestrator,Pin edits and decision spec,toolchain.lock etc.,branch chore/agentteams-pin-1.6.0,pending,,1
+4,orchestrator,Bootstrap .venv at v1.6.0; re-render (researchteam update --layer1-only); keep dropped hardening from main,.venv,rendered agent files,pending,main checkout,3
+5,orchestrator,Tests (full suite; hub protections; roster),tests,results,pending,,4
+6,security,Review pin and render; PASS naming PS-2 paths,diff,verdict,pending,,5
+7,conflict-auditor,Consistency check,diff,findings,pending,,5
+8,operator,Run pin checks script on the PR head (C1 verify-toolchain-pin; C2 pip-audit; C4 group),script,log,pending,handoff,6
+9,git-operations,PR; green CI; operator's live answer; merge,PR,merge commit,pending,,8
+10,orchestrator,Release prep (version; notes; release/* fast-forward) for the operator to tag and sign,main,release PR + handoff,pending,operator signs,9
+11,repo-liaison,Reply to infrastructure-management with tag and peeled commit,signed tag,bus,pending,,10
