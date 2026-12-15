@@ -123,6 +123,13 @@ to (the environment keeps agentteams' `signing` extra where step 2 requires it),
 - **v1.5.1 and agentteams v1.5.6.** Within the same signed line decision, the pin moved to agentteams `v1.5.6` (tag object `3217636f7259f5ed61a214f58a104204976cb436`, commit `3347acb3a53390fbab3ca2ba603f9918cab93fda`), which fixes GHSA-56wg-549p-hvwm (affects <= 1.5.5). Pin review: `docs/release/pin-agentteams-v1.5.6.decision-spec.json`. The pin merged as PR #348 (`e866c3b`) and `v1.5.1` was tagged at `5e0210e` on `release/1.5`; the signed-tag, pip-audit and toolchain-group checks were run on that tag afterwards and passed. From agentteams 1.5.6, signed authorizations and their verify keys count only when byte-identical on the default branch, and gated verbs refuse a linked worktree.
 - Derived repositories move to 1.5 only by pinning a verified researchteam 1.5 tag ("Moving a derived repository to a new line").
 
+### The 1.6 line
+- researchteam 1.6 pins agentteams 1.6 (`v1.6.0`, tag object `3c55abbf02ec5e4126774ce5bade34c2b362eae4`, commit `877353694c66f0ad77cd94f71c10b0532012e02b`; operator ruling, 2026-12-15), at infrastructure-management's request (Wave 1 of the agentteams 1.6 rollout). `release/1.6` is cut from `main` after the agentteams 1.6 pin (PR #359) merges to `main`. The 1.6 candidate and final tags (`v1.6.N`) are cut and signed **on `release/1.6` only**, and each tag is merged forward into `main` as above.
+- `release/1.5` stays open for `v1.5.N` backports and keeps its own tags; it does not move to agentteams 1.6.
+- Moving researchteam's own `toolchain.lock` from the 1.5 line to the 1.6 line is a trust change recorded in `docs/release/release-line-agentteams-1.6.decision-spec.json`, separate from the pin review (`docs/release/pin-agentteams-v1.6.0.decision-spec.json`). The line decision merges before the pin (operator ruling, 2026-12-15). The move updates `agentteams.tag` to the verified `v1.6.0` tag across `toolchain.lock`, `pyproject.toml`, `.github/agentteams-autosync-ref` and `scripts/term-index-core/PINNED.json`.
+- agentteams 1.6.0 still drops project hardening on `--update --merge` (draft advisory GHSA-47vp-rmfr-xpq9; the fix is queued for v1.6.1). Until it ships, a re-render keeps `.codex/`, `.goose/sandbox.sb`, `.claude/settings.hooks.example.json` and `.goose/recipes/team-builder.yaml` from `main`, and `tests/test_hub_protections.py` must pass.
+- Derived repositories move to 1.6 only by pinning a verified researchteam 1.6 tag ("Moving a derived repository to a new line").
+
 ## Tags
 - Annotated tags, **SSH-signed by the operator** with the agentteams release key, RSA
   `SHA256:IPdnLwlFdHNhr7QGKVWU40BOKyYzv2u8qxP/qxnzTNM` (agentteams SECURITY.md "Release signers"),

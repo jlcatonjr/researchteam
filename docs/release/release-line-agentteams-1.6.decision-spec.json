@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-15",
+  "date": "2026-12-15",
+  "requesting_agent": "security",
+  "author": "operator",
+  "key_id": "opr-2026-11",
+  "action_reviewed": "release-line-agentteams-1.6",
+  "verdict": "PENDING",
+  "scope": "release-line-agentteams-1.6",
+  "conditions": "researchteam's toolchain.lock leaves the agentteams 1.5 line for the 1.6 line: agentteams.tag moves from v1.5.6 (3347acb3a53390fbab3ca2ba603f9918cab93fda) to signed tag v1.6.0 (tag object 3c55abbf02ec5e4126774ce5bade34c2b362eae4, commit 877353694c66f0ad77cd94f71c10b0532012e02b) across toolchain.lock, pyproject.toml extras, .github/agentteams-autosync-ref and scripts/term-index-core/PINNED.json. researchteam 1.6 pins agentteams 1.6; release/1.6 is cut from main after the pin (PR #359) merges, and v1.6.N tags are cut and signed on release/1.6 only. release/1.5 stays open for v1.5.N backports and does not move. Requested by infrastructure-management (Wave 1, handoff 2026-W51-agentteams-v1-6-0-release-prep). agentteams is a first-party toolchain group member, so the pin needs this repository's @security review and tracked decision specs. The operator ruled (2026-12-15) that this line decision merges before PR #359. The pin does not merge until the signed-tag check of v1.6.0 against the release key (C1) passes. agentteams 1.6.0 still drops project hardening on --update --merge (draft advisory GHSA-47vp-rmfr-xpq9; the fix is queued for v1.6.1): the pin keeps those files from main under tests/test_hub_protections.py. No constraint is relaxed and nothing is granted.",
+  "conditions_verified": "Operator ruling in session (2026-12-15, picker: 'Approve 1.6 line'). Agent session, 2026-12-15: v1.6.0 tag object 3c55abbf peels to 87735369 (= release/1.6 of agentteams); good signature with the release key SHA256:IPdnLwlFdHNhr7QGKVWU40BOKyYzv2u8qxP/qxnzTNM (git tag -v with the operator's allowed signers); v1.5.6 is an ancestor of v1.6.0; no dependency change. v1.6.0 has no GitHub release page yet. C1 by the operator's script (verify-toolchain-pin): pending.",
+  "evidence": "docs/release-policy.md 'The 1.6 line'; Scope: moving toolchain.lock, pyproject.toml update/research extras, .github/agentteams-autosync-ref and scripts/term-index-core/PINNED.json from agentteams 1.5 (v1.5.6, 3347acb3) to agentteams 1.6 (v1.6.0, 87735369); pin review: docs/release/pin-agentteams-v1.6.0.decision-spec.json (PR #359).",
+  "derives_from": "release-policy-1.0",
+  "effect_grants": "",
+  "effect_targets": "toolchain.lock; pyproject.toml; .github/agentteams-autosync-ref",
+  "effect_relaxes": "",
+  "effect_destructive": "false",
+  "effect_cross_repo": "false",
+  "effect_bulk": "false"
+}
