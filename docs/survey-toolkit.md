@@ -1044,6 +1044,10 @@ The explorer displays people, evidence and sources; the toolkit produces them. T
 - **Passages:** the passage list of 4.7 is what explorer contract 1.2 reads as `passages.csv` to show, under
   each piece of evidence, the passages behind it and why any was not counted. Its columns are fixed here;
   the projection writes it as 9.1, rule 11 says.
+- **Passage attributes and the codebook:** explorer contract 1.3 (2026-12-15) reads two more optional inputs,
+  `passage_attributes.csv` (each passage's `unit.passage_attributes` values, 4.3) and `codebook.json` (each
+  outcome's levels and rules from `study.json`), for its Passages and Codebook views. The projection writes them
+  as 9.2 says. Neither changes a survey output.
 
 The projection is toolkit code: it is written in researchteam with the row tools (section 10, step 5),
 not in each project.
@@ -1117,6 +1121,28 @@ nothing, for a version 1 author study (version 2: 13.13), and for an evidence ro
 the explorer would reject (an empty value; neither `source_id` nor `citation`). It also refuses a rollup that
 is not current, a registry person with no `author_kind` (`explorer-person-kind`), and an established code
 with no evidence (`explorer-code-evidence`).
+
+### 9.2 Explorer contract 1.3 (operator rulings, 2026-12-15)
+
+The operator ruled the explorer's passage browser and codebook display on 2026-12-15
+(`docs/design/survey-explorer-contract-1.3.design-note.md`, section "Rulings"). `survey-explorer` writes the two
+inputs they read, from files the study already has; no survey output changes, so no survey contract version
+follows.
+
+12. **`passage_attributes.csv` (ruling D1).** `passage_id, key, value`: for each passage of `passages.csv`, in its
+    order and once, one row per key of `unit.passage_attributes` in declared order, the value its cell in the
+    attribution file (4.3). Not ruled; the tool's choice: it is written only beside `passages.csv` (so only with
+    `attribution_map`, rule 10) and only when the project's `explorer.json` declares `vocab.passage_attributes`,
+    which must then be the study's `LevelSet` list exactly, with `key` named `id`
+    (`explorer-passage-attribute-vocab`), so the explorer shows the study's own labels and levels. When it is not
+    written, a `passage_attributes.csv` or its record in the output folder is refused as stale
+    (`explorer-passages-stale`), as in rule 10.
+13. **`codebook.json` (ruling D3).** Every outcome of `study.json` in declared order, with `key`, `label`, `scale`,
+    `levels`, `missing` (`NE` when not declared), `rollup`, and `na_codes`, `merges` and `present_code` where
+    declared. An outcome that names a `codebook` file carries `codebook_file`: its repository-relative path and
+    the SHA-256 of its bytes. The file's text is never copied. It is written in every run, and each record lists
+    the codebook files read. Not ruled; the tool's choice: a codebook file behind a symbolic link, or one that
+    cannot be read, is refused (`explorer-codebook-file`).
 
 ## 10. Delivery and order of work
 
