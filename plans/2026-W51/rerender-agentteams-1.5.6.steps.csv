@@ -3,6 +3,6 @@ step,agent,action,inputs,outputs,status,notes,depends_on
 2,orchestrator,Re-render every surface with researchteam update --layer1-only,toolchain.lock (v1.5.6),PR #353,done,full main checkout; 116 files; doctor 6 failures to 3,
 3,orchestrator,Move the two Notes regions above the first fence (orchestrator: above Invariant Core),2,PR #353,done,doctor 3 failures to 1,2
 4,orchestrator,Record the post-merge pin checks and the v1.5.6 move in the policy,operator script log,spec and docs/release-policy.md,done,checks run on tag v1.5.1 at 2026-12-15T02:21Z,
-5,security,PS-2 review naming .github/agents/ and .claude/CLAUDE.md,PR #353,verdict,in-progress,CONDITIONAL PASS at 2243d2d; re-review at the final head,"2,3,4"
+5,security,PS-2 review naming .github/agents/ and .claude/CLAUDE.md,PR #353,verdict,done,"CONDITIONAL PASS at 2243d2d, d4ffce9, 70752a4, f187410, dacf85f; final names .github/agents/, .claude/CLAUDE.md and the three restored hub-protection files","2,3,4"
 6,conflict-auditor,Consistency audit,PR #353,findings,done,6 findings: date explained (UTC); policy fixed; PS-1 already amended on main (#350); Notes placement fixed; pointer hashes generator-owned; this plan added,"2,3,4"
-7,git-operations,Merge on the operator's live answer naming the head,"5,6; CI green",merge commit,pending,,"5,6"
+7,git-operations,Merge on the operator's live answer naming the head,"5,6; CI green",merge commit,done,"PR 353 merged as cc8c142 at dacf85f; CI found the render dropped hub protections and Codex read-only lists, so those files are kept from main; reported to agentteams","5,6"

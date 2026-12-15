@@ -94,3 +94,28 @@ def test_goose_team_builder_keeps_its_tool_limits():
     assert set(readfs.get("available_tools") or ["?"]) <= {"read_file", "list_dir", "find", "grep", "stat"}, (
         f"team-builder.yaml: the read-only file extension gained a tool. {DROPPED}"
     )
+
+
+# The agentteams 1.5.6 re-render (PR #353) also dropped the read-only shell-command list from these Codex agents
+# and rewrote @security's protected agent-file list to name `.codex/agents/*.agent.md`. PR #353 kept `.codex/`
+# from main; these tests stop a later render from landing the same loss.
+CODEX_READ_ONLY_LIST = "Your `read`/`search` grant covers these read-only commands"
+CODEX_AGENTS_WITH_THE_LIST = (
+    "adversarial", "agent-refactor", "code-hygiene", "cohesion-repairer", "conclusion-expert", "conflict-auditor",
+    "conflict-resolution", "content-enricher", "devops-bloat", "interpretation-advisor", "literature-review-expert",
+    "main-analysis-expert", "pr-notifier", "primary-producer", "quality-auditor", "reference-manager", "security",
+    "technical-validator", "topic-scoping-expert", "workstream-expert",
+)
+
+
+@pytest.mark.parametrize("agent", CODEX_AGENTS_WITH_THE_LIST)
+def test_codex_agents_keep_the_read_only_command_list(agent):
+    text = (REPO / ".codex" / "agents" / f"{agent}.toml").read_text(encoding="utf-8")
+    assert CODEX_READ_ONLY_LIST in text, f".codex/agents/{agent}.toml lost its read-only shell-command list. {DROPPED}"
+
+
+def test_codex_security_keeps_the_copilot_agent_files_protected():
+    text = (REPO / ".codex" / "agents" / "security.toml").read_text(encoding="utf-8")
+    assert "`.github/agents/*.agent.md`" in text, (
+        f".codex/agents/security.toml no longer lists .github/agents/*.agent.md as protected agent files. {DROPPED}"
+    )
