@@ -1,8 +1,8 @@
 # Design: survey agents, CI check and new-study template (step H)
 
-**Status:** draft for the operator's ruling, 2026-12-16 (rows S5a and S5 of
+**Status:** ruled by the operator on 2026-12-16; the rulings are in section 8 (rows S5a and S5 of
 `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`). Nothing here is built, and no agent file, workflow
-or `CLAUDE.md` block has changed. Section 8 lists the questions.
+or `CLAUDE.md` block has changed. Step S5a (the final grants and text) is not cleared.
 
 ## 1. What step H must deliver
 
@@ -38,15 +38,15 @@ is written by hand". Question Q1 settles it.
 
 ## 3. Roles and proposed grants
 
-No survey agent gets a shell, the `Task` tool or network access. The orchestrator runs every `survey-*` command and
+No survey agent gets a shell or the `Task` tool. Two may fetch web pages (3.6); the others have no network access. The orchestrator runs every `survey-*` command and
 saves what the read-only and tool-less roles return.
 
 | Role | Tools | What it produces |
 |---|---|---|
 | `@study-designer` | Read, Grep, Glob, Edit, Write | the draft specification, codebooks and query plans |
-| `@source-enumerator` | Read, Grep, Glob | enumeration rounds, returned as text |
+| `@source-enumerator` | Read, Grep, Glob, WebFetch | enumeration rounds, returned as text |
 | `@identity-resolver` | Read, Grep, Glob | identity overrides, each with a reason, returned as text |
-| `@profiler` | Read, Grep, Glob | evidence rows, returned as text; `survey-rows` checks and merges them |
+| `@profiler` | Read, Grep, Glob, WebFetch | evidence rows, returned as text; `survey-rows` checks and merges them |
 | `@position-coder` | none | one coding pass, returned as text |
 | `@adjudicator` | none | adjudications, returned as text |
 | `@results-writer` | Read, Grep, Glob, Edit, Write | the report, from the rollup |
@@ -91,8 +91,8 @@ Each pass therefore starts in a fresh context, and its raw reply is saved beside
 
 ### 3.3 Limits of the first version
 
-- **Sources.** Without network access, `@profiler` can check a quotation only in a text held in the repository, and
-  `@source-enumerator` can search only that. The toolkit keeps no cache of web pages. See Q3.
+- **Sources.** The toolkit keeps no cache of web pages, so a page read today may differ when the quotation is checked
+  again. `survey-fetch` receipts stay the record.
 - **Large studies.** `survey-packets` writes one file for all remaining units, which may not fit in one prompt. The
   build adds a way to split it.
 - **Codebook.** A packet does not hold the codebook, so the orchestrator passes both.
@@ -121,6 +121,22 @@ Each pass therefore starts in a fresh context, and its raw reply is saved beside
 - The roster (`.github/agents/_build-description.json`) is not shipped. The build has to add the entries in a derived
   repository, and how it does so is part of the S5a review. Until then a derived orchestrator may not list the roles.
 - The same review settles how the orchestrator's file gets the text that Q2(a) and section 3.4 need.
+
+### 3.6 Fetching web pages
+
+The operator allowed `@source-enumerator` and `@profiler` to fetch pages (Q3). Both also read local files, which brings
+two risks: a page can carry instructions, and an agent steered by one could send local text out in a web address.
+Neither role has Write or a shell, which limits what such a page could change. S5a must settle, before either role
+ships with the grant:
+
+- how fetching is held to the study's `fetch_hosts` list (contract 13.10) on each surface, by a host permission rule or
+  by some other means; a surface that cannot hold it does not get the grant;
+- whether a role that fetches may also read the whole repository, or only the study's folder;
+- that a fetched page is data (3.4), and that a quotation from it still goes through `survey-fetch` or
+  `survey-quotecheck` before it counts;
+- a test that a page outside the list is refused.
+
+The grant covers fetching a known address, not a search engine.
 
 ## 4. What enforces each "never"
 
@@ -174,7 +190,7 @@ The test adds each error to a fresh template and checks that the validator repor
 
 ## 7. Build order
 
-1. Rulings on section 8, and a status note in the contract that records them.
+1. The rulings of section 8 (done), and the contract amendment that records them.
 2. `survey-new`, as its own plan row. It touches no agent file and need not wait for the agentteams pin.
 3. The `validate` change, a way to split a packet, and a command for the adjudicator's packet, as a second row. The
    adjudicator is not shipped before that command exists.
@@ -185,19 +201,23 @@ The test adds each error to a fresh template and checks that the validator repor
    This hub holds the source files, so its own surfaces and `tests/test_roster_equality.py` change too.
 6. The tests of section 3.1, the live one on each supported surface, then the merge.
 
-## 8. Questions for the operator
+## 8. Questions and rulings
+
+**Rulings (operator, in the picker, 2026-12-16).** Q1: (a), researchteam ships the files. Q2: (a), coding on Claude only
+at first. Q3: **(b), fetching is allowed**; the note had recommended (a). Q4: (a), two settings. The contract's sentence
+"none is written by hand" is amended with the first build step.
 
 **Q1. Who ships the agent files?**
 - (a) researchteam, as layer-2 managed files, as `@interpretation-advisor` is today. **Recommended.** Five roles work
-  with today's agentteams; the coders and the adjudicator wait for one fix there (3.5). It departs from the contract's "none is written by hand", so this ruling would
-  replace that sentence. A derived repository whose roster includes added agents keeps its Codex files frozen.
+  with today's agentteams; the coders and the adjudicator wait for one fix there (3.5). It departs from the contract's
+  "none is written by hand", so this ruling would replace that sentence. A derived repository whose roster includes added agents keeps its Codex files frozen.
 - (b) agentteams, after a request upstream. It follows the contract as written, but waits for another repository.
 - (c) No new agents. Existing agents do the work, and coders can read files.
 
 **Q2. Which surfaces are supported at first?**
 - (a) Coding runs on Claude only, where the test passes. **Recommended.** In this repository the files exist on
-  every surface, because its roster test requires that; a derived repository gets the two of section 3.5. On a surface that has not passed the test, the coder and adjudicator
-  files say that the role is not supported there and that it must refuse to code. That refusal is an instruction, so
+  every surface, because its roster test requires that; a derived repository gets the two of section 3.5. On a
+  surface that has not passed the test, the coder and adjudicator files say that the role is not supported there and that it must refuse to code. That refusal is an instruction, so
   the orchestrator's file also says not to start those roles there. A surface is added when it passes the same test.
 - (b) Coding runs on every surface, and passes made where files cannot be withheld are marked "not blind". Those passes
   do not meet the contract's rule that a coder never sees the other pass.
