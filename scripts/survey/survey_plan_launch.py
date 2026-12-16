@@ -3,7 +3,8 @@ holds the wall-clock limit and nothing else.
 
 It starts ``survey_plan.py --child`` in a child process (``sys.executable -I -B``, an empty environment, this folder
 as its working folder), sends it the checked specification hash and plan bytes on its standard input, and kills it
-when the limit passes. A killed run gives no result, so the command writes nothing (rule 1.2). The timer decides only
+when the limit passes. ``survey-review`` runs its patterns the same way, with ``survey_review_match.py`` as the child.
+A killed run gives no result, so the command writes nothing (rule 1.2). The timer decides only
 whether the run is killed: it never reaches the run record or the log, so every recorded round is the same on any
 machine (rule 1.5). The child's error output is discarded, since it may hold paths.
 
@@ -25,10 +26,11 @@ DEFAULT_LIMIT = 3600
 FINISHED, KILLED, FAILED = "finished", "killed", "failed"
 
 
-def launch(payload: bytes, limit: float) -> tuple:
+def launch(payload: bytes, limit: float, child: Path = CHILD) -> tuple:
     """``(status, stdout bytes or None, why)``: ``FINISHED`` with the child's output when it exited 0; ``KILLED`` when
-    it passed *limit* seconds; ``FAILED`` when it exited non-zero."""
-    proc = subprocess.Popen([sys.executable, "-I", "-B", str(CHILD), "--child"], stdin=subprocess.PIPE,
+    it passed *limit* seconds; ``FAILED`` when it exited non-zero. *child* is the module to run, the query plan's
+    unless the caller names another."""
+    proc = subprocess.Popen([sys.executable, "-I", "-B", str(child), "--child"], stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={}, cwd=str(HERE))
     try:
         out, _err = proc.communicate(payload, timeout=limit)

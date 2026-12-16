@@ -984,6 +984,7 @@ Bridge commands, each taking a project:
 | `survey-queryplan` | runs an enumeration's query plan over the corpus and records the round (needs S0 to cover and clear the plan); `--verify` re-runs and compares |
 | `survey-packets` | builds blind coding packets for passes A and B (needs S5) |
 | `survey-basis` | counts each evidence-attribute outcome's counted rows by basis and its reported rows by reporter, with each reporter's share of all counted rows; writes nothing unless `--out` |
+| `survey-review <items file>` | writes an HTML page of the items file's items, with their options and the evidence and bibliography records they point to; records no ruling |
 | `survey-agreement` | reports agreement between passes A and B |
 | `survey-finalize` | writes final codes, fail-closed (4.2) |
 | `survey-rollup` | rolls final codes up to the author |
@@ -1003,7 +1004,13 @@ a child process under a wall-clock limit held by a separate launcher module, one
 design note `docs/design/survey-basis-tally.design-note.md` and the operator's S10b ruling (every recommended
 option): it tallies evidence-attribute outcomes only, runs the evidence checks first, states a share as of all
 counted rows of the outcome, has no default threshold (`--max-share` is optional) and exits 0 on a warning; no
-sign-off wrapper is shipped. No rule is changed by these notes beyond 4.4's
+sign-off wrapper is shipped. Status, 2026-12-16: `survey-review` is written to the design note
+`docs/design/survey-review-page.design-note.md` and the same ruling: the items file is named on the command line and
+is not a `study.json` field; the evidence checks run first; an unresolved pointer is refused; the page is a working
+aid with a provenance record (4.6), not the S8 page, and gates nothing. Each `evidence_match` pattern is a Python
+regular expression, run in a child process under a 30-second limit held by the same launcher module as the query-plan
+runner's, so the clock test names no new exemption; a pattern that passes the limit is refused and nothing is
+written. No rule is changed by these notes beyond 4.4's
 status note and 5.4's amendment.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull

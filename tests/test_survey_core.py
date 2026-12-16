@@ -160,7 +160,7 @@ def test_the_code_is_python_3_10_syntax_and_standard_library_only():
     """Rule 1.7, and the supported versions: nothing newer than 3.10's grammar, no import outside the stdlib."""
     import sys
     stdlib = set(getattr(sys, "stdlib_module_names", ())) or None
-    own = {p.stem for p in SURVEY.glob("*.py")}
+    own = {p.stem for p in SURVEY.glob("*.py")} | {"bibtex_chicago"}  # scripts/bibtex_chicago.py, itself stdlib only
     for path in sorted(SURVEY.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"), feature_version=(3, 10))
         for node in ast.walk(tree):
