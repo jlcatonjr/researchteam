@@ -61,6 +61,12 @@ Commands:
   term-core-check
                 Check the pinned agentteams term-index core (scripts/term-index-core/) against its
                 manifest, offline. term-build, term-check and term-query run this check themselves.
+  survey-new <project> --unit passage|work|author --ledger <folder>
+                Start a study: write a draft Projects/<project>/study.json that survey-validate passes as
+                written, and the folders it names. <folder> is an existing sign-off ledger, as a path from
+                the repository's root; it is checked and nothing in it is written. Refuses, writing
+                nothing, when the study exists, the ledger or files already there have errors, or another study
+                has the same id. Replace every REPLACE in the draft, and review its other values.
   survey-validate <project>
                 Check a position survey's specification (Projects/<project>/study.json), its
                 ledger folder and its gates' manifest files. Writes nothing. See docs/survey-toolkit.md.
@@ -503,6 +509,10 @@ case "$cmd" in
   survey-review)
     shift
     command_survey survey_review.py "$@"
+    ;;
+  survey-new)
+    shift
+    command_survey survey_new.py "$@"
     ;;
   survey-sweep)
     shift

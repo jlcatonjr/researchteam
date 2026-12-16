@@ -147,6 +147,8 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/bibtex_chicago.py",
     # survey-sweep (same ruling): the blind second reading.
     "scripts/survey/survey_sweep.py",
+    # survey-new (design step H, ruled 2026-12-16): a draft specification that validates as written.
+    "scripts/survey/survey_new.py",
     # The S0 manifest archive's append-only check, run in CI (contract 13.12, plan row S2qb).
     "scripts/survey/check_manifest_archive.py",
     # OrthodoxLLM Item 1: formerly seeded at init only; now synced.

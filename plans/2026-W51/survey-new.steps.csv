@@ -1,0 +1,6 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+1,primary-producer,Write survey-new with tests; register it; amend contract section 8,design note section 6,script; tests; docs; changelog,done,,
+2,security,Review the diff,step 1,CONDITIONAL PASS,done,path handling sound; two fixes made; diff to be confirmed before the merge,1
+3,code-hygiene,Review the diff,step 1,PASS WITH FOLLOW-UPS,done,ten findings; all fixed,1
+4,conflict-auditor,Check the documents against the code and the design,step 1,PASS WITH FOLLOW-UPS,done,seven findings; all fixed,1
+5,orchestrator,Pull request; operator's answer; merge; check main,2;3;4,merged pull request,pending,,2;3;4
