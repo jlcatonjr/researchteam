@@ -1,0 +1,33 @@
+removed_at,worktree,force,uncommitted_changes_check,operator_approval
+2026-12-11T16:59Z,researchteam-wt-w50-archive,no,not shown; git refuses a dirty worktree without --force,none; before R12
+2026-12-13T00:54Z,agent-a24816ce819ab8480,yes,its staged changes were saved as a patch and committed first; unstaged changes not shown,none; after R12
+2026-12-13T10:09Z,agent-a0272261456cb9ca9,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T10:09Z,agent-a431fb64f037b26fa,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T10:09Z,agent-a6799ff847e01933f,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T10:09Z,agent-a9577582fb12d63c2,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T10:09Z,agent-a9c9430f957192979,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T10:09Z,agent-abbe3d7b02b7e3ffd,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T10:09Z,agent-ad72626882b952974,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T10:09Z,agent-adfcd5d86de2cd80f,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T10:09Z,agent-ae19d8b9690233a73,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T10:09Z,agent-ae58c67d17fbfc014,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T10:09Z,agent-ae9e7dce8ca5353e1,yes,clean at 10:08Z,picker 2026-12-13T10:09Z
+2026-12-13T13:23Z,agent-ab541c233d16e1d82,yes,"clean, checked in the same command",picker 2026-12-13T10:09Z
+2026-12-13T13:23Z,agent-ab94b1c123583b35e,yes,"clean, checked in the same command",picker 2026-12-13T10:09Z
+2026-12-13T13:23Z,agent-ad06acc17a0e3a947,yes,"clean, checked in the same command",picker 2026-12-13T10:09Z
+2026-12-13T13:23Z,agent-a74c2bd2533ff3385,yes,"clean, checked in the same command",none; after R12
+2026-12-13T14:14Z,agent-a85fea31e9191dc52,yes,clean at 13:49Z; not checked again,none; after R12
+2026-12-13T23:27Z,agent-ae887bde38df36056,yes,clean at 23:10Z; not checked again,none; after R12
+2026-12-14T02:28Z,agent-a55904f03455ebf8f,no,git refuses a dirty worktree without --force,none; after R12
+2026-12-15T03:03Z,agent-a7cfd754164066be7,no,status printed in the same command,none; after R12
+2026-12-15T19:14Z,researchteam-wt-line16,no,git refuses a dirty worktree without --force,picker 2026-12-15T19:14Z (named in the merge question)
+2026-12-16T11:22Z,s10a-tool-specs,no,checked in the same command,picker 2026-12-16T11:18Z
+2026-12-16T11:22Z,release-161,no,checked in the same command,picker 2026-12-16T11:18Z
+2026-12-16T11:22Z,records-161,no,checked in the same command,picker 2026-12-16T11:18Z
+2026-12-16T11:22Z,review-368,no,checked in the same command,picker 2026-12-16T11:18Z
+2026-12-16T15:51Z,agent-a8e994845278fa4f9,no,git refuses a dirty worktree without --force,picker 2026-12-16T15:51Z
+2026-12-16T15:51Z,agent-aeb42769ae216d35a,no,git refuses a dirty worktree without --force,picker 2026-12-16T15:51Z
+2026-12-16T16:13Z,mainwt (scratch worktree of this session),no,git refuses a dirty worktree without --force,none; after R12
+2026-12-16T16:51Z,agent-a0ba8c50825279418,no,git refuses a dirty worktree without --force,picker 2026-12-16T16:45Z
+2026-12-16T16:58Z,agent-aae1d4a7da6d55b05,no,checked in the same command,picker 2026-12-16T16:45Z
+2026-12-16T19:35Z,release-prep-v1.6.2,no,checked in the same command,picker 2026-12-16T19:35Z
