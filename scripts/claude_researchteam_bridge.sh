@@ -125,6 +125,12 @@ Commands:
                 inside the study's folder, as packet-<hash>.jsonl with a provenance record: the units
                 that pass has not coded and their evidence, never another pass, note, adjudication,
                 rollup or agreement figure, and never a person-level row.
+  survey-basis <project> [--max-share <fraction>] [--out <file>]
+                Count each evidence-attribute outcome's counted rows by basis, and its reported rows by
+                reporter, with each reporter's share of all counted rows of the outcome; the evidence
+                checks run first and refuse on any finding. With --max-share (0 to 1), a share above it
+                prints WARN: dominant reporter (exit 0); without it no share is judged. --out writes the
+                tally as JSON, with its provenance, to a file inside the study's folder.
   survey-quotecheck <project>
                 Re-find each quotation of the evidence file at its locus in the local text store, or in
                 the context of its fetch receipt already in the repository; say per quotation whether
@@ -476,6 +482,10 @@ case "$cmd" in
   survey-packets)
     shift
     command_survey survey_packets.py "$@"
+    ;;
+  survey-basis)
+    shift
+    command_survey survey_basis.py "$@"
     ;;
   survey-quotecheck)
     shift
