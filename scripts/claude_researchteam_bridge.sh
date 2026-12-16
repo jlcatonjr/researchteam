@@ -136,6 +136,14 @@ Commands:
                 and the evidence rows and bibliography entries they point to, and a provenance record
                 beside it. A pointer that resolves to nothing is refused. Choices stay in the browser
                 and can be exported as JSON: proposals, never rulings. All files lie in the study's folder.
+  survey-sweep <project> --prepare <selection file> --input-dir <dir> --key-dir <dir> [--parts N]
+  survey-sweep <project> --record <result file> --sweep <sweep file> --input-file <file> --reader <name>
+               --readings-dir <dir>
+  survey-sweep <project> --compare --key-file <file> --readings-dir <dir> --report-file <file.csv>
+                A blind second reading of chosen evidence rows. --prepare writes hash-named input files with no
+                code, coder or note, and a key with the final codes in a separate folder; --record checks one
+                reader's results and writes them to a new file, never over another; --compare writes the final
+                codes and the readings side by side. No evidence, codes or adjudications file is written.
   survey-quotecheck <project>
                 Re-find each quotation of the evidence file at its locus in the local text store, or in
                 the context of its fetch receipt already in the repository; say per quotation whether
@@ -495,6 +503,10 @@ case "$cmd" in
   survey-review)
     shift
     command_survey survey_review.py "$@"
+    ;;
+  survey-sweep)
+    shift
+    command_survey survey_sweep.py "$@"
     ;;
   survey-quotecheck)
     shift

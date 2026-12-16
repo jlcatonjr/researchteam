@@ -32,9 +32,9 @@ from survey_core import (  # noqa: E402
     SurveyUsageError, canonical_json, parse_args, print_findings, q, read_capped, reason, refuse, safe, split_flags,
     usage_exit,
 )
-from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, EXCEPTION_COLUMNS, check_row_files  # noqa: E402
+from survey_evidence import EXCEPTION_COLUMNS  # noqa: E402
 from survey_final import locate_given  # noqa: E402
-from survey_finalize import hash_inputs  # noqa: E402
+from survey_finalize import InputRefused, open_rows, require_readable_evidence, require_spec  # noqa: E402
 from survey_provenance import (  # noqa: E402
     MAX_INPUT_BYTES, WriteRefused, check_output_target, make_record, write_all,
 )
@@ -113,18 +113,19 @@ def report_lines(tallies: list, max_share: float | None) -> list:
 def main(argv=None) -> int:
     try:
         root, project, max_share, out_arg = parse(sys.argv[1:] if argv is None else argv)
-        study = load_study(project, root)
+        return run(root, load_study(project, root), max_share, out_arg)
     except SurveyUsageError as exc:
         return usage_exit(exc)
-    if study.spec is None or not study.ok:
-        print_findings(study.findings)
-        return refuse(f"{study.spec_rel} is malformed; run survey-validate")
+    except InputRefused as exc:
+        return exc.refuse()
+
+
+def run(root: Path, study, max_share: float | None, out_arg: str | None) -> int:
+    require_spec(study)
     spec = study.spec
     if not evidence_outcomes(spec):
         return refuse("no outcome has an evidence-attribute source; nothing to tally")
-    if spec["evidence"]["format"] == "plugin":
-        return refuse('evidence format "plugin": its reader plug-in is not loaded by this version, so basis and '
-                      "reporter cannot be read; not defaulted")
+    require_readable_evidence(study, "basis and reporter cannot be read; not defaulted")
     out_rp = None
     if out_arg is not None:
         out_rp, error = locate_given(study, out_arg, "output")
@@ -132,18 +133,9 @@ def main(argv=None) -> int:
             return refuse(error)
         if not out_rp.repo_rel.endswith(".json"):
             return refuse(f"{out_rp.repo_rel} is not a .json file; the output is JSON with its provenance field (4.6)")
-    data: dict = {}
-    inputs, guards, error = hash_inputs(root, study, data)
-    if error:
-        return refuse(error)
-    report = check_row_files(study, citations=False)
-    if report.findings:
-        print_findings(report.findings)
-        return refuse(f"the evidence file fails its checks ({len(report.findings)} findings); run survey-validate")
-    ev_rel = study.paths["/evidence/file"].repo_rel
-    if ev_rel not in data:
-        return refuse(f"{ev_rel} does not exist; nothing to tally")
-    evidence, _s = rows_from_bytes(data[ev_rel], ev_rel, EVIDENCE_COLUMNS, "columns")
+    opened = open_rows(root, study, "the evidence file fails its checks ({n} findings); run survey-validate",
+                       "; nothing to tally")
+    data, guards, evidence = opened.files, opened.guards, opened.evidence
     problems = list(evidence.findings)
     excepted: set = set()
     exc_rp = study.paths.get("/evidence/legacy_exceptions")
@@ -162,7 +154,8 @@ def main(argv=None) -> int:
     rel = out_rp.repo_rel
     doc = {"tool": TOOL, "study": spec["id"], "share_of": DENOMINATOR, "max_share": max_share,
            "outcomes": tallies,
-           "provenance": make_record(study, rel, TOOL, inputs, {}, plugins=[], legacy_exceptions=report.exceptions)}
+           "provenance": make_record(study, rel, TOOL, opened.inputs, {}, plugins=[],
+                                     legacy_exceptions=opened.report.exceptions)}
     body = canonical_json(doc)
     path = root.joinpath(*rel.split("/"))
     try:

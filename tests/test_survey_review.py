@@ -17,6 +17,7 @@ from survey_support import ROOT, STUDY_REL, SURVEY, edit_spec, make_repo, run, t
 _saved = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
 import survey_core  # noqa: E402
+import survey_finalize  # noqa: E402
 import survey_plan_launch  # noqa: E402
 import survey_review as sr  # noqa: E402
 sys.dont_write_bytecode = _saved
@@ -354,14 +355,14 @@ def test_a_bibliography_that_is_not_utf_8_is_refused(tmp_path):
 
 def test_an_input_that_cannot_be_hashed_is_refused(tmp_path, monkeypatch):
     root = repo(tmp_path)
-    monkeypatch.setattr(sr, "hash_inputs", lambda *_a: ([], {}, "an input cannot be read"))
+    monkeypatch.setattr(survey_finalize, "hash_inputs", lambda *_a: ([], {}, "an input cannot be read"))
     refused(root, "an input cannot be read")
 
 
 def test_an_evidence_file_that_changes_during_the_run_is_refused(tmp_path, monkeypatch):
     root = repo(tmp_path)
-    real = sr.rows_from_bytes
-    monkeypatch.setattr(sr, "rows_from_bytes", lambda _d, *rest: real(b"id\n", *rest))
+    real = survey_finalize.rows_from_bytes
+    monkeypatch.setattr(survey_finalize, "rows_from_bytes", lambda _d, *rest: real(b"id\n", *rest))
     refused(root, f"{STUDY_REL}/rows/evidence.csv changed while it was read; nothing was written")
 
 
@@ -385,7 +386,7 @@ def test_an_output_that_exists_with_other_bytes_is_refused(tmp_path):
 def test_the_output_target_is_checked_before_an_existing_file_is_read(tmp_path, monkeypatch):
     root = repo(tmp_path)
     (root / STUDY_REL / "ledger" / "review.html").write_text("mine\n", encoding="utf-8")
-    monkeypatch.setattr(sys.modules["survey_finalize"], "read_capped", _no_html(survey_core.read_capped))
+    monkeypatch.setattr(survey_finalize, "read_capped", _no_html(survey_core.read_capped))
     refused(root, f"'{STUDY_REL}/ledger/review.html' is in the ledger folder", out="ledger/review.html")
 
 

@@ -1,8 +1,9 @@
 # Command specification: `survey-sweep` (a blind second reading of a subset of rows)
 
 **Status:** ruled on 2026-12-15 (row S10b of `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`;
-requester's item 12): build as specified, with every recommended option of section 6. Not built yet (row S10e).
-It changes no rule of contract version 1.
+requester's item 12): build as specified, with every recommended option of section 6.
+Built as `survey-sweep` (row S10e); its departures from this note are in the command's status note,
+`docs/survey-toolkit.md` section 7. It changes no rule of contract version 1.
 
 Requester's words: "prepare blind inputs for a second reading of a subset of rows and record the readings beside
 the first, as usury did once for its ruling R-9."

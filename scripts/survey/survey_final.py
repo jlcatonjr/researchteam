@@ -49,18 +49,21 @@ def locate_in_study(study, declared: str, what: str):
     return rp, []
 
 
-def locate_given(study, declared: str, what: str) -> tuple:
+def locate_given(study, declared: str, what: str, shown: str | None = None) -> tuple:
     """``(ResolvedPath, "")`` or ``(None, refusal)`` for a file given to a command directly, which lies inside the
-    study's folder (``survey-basis``, ``survey-review``). The findings are printed."""
+    study's folder (``survey-basis``, ``survey-review``, ``survey-sweep``). The findings are printed; with *shown*, they
+    are not, and the refusal says *shown* in place of the path."""
     rp, errors = locate_in_study(study, declared, what)
     if not errors:
         return rp, ""
-    print_findings(errors)
+    if shown is None:
+        print_findings(errors)
+        shown = declared
     if {f.rule for f in errors} & {"path-absolute", "path-dotdot", "path-outside"}:
-        return None, f"{declared} is outside the repository"
+        return None, f"{shown} is outside the repository"
     if errors[0].rule == f"{what}-place":
-        return None, f"{declared} is outside the study's folder, or is reached through a symbolic link"
-    return None, f"{declared} is not an allowed path"
+        return None, f"{shown} is outside the study's folder, or is reached through a symbolic link"
+    return None, f"{shown} is not an allowed path"
 
 
 def csv_bytes(columns: tuple, rows: list) -> bytes:

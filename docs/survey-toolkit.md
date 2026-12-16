@@ -985,6 +985,7 @@ Bridge commands, each taking a project:
 | `survey-packets` | builds blind coding packets for passes A and B (needs S5) |
 | `survey-basis` | counts each evidence-attribute outcome's counted rows by basis and its reported rows by reporter, with each reporter's share of all counted rows; writes nothing unless `--out` |
 | `survey-review <items file>` | writes an HTML page of the items file's items, with their options and the evidence and bibliography records they point to; records no ruling |
+| `survey-sweep` | a blind second reading of chosen evidence rows: `--prepare` writes the blind inputs and, in another folder, the key; `--record` writes one reader's readings to a file of their own; `--compare` sets them beside the final codes; writes no row file |
 | `survey-agreement` | reports agreement between passes A and B |
 | `survey-finalize` | writes final codes, fail-closed (4.2) |
 | `survey-rollup` | rolls final codes up to the author |
@@ -1010,7 +1011,15 @@ is not a `study.json` field; the evidence checks run first; an unresolved pointe
 aid with a provenance record (4.6), not the S8 page, and gates nothing. Each `evidence_match` pattern is a Python
 regular expression, run in a child process under a 30-second limit (not ruled; the tool's choice) held by the same
 launcher module as the query-plan runner's, so the clock test names no new exemption; a pattern that passes the limit
-is refused and nothing is written. No rule is changed by these notes beyond 4.4's
+is refused and nothing is written. Status, 2026-12-16: `survey-sweep` is written to the design note
+`docs/design/survey-reread-sweep.design-note.md` and the same ruling: a sweep file named on the command line declares
+the classes and confidence levels; a second reading is kept in a file of its own and is never a codes row (4.2); the
+final codes go only into the key, worked out as `survey-finalize` works them out. Not ruled, the tool's choices: an
+input's provenance record leaves out the codes, adjudications and selection files, which the key's record lists (a
+narrower list than 4.6's "the files the tool actually read", kept so that the record tells a reader nothing);
+`--prepare` prints no row-check finding and does not say where the key is; an author study is refused; a reader's
+name is lower case; the output folders must exist; `--compare` prints the counts by class and does not put them in
+the CSV. No rule is changed by these notes beyond 4.4's
 status note and 5.4's amendment.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
