@@ -201,6 +201,40 @@ def test_a_study_with_no_evidence_attribute_outcome_is_refused(tmp_path):
     assert code == 1 and "REFUSED: no outcome has an evidence-attribute source; nothing to tally" in out
 
 
+def test_a_plugin_evidence_format_is_refused(tmp_path):
+    def plugin(spec):
+        harbour_outcome(spec)
+        spec["evidence"]["format"] = "plugin"
+        spec["evidence"]["reader"] = {"file": "rules/forbidden.txt", "attr": "read", "version": "1"}
+    root = make_repo(tmp_path, plugin)
+    before = tree(root)
+    code, out, _ = basis(root)
+    assert code == 1 and 'REFUSED: evidence format "plugin"' in out
+    assert tree(root) == before
+
+
+def test_out_not_json_is_refused(tmp_path):
+    root = repo(tmp_path)
+    before = tree(root)
+    code, out, _ = basis(root, "--out", "basis.txt")
+    assert code == 1 and "is not a .json file" in out
+    assert tree(root) == before
+
+
+def test_a_missing_evidence_file_is_refused(tmp_path):
+    root = repo(tmp_path)
+    (root / STUDY_REL / "rows" / "evidence.csv").unlink()
+    code, out, _ = basis(root)
+    assert code == 1 and "REFUSED:" in out and "counted row(s)" not in out
+
+
+def test_a_malformed_spec_is_refused(tmp_path):
+    root = repo(tmp_path)
+    (root / STUDY_REL / "study.json").write_text("{not json", encoding="utf-8")
+    code, out, _ = basis(root)
+    assert code == 1 and "malformed; run survey-validate" in out
+
+
 # --------------------------------------------------------------------------- the bridge
 def test_the_bridge_routes_survey_basis_and_refuses_root(tmp_path):
     root = repo(tmp_path)

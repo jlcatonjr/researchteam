@@ -166,7 +166,10 @@ def main(argv=None) -> int:
            "provenance": make_record(study, rel, TOOL, inputs, {}, plugins=[], legacy_exceptions=report.exceptions)}
     body = canonical_json(doc)
     path = root.joinpath(*rel.split("/"))
-    existing = None
+    try:
+        check_output_target(study, rel)
+    except WriteRefused as exc:
+        return refuse(f"{exc}; nothing was written")
     if os.path.lexists(path):
         try:
             existing = read_capped(path, MAX_INPUT_BYTES)
@@ -177,7 +180,6 @@ def main(argv=None) -> int:
         print(safe(f"unchanged: {rel}"))
         return 0
     try:
-        check_output_target(study, rel)
         guards[rel] = None
         write_all(root, [(rel, body)], guards)
     except WriteRefused as exc:
