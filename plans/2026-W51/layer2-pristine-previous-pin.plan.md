@@ -14,7 +14,7 @@ When a release-locked derived repo does a lock-first upgrade (`docs/release-poli
 
 ## Change of approach (2026-12-16)
 
-PR #375 was merged at its original head `8b272abc` on 2026-12-16 (merge commit `83b10f71`), with the operator's approval in another session, without the rework below. The rework goes in as a new pull request.
+PR #375 was merged at its original head `8b272abc` on 2026-12-16 (merge commit `83b10f71`), with the operator's approval in another session, without the rework below, while two must-fix conditions of the `@security` review of that head were still open. The rework settles both and goes in as a new pull request.
 
 The first version of this plan fell back to the previous `researchteam` pin in the git history of `toolchain.lock` (commit `8b272ab`). The operator replaced it with a comparison against researchteam's released versions, because the first version:
 

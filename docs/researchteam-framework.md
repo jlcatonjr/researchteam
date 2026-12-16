@@ -72,7 +72,7 @@ researchteam never edits `settings.json`). `researchteam doctor` reports both.
 
 **User-owned, never overwritten:** `brief.json`, `Projects/`, `references/`.
 
-**Locally customised managed files are kept by default.** For default layer-2 managed files (as well as `above-notes` files), when the local copy matches neither upstream at the repository's pinned `researchteam` commit nor any final release up to the target version (or that cannot be verified), `researchteam update --yes` and `--dry-run` leave the local file unchanged instead of overwriting it. Run interactively (`researchteam update` without `--yes`) to review the diff and approve replacement, pass `--accept-upstream <path>` to take upstream's copy under `--yes`, or list the path in `brief.json` `"layer2_keep"` to keep it permanently. A file that matches an earlier release is updated even when `toolchain.lock` names another version; `update` prints the release. Every default file that `update` replaces is first saved under `tmp/researchteam-backups/`, one that matched the pinned commit included; the first copy of a run is kept. To hold a file at an earlier release, list it in `layer2_keep`.
+**Locally customised managed files are kept by default.** For default layer-2 managed files (as well as `above-notes` files), when the local copy matches neither upstream at the repository's pinned `researchteam` commit nor any final release up to the target version (or that cannot be verified), `researchteam update --yes` and `--dry-run` leave the local file unchanged instead of overwriting it. Run interactively (`researchteam update` without `--yes`) to review the diff and approve replacement, pass `--accept-upstream <path>` to take upstream's copy under `--yes`, or list the path in `brief.json` `"layer2_keep"` to keep it permanently. A file that matches an earlier release is updated even when `toolchain.lock` names another version; `update` prints the release. Every default file that `update` replaces is first saved under `tmp/researchteam-backups/`, one that matched the pinned commit included; the first copy of a run is kept. The pinned `scripts/term-index-core/` set is the exception: it is applied as one unit, without a backup. To hold a file at an earlier release, list it in `layer2_keep`.
 
 **Layer-2-only repositories.** A repository whose agent files are maintained by hand has no
 agentteams descriptor (`brief.json` / `.github/agents/_build-description.json`). It can declare
@@ -154,9 +154,10 @@ For example, a bridge-generated `.claude` advisor stub has none, so it is skippe
   - *Customised.* The agent's `.github` file uses the `above-notes` strategy (today, the advisor),
     and its part above Notes differs from upstream's at the pinned researchteam commit and at
     every final release up to the target version. This is
-    the same test that keeps a customised advisor. A file that cannot be checked (a failed fetch,
-    an unsafe pinned ref) is skipped too. `update` prints
+    the same test that keeps a customised advisor. `update` prints
     `[notes] <agent>: customised locally (...); researchteam notes block not synced (left unchanged)`.
+    A file that cannot be checked (a failed fetch, an unsafe pinned ref) is skipped too, with
+    `not verified as un-customised (...)` in that message.
     After `--accept-upstream <path>`, the file is upstream's again, so it gets the block.
   - *Excluded.* `brief.json` lists the agent:
 

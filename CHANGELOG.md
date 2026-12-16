@@ -14,7 +14,8 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   release that matched. This applies to `overwrite` and `above-notes` files and to the Notes sync. For `above-notes`
   files, widened grants are still refused under `--yes`.
 - **Every replaced `overwrite` file is backed up** under `tmp/researchteam-backups/`, a match at the locked commit
-  included. Before, only files taken with `--accept-upstream` or approved at the prompt were.
+  included, except the pinned `scripts/term-index-core/` set. Before, only files taken with `--accept-upstream`, and
+  customised or unverified files approved at the prompt, were.
 - **A file held at an earlier release is now updated.** List it in `brief.json` `layer2_keep` to hold it.
 - **Still kept, as "not verified":** a file that matches nothing when a release or the release list cannot be fetched,
   when the target is neither `main` nor a release, or when `toolchain.lock` pins a fork of researchteam. The commit of

@@ -7,10 +7,10 @@ step,agent,action,inputs,outputs,status,notes
 6,conflict-auditor,Audit changed files for cross-file consistency,git diff,audit verdict,done,PASS (SD warn resolved)
 7,git-operations,Commit push and open PR; ack agenticstats bus message,branch fix/layer2-pristine-previous-pin,GitHub PR;coord_ack,done,Committed pushed PR opened and bus ack sent
 8,orchestrator,Change of approach: compare with released versions instead of the previous lock pin,operator decision 2026-12-16;security review of 8b272ab,plans/2026-W51/layer2-pristine-previous-pin.plan.md,done,Supersedes steps 2 and 3
-9,primary-producer,Implement the release comparison and remove previous_lock_pin,researchteam/_update_cmd.py;researchteam/_release.py;researchteam/_fetch.py,researchteam/_update_cmd.py;researchteam/_release.py;researchteam/_fetch.py;tests/;docs_src/;docs/;CHANGELOG.md,done,_drift.py restored to its state before #375
+9,primary-producer,Implement the release comparison and remove previous_lock_pin,researchteam/_update_cmd.py;researchteam/_release.py;researchteam/_fetch.py;researchteam/_drift.py,researchteam/_update_cmd.py;researchteam/_release.py;researchteam/_fetch.py;researchteam/_drift.py;tests/;docs_src/;docs/;CHANGELOG.md,done,_drift.py restored to its state before #375
 10,security,Review the reworked head,git diff at fefb549,verdict,done,PASS; led to backing up every replaced overwrite file
 11,code-hygiene,Review the reworked head,git diff at fefb549,hygiene verdict,done,PASS WITH FOLLOW-UPS; renaming or splitting _is_pristine_at_pin goes to issue #370
 12,conflict-auditor,Audit changed files for cross-file consistency,git diff at fefb549,audit verdict,done,Text fixes needed; made in step 13
 13,primary-producer,Merge main (PR #375 merged at 8b272abc without the rework) and make the review changes,reviews of steps 10 to 12,researchteam/_update_cmd.py;tests/;docs_src/;docs/;README.md;CHANGELOG.md,done,
-14,technical-validator,Run the full pytest suite on the final head,tests/,test results,pending,Result reported on the new pull request
+14,technical-validator,Run the full pytest suite on the final head,tests/,test results,done,3397 passed and 3 skipped at 3bdfe61; only text changed after it
 15,git-operations,Push and open a new pull request for the rework,branch fix/layer2-pristine-previous-pin,GitHub PR,pending,PR #375 is already merged
