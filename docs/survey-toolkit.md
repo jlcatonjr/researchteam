@@ -1011,7 +1011,9 @@ is not a `study.json` field; the evidence checks run first; an unresolved pointe
 aid with a provenance record (4.6), not the S8 page, and gates nothing. Each `evidence_match` pattern is a Python
 regular expression, run in a child process under a 30-second limit (not ruled; the tool's choice) held by the same
 launcher module as the query-plan runner's, so the clock test names no new exemption; a pattern that passes the limit
-is refused and nothing is written. Status, 2026-12-16: `survey-sweep` is written to the design note
+is refused and nothing is written. All the patterns of one page may run for 300 seconds together (not ruled; the
+tool's choice). The page keeps choices in the browser's `localStorage` until they are exported; some browsers share
+it among pages opened from disk, so another local page may be able to read them. Status, 2026-12-16: `survey-sweep` is written to the design note
 `docs/design/survey-reread-sweep.design-note.md` and the same ruling: a sweep file named on the command line declares
 the classes and confidence levels; a second reading is kept in a file of its own and is never a codes row (4.2); the
 final codes go only into the key, worked out as `survey-finalize` works them out. Not ruled, the tool's choices: an

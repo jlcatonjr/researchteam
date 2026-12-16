@@ -1,5 +1,5 @@
 """The query-plan runner's launcher (design note P3 B; operator ruling 2026-12-12, "a separate launcher module"): it
-holds the wall-clock limit and nothing else.
+holds the wall-clock limits (of one run, and of several that share an allowance) and nothing else.
 
 It starts ``survey_plan.py --child`` in a child process (``sys.executable -I -B``, an empty environment, this folder
 as its working folder), sends it the checked specification hash and plan bytes on its standard input, and kills it
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,18 +27,37 @@ DEFAULT_LIMIT = 3600
 FINISHED, KILLED, FAILED = "finished", "killed", "failed"
 
 
+class Allowance:
+    """One wall-clock allowance shared by several runs. Like the limit of a single run, it decides only whether a run
+    is started or killed, never what is recorded."""
+
+    def __init__(self, seconds: float):
+        self._end = time.monotonic() + seconds
+
+    def left(self) -> float:
+        """The seconds left, 0 when none are."""
+        return max(0.0, self._end - time.monotonic())
+
+
 def launch(payload: bytes, limit: float, child: Path = CHILD) -> tuple:
     """``(status, stdout bytes or None, why)``: ``FINISHED`` with the child's output when it exited 0; ``KILLED`` when
     it passed *limit* seconds; ``FAILED`` when it exited non-zero. *child* is the module to run, the query plan's
-    unless the caller names another."""
+    unless the caller names another. The child is stopped and reaped on every way out, an exception here included."""
     proc = subprocess.Popen([sys.executable, "-I", "-B", str(child), "--child"], stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={}, cwd=str(HERE))
     try:
         out, _err = proc.communicate(payload, timeout=limit)
     except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.communicate()
         return KILLED, None, f"the run passed its wall-clock limit of {limit:g} s and was killed"
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        for pipe in (proc.stdin, proc.stdout):
+            try:
+                pipe.close()
+            except OSError:  # what was left to send has no reader
+                pass
     if proc.returncode != 0:
         return FAILED, None, f"the matching process exited with status {proc.returncode}"
     return FINISHED, out, ""

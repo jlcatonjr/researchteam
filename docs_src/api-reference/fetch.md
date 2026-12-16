@@ -40,7 +40,8 @@ Fetch one file from `{GITHUB_RAW_BASE}/{repo}/{ref}/{path}` with a 20-second tim
 
 **Raises:**
 
-- `RuntimeError` — `"Failed to fetch '<path>' from <repo>@<ref>: HTTP <code>"` on an HTTP error, or `"Network error fetching '<path>' from <repo>@<ref>: <exc>"` on any other `OSError` (including `URLError` and timeouts). The original exception is chained.
+- `FetchNotFound` (a `RuntimeError`) — `"Failed to fetch '<path>' from <repo>@<ref>: HTTP 404"`: the file, or the ref, does not exist there. `update`'s customisation check takes only this answer as "not in that release"; after any other failure the file stays unverified unless another release matches.
+- `RuntimeError` — the same message with any other HTTP code, or `"Network error fetching '<path>' from <repo>@<ref>: <exc>"` on any other `OSError` (including `URLError` and timeouts). The original exception is chained.
 
 **Example:**
 
@@ -57,7 +58,7 @@ text = fetch_raw(UPSTREAM_REPO, "main", "docs/researchteam-framework.md")
 
 > *Source: `researchteam/_fetch.py`*
 
-The same request as `fetch_raw`, returning the exact bytes served, undecoded. `fetch_raw` is this followed by a UTF-8 decode. `update` uses it for the managed files under `BYTE_EXACT_PREFIXES` (the pinned term-index core), whose sha256 must survive the sync. Raises the same `RuntimeError` messages as `fetch_raw`.
+The same request as `fetch_raw`, returning the exact bytes served, undecoded. `fetch_raw` is this followed by a UTF-8 decode. `update` uses it for the managed files under `BYTE_EXACT_PREFIXES` (the pinned term-index core), whose sha256 must survive the sync. Raises the same errors as `fetch_raw`.
 
 ---
 

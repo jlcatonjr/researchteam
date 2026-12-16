@@ -331,13 +331,22 @@ three-way comparison — `researchteam update --yes` replaces the local file and
 `Updated`. Any content that exists only in a derived repo is therefore deleted on the next sync,
 silently.
 
+> **Update (2026-W51): customised `overwrite` files are compared first, and kept.** The paragraph
+> above describes `update` before researchteam 1.6.1. `update --yes` now replaces an `overwrite` file
+> only when it matches upstream at the locked researchteam commit or, in versions after 1.6.1, at a
+> final release no later than the target. A file that matches neither, or cannot be verified, is kept
+> and reported. In versions after 1.6.1 every replaced file is first saved under
+> `tmp/researchteam-backups/`. The pinned `scripts/term-index-core/` set is the exception: it is
+> applied as one unit, with no such comparison and no backup. `brief.json` `layer2_keep` holds a file
+> permanently.
+>
 > **Update (2026-W36): `.gitignore` is `fenced-preserve`, not wholesale-overwritten.** It
 > carries a `# >>> researchteam:managed … # <<< researchteam:managed` fence; sync replaces only the
 > region *inside* the fence and preserves every derived-repo line *below* it. For an already-fenced
 > file the diff preview is computed against the fenced region only, so derived lines never render as
 > spurious deletions; and a pre-fence derived `.gitignore` is never silently wiped — under `--yes`
-> it is kept-and-warned, and interactively it is surfaced as a full diff (which *does* show the
-> would-be losses) requiring explicit approval before any replacement. See `docs/gitignore-preservation-handoff.md` and
+> it is kept-and-warned, and interactively an approval appends the managed block below the existing
+> content (nothing is replaced). See `docs/gitignore-preservation-handoff.md` and
 > `researchteam/_update_cmd.py` (`_reconcile_fenced`).
 >
 > **Update (2026-W39): `CLAUDE.md` is also `fenced-preserve`, and `README.md` is no longer a
@@ -361,9 +370,12 @@ silently.
 >   `agents:` or handoff targets is refused (Constitutional C-3); review it interactively instead.
 > - **A customised advisor is kept.** Upstream's part replaces the local one only when the local
 >   part still equals upstream's at the repo's pinned researchteam commit (`toolchain.lock`, else
->   the `.researchteam` ref, else `main`; compared like `doctor --drift`). A repo that retargeted it
->   (mathAgents) is kept with a `customised locally … kept local unchanged` line, under `--yes`
->   too; so is one whose pinned copy cannot be fetched. Interactively the prompt defaults to No.
+>   the `.researchteam` ref, else `main`; compared like `doctor --drift`) or at a final release no
+>   later than the target. A repo that retargeted it (mathAgents) is kept with a
+>   `customised locally … kept local unchanged` line, under `--yes` too. So is one that cannot be
+>   verified: a copy or the release list cannot be fetched, the pinned ref is unsafe, the lock names
+>   another repository, the target is neither `main` nor a release, or upstream has no copy to
+>   compare with. Interactively the prompt defaults to No.
 >   `researchteam update --accept-upstream <path>` (repeatable) takes upstream's part anyway; the
 >   C-3 widening refusal still applies.
 > - **Notes blocks.** Rules that researchteam writes for the advisor and the topic-scoping,

@@ -291,6 +291,17 @@ def test_a_pattern_that_runs_too_long_is_stopped_and_refused(tmp_path, monkeypat
     refused(root, "item R-1: pattern '(a+)+$' ran for more than 1 s and was stopped; write a simpler pattern")
 
 
+def test_the_patterns_share_one_total_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(sr, "TOTAL_LIMIT", 1)
+    root = repo(tmp_path, _set(evidence_match=["(a+)+$", "^never run"]))
+    add_rows(root, quoted_row("slow", note="a" * 60 + "!"))
+    runs, real = [], survey_plan_launch.launch
+    monkeypatch.setattr(sr.survey_plan_launch, "launch", lambda *a: runs.append(a[1]) or real(*a))
+    refused(root, "item R-1: pattern '(a+)+$' was not finished: the patterns together ran for more than 1 s; "
+                  "use fewer or simpler ones (and 1 more, listed above)")
+    assert len(runs) == 1 and runs[0] <= 1
+
+
 def test_a_failed_matching_process_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(sr.survey_plan_launch, "launch",
                         lambda *_args: (survey_plan_launch.FAILED, None, "status 1"))

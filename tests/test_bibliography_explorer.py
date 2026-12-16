@@ -106,6 +106,20 @@ def test_malformed_bib_is_an_error(bib, message):
         bc.parse_bib(bib)
 
 
+def test_abbreviations_that_grow_without_end_are_refused():
+    doubling = '@string{a = "xxxxxxxxxx"}\n' + "@string{a = a # a}\n" * 60
+    with pytest.raises(bc.BibError, match="the abbreviations add more than"):
+        bc.parse_bib(doubling)
+
+
+def test_the_abbreviation_cap_is_over_the_whole_file(monkeypatch):
+    monkeypatch.setattr(bc, "MAX_MACRO_TEXT", 20)
+    bib = '@string{p = "0123456789"}\n@book{a, title = p}\n@book{b, title = p}\n'
+    assert [e["fields"]["title"] for e in bc.parse_bib(bib)] == ["0123456789"] * 2  # exactly the cap
+    with pytest.raises(bc.BibError, match="entry 'c'.*more than 20 characters"):
+        bc.parse_bib(bib + "@book{c, title = p}\n")
+
+
 # --------------------------------------------------------------------------- Chicago
 @pytest.mark.parametrize("bib, expected", [
     ("@book{k, author={Brask, Tolliver and Ana de la Fictive}, title={An Invented History, 1750--1900}, "

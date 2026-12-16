@@ -42,6 +42,9 @@ RAW_FIELDS = ("doi", "isbn", "issn", "url")
 NAME_FIELDS = ("author", "editor")
 KNOWN_FIELDS = TEXT_FIELDS + RAW_FIELDS + NAME_FIELDS
 RENDERER_ID = "researchteam-chicago-v1"
+#: The most characters the @string abbreviations may add over one file. An abbreviation made of itself twice doubles at
+#: each step, so without a cap a short file could use up the memory.
+MAX_MACRO_TEXT = 5_000_000
 
 _MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
            "October", "November", "December"]
@@ -187,6 +190,7 @@ def parse_bib(text: str) -> list[dict]:
     """Return [{"key", "type", "line", "fields": {lowercase name: raw value}}] in file order."""
     entries: list[dict] = []
     macros = dict(_MONTH_MACROS)
+    added = [0]                             # characters the abbreviations have added so far
     seen: set[str] = set()
     i, n = 0, len(text)
     head = re.compile(r"@\s*([A-Za-z]+)\s*([{(])")
@@ -210,7 +214,7 @@ def parse_bib(text: str) -> list[dict]:
             i = _skip_block(text, i, close, line)
             continue
         if etype == "string":
-            name, value, i = _field(text, i, close, macros, f"@string at line {line}")
+            name, value, i = _field(text, i, close, macros, f"@string at line {line}", added)
             macros[name] = value
             i = _expect_close(text, i, close, f"@string at line {line}")
             continue
@@ -231,7 +235,7 @@ def parse_bib(text: str) -> list[dict]:
             if text[i] == close:
                 i += 1
                 break
-            name, value, i = _field(text, i, close, macros, where)
+            name, value, i = _field(text, i, close, macros, where, added)
             if i < n and text[i] not in ("," + close):
                 raise BibError(f"{where}: a comma is missing after the field {name!r}")
             if name in fields:
@@ -270,8 +274,8 @@ def _expect_close(text: str, i: int, close: str, where: str) -> int:
     return i + 1
 
 
-def _field(text: str, i: int, close: str, macros: dict, where: str) -> tuple[str, str, int]:
-    """Read `name = value [# value ...]` starting at text[i]."""
+def _field(text: str, i: int, close: str, macros: dict, where: str, added: list[int]) -> tuple[str, str, int]:
+    """Read `name = value [# value ...]` starting at text[i]. added[0] counts the abbreviations' text over the file."""
     m = re.compile(r"\s*([A-Za-z][\w:.+-]*)\s*=\s*").match(text, i)
     if not m:
         raise BibError(f"{where}: expected a field near {text[i:i + 30]!r}")
@@ -317,6 +321,9 @@ def _field(text: str, i: int, close: str, macros: dict, where: str) -> tuple[str
             if word.isdigit():
                 parts.append(word)
             elif word.lower() in macros:
+                added[0] += len(macros[word.lower()])
+                if added[0] > MAX_MACRO_TEXT:
+                    raise BibError(f"{where}: the abbreviations add more than {MAX_MACRO_TEXT} characters to the file")
                 parts.append(macros[word.lower()])
             else:
                 raise BibError(f"{where}: undefined abbreviation {word!r} in the field {name!r}")

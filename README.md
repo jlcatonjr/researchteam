@@ -84,7 +84,7 @@ researchteam update [--yes] [--dry-run] [--layer2-only | --layer1-only] [--ref R
 - `--dry-run` — show what would change without writing files
 - `--layer2-only` — only sync layer-2 files; skip `agentteams --update --merge`
 - `--ref` — override the upstream ref (default: the release-locked `toolchain.lock`'s verified researchteam tag, else the `.researchteam` marker, else `main`)
-- `--accept-upstream PATH` — take upstream's part above `## Project-Specific Notes` of an `above-notes` file the repo customised (kept by default, also under `--yes`); repeatable
+- `--accept-upstream PATH` — replace a managed file the repo customised (kept by default, also under `--yes`) with upstream's copy; an `above-notes` file keeps its `## Project-Specific Notes`, and the previous file is backed up; repeatable
 - `--no-codex` — leave the Codex surface (`.codex`, `.agents/skills`) unchanged; for repositories that keep Codex frozen for 1.0 (adopted agents)
 
 ## Update Architecture

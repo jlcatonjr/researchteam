@@ -927,6 +927,21 @@ def test_the_launcher_kills_at_the_limit_and_reports_it():
     assert launch.DEFAULT_LIMIT == 3600 and launch.CHILD.name == "survey_plan.py"
 
 
+def test_the_launcher_stops_the_child_when_the_parent_fails(monkeypatch):
+    started = []
+
+    class Interrupted(launch.subprocess.Popen):
+        def communicate(self, *_args, **_kwargs):
+            started.append(self)
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(launch.subprocess, "Popen", Interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        launch.launch(b"{}", 120)
+    (child,) = started
+    assert child.returncode is not None and child.stdin.closed and child.stdout.closed
+
+
 def test_the_child_refuses_when_the_specification_changed(tmp_path):
     root = make_plan_repo(tmp_path)
     plan = (root / PLAN).read_bytes()

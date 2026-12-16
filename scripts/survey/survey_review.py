@@ -11,11 +11,14 @@ to, so that a person can choose and export the choices.
   the file records them; ``evidence`` ids; ``evidence_match`` patterns over ``citation``, ``locator`` and ``note`` of
   every row, whatever its attribute kind, with no cap and the count shown (Q4a).
 - **Patterns** are Python regular expressions, case-sensitive unless they say otherwise (``(?i)``). Each runs in a
-  child process under a wall-clock limit, held by ``survey_plan_launch``; one that passes it is refused.
+  child process under a wall-clock limit, held by ``survey_plan_launch``; one that passes it is refused,
+  and so is a page whose patterns together pass ``TOTAL_LIMIT``.
 - **The page** treats every text as untrusted. This module puts project text in one place only, a JSON data block with
   ``<``, ``>`` and ``&`` escaped; the script shows it with ``textContent``. An evidence ``url`` is a link only when it
   is http or https. A content security policy allows the page's own script and style, by hash, and no request. Fonts
   are the system's (Q6a).
+- **Choices** are kept in the browser's ``localStorage`` until exported. Some browsers share it among the pages opened
+  from disk, so another local page may be able to read them.
 - The page writes no study file, signs nothing and records no ruling: an exported choice is a proposal.
 
 Exit 0 when written (or unchanged), 1 when refused, 2 on a usage error.
@@ -55,6 +58,8 @@ SHOWN = ("id", "person_id", "citation", "locator", "quote", "url", "basis", "rep
 SEARCHED = ("citation", "locator", "note")
 #: The seconds one pattern may run (not ruled; the tool's choice).
 PATTERN_LIMIT = 30
+#: The seconds all the patterns of one page may run together (not ruled; the tool's choice).
+TOTAL_LIMIT = 300
 MATCH_CHILD = HERE / "survey_review_match.py"
 
 #: The items file, in the rule table's terms (``survey_spec``).
@@ -108,12 +113,19 @@ def read_bibliography(data: bytes) -> tuple:
         return {}, reason(exc)
 
 
-def find_matches(pattern: str, texts: list) -> tuple:
-    """``(positions, "")`` or ``(None, why)``: the rows *pattern* matches, found in the child process."""
+def find_matches(pattern: str, texts: list, allowance: survey_plan_launch.Allowance) -> tuple:
+    """``(positions, "")`` or ``(None, why)``: the rows *pattern* matches, found in the child process, within its own
+    limit and what is left of the page's *allowance*."""
+    left = allowance.left()
+    spent = f"was not finished: the patterns together ran for more than {TOTAL_LIMIT:g} s; use fewer or simpler ones"
+    if not left:
+        return None, spent
     # ASCII JSON, not canonical_json: a lone surrogate, which a JSON string may hold, has no UTF-8 form.
     payload = json.dumps({"pattern": pattern, "texts": texts}).encode("ascii")
-    status, out, _why = survey_plan_launch.launch(payload, PATTERN_LIMIT, MATCH_CHILD)
+    status, out, _why = survey_plan_launch.launch(payload, min(PATTERN_LIMIT, left), MATCH_CHILD)
     if status == survey_plan_launch.KILLED:
+        if left < PATTERN_LIMIT:
+            return None, spent
         return None, f"ran for more than {PATTERN_LIMIT:g} s and was stopped; write a simpler pattern"
     if status != survey_plan_launch.FINISHED:
         return None, "could not be run: the matching process failed"
@@ -133,6 +145,7 @@ def resolve(items: list, rows: list, entries: dict, ev_rel: str, bib_rel: str) -
     texts = [[r[c] for c in SEARCHED] for r in rows]
     found: dict = {}
     problems, resolved = [], []
+    allowance = survey_plan_launch.Allowance(TOTAL_LIMIT)
     for item in items:
         name = f"item {item['id']}"
         for key in item.get("bib", []):
@@ -143,7 +156,7 @@ def resolve(items: list, rows: list, entries: dict, ev_rel: str, bib_rel: str) -
                 problems.append(f"{name}: evidence id {rid} is not in {ev_rel}")
         for pattern in item.get("evidence_match", []):
             if pattern not in found:
-                found[pattern] = find_matches(pattern, texts)
+                found[pattern] = find_matches(pattern, texts, allowance)
             if found[pattern][0] is None:
                 problems.append(f"{name}: pattern {q(pattern)} {found[pattern][1]}")
     if problems:
