@@ -100,17 +100,23 @@ def test_goose_team_builder_keeps_its_tool_limits():
     )
 
 
-# The agentteams 1.5.6 re-render (PR #353) also dropped the read-only shell-command list from these Codex agents
-# and rewrote @security's protected agent-file list to name `.codex/agents/*.agent.md`. PR #353 kept `.codex/`
-# from main; these tests stop a later render from landing the same loss.
-CODEX_DROPPED = "The agentteams 1.5.6 render dropped this (PR #353). Do not land that render."
+# The agentteams 1.5.6 re-render (PR #353) dropped the read-only shell-command list from these Codex agents
+# and rewrote @security's protected agent-file list to name `.codex/agents/*.agent.md`. Under agentteams 1.6.1
+# with write_policy "orchestrator-only", Codex native rendering replaces the shell allowlist with the role-gate
+# agentteams_readfs restriction (`### Reading on Codex (role gate)`), while bespoke/unrendered files keep the
+# legacy shell allowlist. Either form must be present so a render cannot drop read-only confinement altogether.
+CODEX_DROPPED = "The agentteams render dropped Codex read-only confinement. Do not land that render."
 CODEX_READ_ONLY_LIST = "Your `read`/`search` grant covers these read-only commands"
+CODEX_ROLE_GATE_HEADING = "### Reading on Codex (role gate)"
+CODEX_ROLE_GATE_BLOCKED = "Shell commands, patches, spawning agents and every other tool are blocked."
 CODEX_AGENTS_WITH_THE_LIST = (
     "adversarial", "agent-refactor", "code-hygiene", "cohesion-repairer", "conclusion-expert", "conflict-auditor",
     "conflict-resolution", "content-enricher", "devops-bloat", "interpretation-advisor", "literature-review-expert",
     "main-analysis-expert", "pr-notifier", "primary-producer", "quality-auditor", "reference-manager", "security",
     "technical-validator", "topic-scoping-expert", "workstream-expert",
 )
+# Unrendered Codex files (bespoke or orphan) that keep the legacy shell allowlist rather than role-gate rendering.
+CODEX_AGENTS_LEGACY_READ_ONLY = {"interpretation-advisor", "workstream-expert"}
 # Codex agents without the list: write-capable agents, and five read-only agents that never carried it on main.
 CODEX_AGENTS_WITHOUT_THE_LIST = (
     "agent-updater", "cleanup", "format-converter", "git-operations", "navigator", "orchestrator", "output-compiler",
@@ -131,7 +137,12 @@ def test_every_codex_agent_is_classified():
 @pytest.mark.parametrize("agent", CODEX_AGENTS_WITH_THE_LIST)
 def test_codex_agents_keep_the_read_only_command_list(agent):
     text = (REPO / ".codex" / "agents" / f"{agent}.toml").read_text(encoding="utf-8")
-    assert CODEX_READ_ONLY_LIST in text, f".codex/agents/{agent}.toml lost its read-only shell-command list. {CODEX_DROPPED}"
+    if agent in CODEX_AGENTS_LEGACY_READ_ONLY:
+        assert CODEX_READ_ONLY_LIST in text, f".codex/agents/{agent}.toml lost its read-only shell-command list. {CODEX_DROPPED}"
+    else:
+        assert CODEX_ROLE_GATE_HEADING in text and CODEX_ROLE_GATE_BLOCKED in text, (
+            f".codex/agents/{agent}.toml lost its Codex role-gate read-only restriction. {CODEX_DROPPED}"
+        )
 
 
 def test_codex_security_keeps_the_copilot_agent_files_protected():

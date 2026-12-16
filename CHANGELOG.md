@@ -5,6 +5,21 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### chore (agentteams 1.6.1, and agent files re-rendered under it)
+
+- **agentteams 1.6.1.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, `scripts/term-index-core/PINNED.json`, `docs/term-index-protocol.md` and
+  `tests/test_term_core_pin.py` move from `v1.6.0` (`87735369`) to signed tag `v1.6.1` (tag object `792491ac`,
+  peeled commit `d1d0d79c`), at `infrastructure-management`'s request (`2026-W51-researchteam-v1-6-1`). The three
+  copied term-index core files are byte-identical. Unsigned review spec:
+  `docs/release/pin-agentteams-v1.6.1.decision-spec.json`.
+- **Re-render.** `researchteam update --layer1-only --yes` re-rendered the agent surfaces under `agentteams` `1.6.1`.
+  `1.6.1` ships the GHSA-47vp-rmfr-xpq9 hardening preservation (`#760`) and F9 (`#773`), so `.goose/sandbox.sb`,
+  `.claude/settings.hooks.example.json`, `.goose/recipes/team-builder.yaml` and `.codex/agents/security.toml` are
+  preserved without manual restoration. Rendered Codex agents with `write_policy: "orchestrator-only"` now carry the
+  role-gate `agentteams_readfs` restriction (`### Reading on Codex (role gate)`); `tests/test_hub_protections.py`
+  guards both role-gate and legacy bespoke/unrendered read-only agents.
+
 ### update (preserve customised layer-2 files and `layer2_keep`)
 
 - **Customised managed files are kept by default.** During `researchteam update`, default (`overwrite`) layer-2 managed
