@@ -32,6 +32,8 @@ Checked on 2026-12-16 against agentteams 1.6.1, the pinned version.
 5. **agentteams widens an empty grant.** When it renders a Claude agent from a `.github/agents/` source, an empty or
    missing `tools` list becomes `Read, Grep, Glob`, with a warning (`agentteams/frameworks/claude.py`). A coder with no
    tools in its source would therefore be rendered with read access.
+6. **agentteams does not render a fetch grant.** No tool name in a `.github/agents/` source maps to Claude's `WebFetch`,
+   and `claude.py` calls that deliberate. A render would drop the grant and leave `Read, Grep, Glob`.
 
 Finding 1 conflicts with section 8's "rendered into a derived repository by `agentteams` from the project brief; none
 is written by hand". Question Q1 settles it.
@@ -117,7 +119,11 @@ Each pass therefore starts in a fresh context, and its raw reply is saved beside
 
 - researchteam ships two managed files for each role: the `.github/agents/` source and the Claude file.
 - The coders and the adjudicator wait for an agentteams release that keeps an explicit empty grant. Without it, the next
-  render would give them read access. The other five roles do not depend on this.
+  render would give them read access. `@study-designer`,
+  `@identity-resolver` and `@results-writer` need no change there.
+- `@source-enumerator` and `@profiler` need a way to carry `WebFetch` through a render (finding 6). agentteams may
+  decline, since the limit is deliberate. They then ship without the grant, and the orchestrator fetches the pages they
+  name and passes the text in. They may also ship that way first and gain the grant later.
 - The roster (`.github/agents/_build-description.json`) is not shipped. The build has to add the entries in a derived
   repository, and how it does so is part of the S5a review. Until then a derived orchestrator may not list the roles.
 - The same review settles how the orchestrator's file gets the text that Q2(a) and section 3.4 need.
@@ -129,11 +135,15 @@ two risks: a page can carry instructions, and an agent steered by one could send
 Neither role has Write or a shell, which limits what such a page could change. S5a must settle, before either role
 ships with the grant:
 
+- that an agent fetches only in a version 2 study that declares `fetch_hosts`, and only while gate S0, which covers that
+  list, is `CLEARED`, as for `survey-fetch`;
+- which safeguards an agent's fetch must meet. SN-1 to SN-14 bind the toolkit's own code (address checks, redirects to
+  another host, credentials, limits, `robots.txt`), not a host's `WebFetch`; redirects and `robots.txt` at least;
 - how fetching is held to the study's `fetch_hosts` list (contract 13.10) on each surface, by a host permission rule or
   by some other means; a surface that cannot hold it does not get the grant;
 - whether a role that fetches may also read the whole repository, or only the study's folder;
-- that a fetched page is data (3.4), and that a quotation from it still goes through `survey-fetch` or
-  `survey-quotecheck` before it counts;
+- that a fetched page is data (3.4), and that a quotation from it counts only once `survey-fetch` has made a receipt and
+  `survey-quotecheck` has found it there;
 - a test that a page outside the list is refused.
 
 The grant covers fetching a known address, not a search engine.
@@ -146,12 +156,13 @@ The grant covers fetching a known address, not a search engine.
 | | edits a gated file without saying so | `survey-status` shows the changed manifest | someone must run it; only `blocking` gates refuse a stage, `build-only` ones do not |
 | `@source-enumerator` | declares saturation | `survey-enumerate` reports the stopping rule; no Write | prose is not checked, and a well-formed hand edit of the log by anyone is not detected |
 | | adds to the frame outside the log | the frame-change log check (4.4); no Write | the check runs only in `survey-frame`, on the frame about to be written; it does not find who made a logged change |
+| `@source-enumerator`, `@profiler` | follow a fetched page, or send local text out (added by this design) | no Write, no shell | open until S5a settles 3.6 |
 | `@identity-resolver` | links on a name match alone | each override row carries a `reason` | no tool can judge whether the reason is a good one |
 | `@profiler` | codes | no Write | it could put a judgement in a row's `note`, and it can read the codes |
 | | writes a quotation it did not read | `survey-quotecheck` re-finds each quotation | only when that command is run; a true quotation copied from elsewhere passes |
 | `@position-coder` | sees the other pass, the notes or the rollup | no tools | section 3.2; Claude only until the other surfaces are tested |
 | `@adjudicator` | changes an agreed code | the check `adjudication-agreed` (`scripts/survey/survey_codes.py`) | only when run; it compares the passes as saved, so it misses a pass altered before saving |
-| `@results-writer` | states a result not in the rollup | nothing today | the largest gap; it also has Write, so only the changed-files check (3.4) finds a changed code or rollup; its file says so, and a check is designed separately |
+| `@results-writer` | states a result not in the rollup | nothing today | the largest gap; it also has Write, so only the changed-files check (3.4) finds a changed code or rollup; its file says so, and a check is not scheduled (section 10) |
 
 ## 5. Commands and CI
 
@@ -197,9 +208,9 @@ The test adds each error to a fresh template and checks that the validator repor
 4. `@security` clears the final grants and text (S5a), naming each `.github/agents/` and Claude agent file, `.claude/CLAUDE.md` and
    `CLAUDE.md`.
 5. The agent files and their roster entries, after the next agentteams pin. The coders and the adjudicator also need
-   that pin to keep an empty grant; the other five roles wait only so that only one render is open at a time.
+   that pin to keep an empty grant, and the fetch grant needs the route of 3.5; the other roles wait only so that only one render is open at a time.
    This hub holds the source files, so its own surfaces and `tests/test_roster_equality.py` change too.
-6. The tests of section 3.1, the live one on each supported surface, then the merge.
+6. The tests of sections 3.1 and 3.6, the live ones on each supported surface, then the merge.
 
 ## 8. Questions and rulings
 
@@ -208,8 +219,8 @@ at first. Q3: **(b), fetching is allowed**; the note had recommended (a). Q4: (a
 "none is written by hand" is amended with the first build step.
 
 **Q1. Who ships the agent files?**
-- (a) researchteam, as layer-2 managed files, as `@interpretation-advisor` is today. **Recommended.** Five roles work
-  with today's agentteams; the coders and the adjudicator wait for one fix there (3.5). It departs from the contract's
+- (a) researchteam, as layer-2 managed files, as `@interpretation-advisor` is today. **Recommended.** Three roles work
+  with today's agentteams, two more do without their fetch grant, and the coders and the adjudicator wait for a fix (3.5). It departs from the contract's
   "none is written by hand", so this ruling would replace that sentence. A derived repository whose roster includes added agents keeps its Codex files frozen.
 - (b) agentteams, after a request upstream. It follows the contract as written, but waits for another repository.
 - (c) No new agents. Existing agents do the work, and coders can read files.
