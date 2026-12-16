@@ -36,7 +36,7 @@ from survey_core import (  # noqa: E402
     SurveyUsageError, fold_path, load_json_strict, parse_args, print_findings, q, read_capped, reason, refuse, safe,
     sha256_bytes, symlink_components, usage_exit,
 )
-from survey_evidence import check_row_files  # noqa: E402
+from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, EvidenceReport, check_row_files  # noqa: E402
 from survey_final import (  # noqa: E402
     csv_bytes, finalise, locate_in_study, registry_persons, roll_up, roll_up_persons, study_units,
 )
@@ -45,7 +45,7 @@ from survey_provenance import (  # noqa: E402
     gate_entries, make_record, record_bytes, record_rel, write_all,
 )
 from survey_spec import is_author_frame, load_study  # noqa: E402
-from survey_tables import rows_from_bytes  # noqa: E402
+from survey_tables import Rows, rows_from_bytes  # noqa: E402
 
 PROG = "survey_finalize.py"
 TOOL = "survey-finalize"
@@ -108,6 +108,61 @@ def hash_inputs(root: Path, study, keep: dict | None = None) -> tuple:
         if keep is not None:
             keep[rp.repo_rel] = data
     return inputs, guards, ""
+
+
+class InputRefused(Exception):
+    """An input a command cannot go on from: the refusal's message, and the findings to print before it. *unread* marks
+    a message that names a file that could not be hashed."""
+
+    def __init__(self, message: str, findings=(), unread: bool = False):
+        super().__init__(message)
+        self.findings, self.unread = findings, unread
+
+    def refuse(self) -> int:
+        print_findings(self.findings)
+        return refuse(str(self))
+
+
+@dataclass
+class OpenRows:
+    """What :func:`open_rows` read: the bytes of each declared input by repository-relative path, the record's inputs,
+    the guards, the checks' report, and the evidence rows (whose own ``findings`` the caller looks at)."""
+    files: dict
+    inputs: list
+    guards: dict
+    report: EvidenceReport
+    ev_rel: str
+    evidence: Rows
+
+
+def require_spec(study) -> None:
+    """The first opening step of ``survey-basis``, ``survey-review`` and ``survey-sweep``: a well-formed study."""
+    if study.spec is None or not study.ok:
+        raise InputRefused(f"{study.spec_rel} is malformed; run survey-validate", study.findings)
+
+
+def require_readable_evidence(study, so: str) -> None:
+    """The second: evidence rows this version can read. *so* says what cannot be done without them."""
+    if study.spec["evidence"]["format"] == "plugin":
+        raise InputRefused(f'evidence format "plugin": its reader plug-in is not loaded by this version, so {so}')
+
+
+def open_rows(root: Path, study, failed: str, missing: str = "") -> OpenRows:
+    """The third: hash every declared input, run the row checks (rule 1.2), and parse the evidence rows from the bytes
+    that were hashed. *failed* is the refusal when a check fails (``{n}`` is the number of findings); *missing* is added
+    to the one for an evidence file that is not there."""
+    files: dict = {}
+    inputs, guards, error = hash_inputs(root, study, files)
+    if error:
+        raise InputRefused(error, unread=True)
+    report = check_row_files(study, citations=False)
+    if report.findings:
+        raise InputRefused(failed.format(n=len(report.findings)), report.findings)
+    ev_rel = study.paths["/evidence/file"].repo_rel
+    if ev_rel not in files:
+        raise InputRefused(f"{ev_rel} does not exist{missing}")
+    evidence, _sha = rows_from_bytes(files[ev_rel], ev_rel, EVIDENCE_COLUMNS, "columns")
+    return OpenRows(files, inputs, guards, report, ev_rel, evidence)
 
 
 def write_output(root: Path, study, out_rel: str, data: bytes, record: bytes, guards: dict, tool: str = TOOL) -> int:

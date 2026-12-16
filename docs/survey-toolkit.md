@@ -603,7 +603,8 @@ a reader has a **provenance record**:
 - A JSON output carries it as its top-level `provenance` field. Any other output (a CSV, a report) has it
   in a file beside it, named as the output with `.provenance.json` added, written in the same run.
 - `inputs` lists the files the tool actually read, the specification among them, each as it was read. A
-  plug-in file is listed under `plugins` only.
+  plug-in file is listed under `plugins` only. (No rule is changed, but the blind inputs of `survey-sweep` depart from
+  this: section 7's status note.)
 - The record holds no hash of the output it describes: a record inside a file cannot hash that file.
 - An output whose record is missing, or whose `inputs` or `plugins` no longer match the files, is treated
   by the next stage as not built, and the stage refuses. Running the earlier stage again writes a new
@@ -985,6 +986,7 @@ Bridge commands, each taking a project:
 | `survey-packets` | builds blind coding packets for passes A and B (needs S5) |
 | `survey-basis` | counts each evidence-attribute outcome's counted rows by basis and its reported rows by reporter, with each reporter's share of all counted rows; writes nothing unless `--out` |
 | `survey-review <items file>` | writes an HTML page of the items file's items, with their options and the evidence and bibliography records they point to; records no ruling |
+| `survey-sweep` | a blind second reading of chosen evidence rows: `--prepare` writes the blind inputs and, in another folder, the key; `--record` writes one reader's readings to a file of their own; `--compare` sets them beside the final codes; writes no row file |
 | `survey-agreement` | reports agreement between passes A and B |
 | `survey-finalize` | writes final codes, fail-closed (4.2) |
 | `survey-rollup` | rolls final codes up to the author |
@@ -1008,13 +1010,24 @@ sign-off wrapper is shipped. Status, 2026-12-16: `survey-review` is written to t
 `docs/design/survey-review-page.design-note.md` and the same ruling: the items file is named on the command line and
 is not a `study.json` field; the evidence checks run first; an unresolved pointer is refused; the page is a working
 aid with a provenance record (4.6), not the S8 page, and gates nothing. Each `evidence_match` pattern is a Python
-regular expression, run in a child process under a 30-second limit held by the same launcher module as the query-plan
-runner's, so the clock test names no new exemption; a pattern that passes the limit is refused and nothing is
-written. All the patterns of one page
-may run for 300 seconds together (the tool's choice). The page keeps choices in the browser's `localStorage`
-until they are exported; some browsers share it among pages opened from disk, so another local page may be able to
-read them. No rule is changed by these notes beyond 4.4's
-status note and 5.4's amendment.)
+regular expression, run in a child process under a 30-second limit (not ruled; the tool's choice) held by the same
+launcher module as the query-plan runner's, so the clock test names no new exemption; a pattern that passes the limit
+is refused and nothing is written. All the patterns of one page may run for 300 seconds together (not ruled; the
+tool's choice). The page keeps choices in the browser's `localStorage` until they are exported; some browsers share
+it among pages opened from disk, so another local page may be able to read them. Status, 2026-12-16: `survey-sweep` is written to the design note
+`docs/design/survey-reread-sweep.design-note.md` and the same ruling: a sweep file named on the command line declares
+the classes and confidence levels; a second reading is kept in a file of its own and is never a codes row (4.2); the
+final codes go only into the key, worked out as `survey-finalize` works them out. An input's provenance record leaves
+out the codes files (ruled) and the adjudications and selection files (not ruled; the tool's choice). This is a
+departure from 4.6's "the files the tool actually read"; the key's record holds the full list. The input's record shows
+a reader no code, coder, adjudication, `note` or `downgraded_from`, but the evidence file's hash in it covers the last
+two columns. `--record` and `--compare` apply 4.6 to the files they read: one whose record no longer matches is
+refused, and in a draft study reported, so each result file is kept, under its own name. Not ruled, the tool's choices: `--prepare` refuses until every unit has its
+final codes, prints no row-check finding and, when it succeeds, does not say where the key is; an author study is
+refused; a reader's name is 1 to 64 of `a-z`, `0-9`, `-` and `_`, starting with a letter or digit (the ruling says
+free text); the output folders must exist; `--compare` prints the counts by class and does not put them in the CSV,
+whose cells hold the readers' text as given, so a spreadsheet may run one that begins with `=`. No rule is changed by
+these notes beyond 4.4's status note and 5.4's amendment.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
 request: an unsigned gate is the normal state while work is being prepared. A malformed manifest or

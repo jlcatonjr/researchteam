@@ -332,7 +332,7 @@ DIR_FD_WRITES = (os.name == "posix" and hasattr(os, "O_DIRECTORY") and hasattr(o
                  and {os.open, os.rename, os.unlink} <= os.supports_dir_fd)
 
 
-def write_all(root: Path, outputs: list, guards: dict | None = None) -> None:
+def write_all(root: Path, outputs: list, guards: dict | None = None, *, exclusive: bool = False) -> None:
     """Write several outputs, each as survey-manifest writes a manifest, in the order given: every target is checked
     (no link on the way, a regular file or nothing there), every temporary file is written in its target's folder
     (mode 0644), every target is checked again, and only then is each temporary file moved into place, in order. A
@@ -342,13 +342,17 @@ def write_all(root: Path, outputs: list, guards: dict | None = None) -> None:
 
     *guards* maps a repository-relative path to the SHA-256 its bytes had when the caller read them (``None``: it was
     absent). Just before the first replace, each is read again through the capped reader and the write is refused if
-    any changed, so that two runs at once cannot silently lose one's work (@security S2)."""
+    any changed, so that two runs at once cannot silently lose one's work (@security S2).
+
+    With *exclusive* (``survey-sweep``), every output is created and none replaced: each complete temporary file is
+    linked to its name, which fails where anything has that name, and a failure removes the outputs this call created.
+    A file system without hard links refuses the write."""
     for rel, _data in outputs:
         check_writable(root, rel)
-    if DIR_FD_WRITES:
-        _write_all_dir_fd(root, outputs, guards or {})
+    if DIR_FD_WRITES and (not exclusive or os.link in os.supports_dir_fd):
+        _write_all_dir_fd(root, outputs, guards or {}, exclusive)
     else:
-        _write_all_paths(root, outputs, guards or {})
+        _write_all_paths(root, outputs, guards or {}, exclusive)
 
 
 def check_guards(root: Path, guards: dict) -> None:
@@ -367,7 +371,33 @@ def check_guards(root: Path, guards: dict) -> None:
             raise WriteRefused(f"{q(rel)} changed while this run was being prepared; nothing was written")
 
 
-def _write_all_paths(root: Path, outputs: list, guards: dict) -> None:
+def _land(moves: list, exclusive: bool) -> None:
+    """Move each ``(temporary name, name, folder descriptor or None)`` into place, in order; see :func:`write_all`."""
+    if not exclusive:
+        for src, dst, dfd in moves:
+            replace(src, dst, dfd)
+        return
+    made = []
+    try:
+        for src, dst, dfd in moves:
+            try:
+                os.link(src, dst, src_dir_fd=dfd, dst_dir_fd=dfd)
+            except FileExistsError as exc:
+                raise WriteRefused(f"{q(os.path.basename(dst))} was created by another run; it is not "
+                                   "overwritten") from exc
+            made.append((src, dst, dfd))
+    except BaseException:
+        for src, dst, dfd in made:
+            try:
+                mine, there = (os.stat(n, dir_fd=dfd, follow_symlinks=False) for n in (src, dst))
+                if os.path.samestat(mine, there):  # never a file another process has put there since
+                    os.unlink(dst, dir_fd=dfd)
+            except OSError:
+                pass
+        raise
+
+
+def _write_all_paths(root: Path, outputs: list, guards: dict, exclusive: bool = False) -> None:
     temps = []
     try:
         for rel, data in outputs:
@@ -379,15 +409,14 @@ def _write_all_paths(root: Path, outputs: list, guards: dict) -> None:
         for rel, _data in outputs:
             check_writable(root, rel)  # again, just before anything lands
         check_guards(root, guards)
-        for (rel, _data), tmp in zip(outputs, temps):
-            replace(tmp, str(root / rel), None)
+        _land([(tmp, str(root / rel), None) for (rel, _data), tmp in zip(outputs, temps)], exclusive)
     finally:
         for tmp in temps:
             if os.path.lexists(tmp):
                 os.unlink(tmp)
 
 
-def _write_all_dir_fd(root: Path, outputs: list, guards: dict) -> None:
+def _write_all_dir_fd(root: Path, outputs: list, guards: dict, exclusive: bool = False) -> None:
     folders = {}  # folder path -> open descriptor
     temps = []  # (descriptor, temporary name)
     try:
@@ -415,8 +444,7 @@ def _write_all_dir_fd(root: Path, outputs: list, guards: dict) -> None:
             if (now.st_dev, now.st_ino) != (held.st_dev, held.st_ino):
                 raise WriteRefused(f"the folder of an output changed after it was checked: {q(folder.name)}")
         check_guards(root, guards)
-        for (rel, _data), (dfd, name) in zip(outputs, temps):
-            replace(name, (root / rel).name, dfd)
+        _land([(name, (root / rel).name, dfd) for (rel, _data), (dfd, name) in zip(outputs, temps)], exclusive)
     finally:
         # Each clean-up step on its own: one that fails neither hides the exception being raised nor skips the rest.
         for dfd, name in temps:

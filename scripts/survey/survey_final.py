@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from survey_codes import CODES_COLUMNS, coded_outcomes
-from survey_core import Finding, fold_path, q, resolve_path, symlink_components
+from survey_core import Finding, fold_path, print_findings, q, resolve_path, symlink_components
 from survey_evidence import REGISTRY_COLUMNS
 from survey_tables import read_rows
 
@@ -47,6 +47,23 @@ def locate_in_study(study, declared: str, what: str):
         return None, [Finding(f"{what}-place", rp.repo_rel, f"the {what} lies inside the study's folder (operator "
                               "decision D2)")]
     return rp, []
+
+
+def locate_given(study, declared: str, what: str, shown: str | None = None) -> tuple:
+    """``(ResolvedPath, "")`` or ``(None, refusal)`` for a file given to a command directly, which lies inside the
+    study's folder (``survey-basis``, ``survey-review``, ``survey-sweep``). The findings are printed; with *shown*, they
+    are not, and the refusal says *shown* in place of the path."""
+    rp, errors = locate_in_study(study, declared, what)
+    if not errors:
+        return rp, ""
+    if shown is None:
+        print_findings(errors)
+        shown = declared
+    if {f.rule for f in errors} & {"path-absolute", "path-dotdot", "path-outside"}:
+        return None, f"{shown} is outside the repository"
+    if errors[0].rule == f"{what}-place":
+        return None, f"{shown} is outside the study's folder, or is reached through a symbolic link"
+    return None, f"{shown} is not an allowed path"
 
 
 def csv_bytes(columns: tuple, rows: list) -> bytes:

@@ -42,12 +42,12 @@ from survey_core import (  # noqa: E402
     MAX_JSON_BYTES, Finding, SurveyUsageError, load_json_strict, parse_args, print_findings, q, read_contained,
     reason, refuse, sha256_bytes, split_flags, usage_exit,
 )
-from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, check_row_files  # noqa: E402
-from survey_final import locate_in_study  # noqa: E402
-from survey_finalize import hash_inputs, write_outputs  # noqa: E402
+from survey_final import locate_given  # noqa: E402
+from survey_finalize import (  # noqa: E402
+    InputRefused, open_rows, require_readable_evidence, require_spec, write_outputs,
+)
 from survey_provenance import MAX_INPUT_BYTES, make_record, record_bytes  # noqa: E402
 from survey_spec import NONEMPTY, STR, Arr, O, Obj, PathStr, R, Str, check_shape, load_study  # noqa: E402
-from survey_tables import rows_from_bytes  # noqa: E402
 
 PROG = "survey_review.py"
 TOOL = "survey-review"
@@ -95,20 +95,6 @@ def check_items(doc) -> list:
             findings.append(Finding("bibliography-missing", f"/items/{i}/bib", "bib keys are given, and the file "
                                     "names no bibliography"))
     return findings
-
-
-def locate_given(study, declared: str, what: str) -> tuple:
-    """``(ResolvedPath, "")`` or ``(None, refusal)`` for a file given to this command directly, which lies inside the
-    study's folder."""
-    rp, errors = locate_in_study(study, declared, what)
-    if not errors:
-        return rp, ""
-    print_findings(errors)
-    if {f.rule for f in errors} & {"path-absolute", "path-dotdot", "path-outside"}:
-        return None, f"{declared} is outside the repository"
-    if errors[0].rule == f"{what}-place":
-        return None, f"{declared} is outside the study's folder, or is reached through a symbolic link"
-    return None, f"{declared} is not an allowed path"
 
 
 def read_bibliography(data: bytes) -> tuple:
@@ -397,16 +383,17 @@ def parse(argv: list) -> tuple:
 def main(argv=None) -> int:
     try:
         root, project, items_arg, out_arg = parse(sys.argv[1:] if argv is None else argv)
-        study = load_study(project, root)
+        return build(root, load_study(project, root), items_arg, out_arg)
     except SurveyUsageError as exc:
         return usage_exit(exc)
-    if study.spec is None or not study.ok:
-        print_findings(study.findings)
-        return refuse(f"{study.spec_rel} is malformed; run survey-validate")
+    except InputRefused as exc:
+        return exc.refuse()
+
+
+def build(root: Path, study, items_arg: str, out_arg: str) -> int:
+    require_spec(study)
     spec = study.spec
-    if spec["evidence"]["format"] == "plugin":
-        return refuse('evidence format "plugin": its reader plug-in is not loaded by this version, so no row can be '
-                      "shown")
+    require_readable_evidence(study, "no row can be shown")
     out_rp, error = locate_given(study, out_arg, "output")
     if error:
         return refuse(error)
@@ -439,18 +426,8 @@ def main(argv=None) -> int:
             return refuse(f"{bib_rel} cannot be read: {error}")
         given.append((bib_rel, sha256_bytes(bib_data)))
 
-    files: dict = {}
-    inputs, guards, error = hash_inputs(root, study, files)
-    if error:
-        return refuse(error)
-    report = check_row_files(study, citations=False)
-    if report.findings:
-        print_findings(report.findings)
-        return refuse("the evidence file fails its checks; run survey-validate")
-    ev_rel = study.paths["/evidence/file"].repo_rel
-    if ev_rel not in files:
-        return refuse(f"{ev_rel} does not exist")
-    evidence, _sha = rows_from_bytes(files[ev_rel], ev_rel, EVIDENCE_COLUMNS, "columns")
+    opened = open_rows(root, study, "the evidence file fails its checks; run survey-validate")
+    inputs, ev_rel, evidence = opened.inputs, opened.ev_rel, opened.evidence
     if evidence.findings:
         print_findings(evidence.findings)
         return refuse(f"{ev_rel} changed while it was read; nothing was written")
@@ -466,8 +443,8 @@ def main(argv=None) -> int:
     })
     rel = out_rp.repo_rel
     record = record_bytes(make_record(study, rel, TOOL, inputs[:1] + given + inputs[1:], {}, plugins=[],
-                                      legacy_exceptions=report.exceptions))
-    return write_outputs(root, study, [(rel, body, record)], {**guards, **dict(given)}, TOOL)
+                                      legacy_exceptions=opened.report.exceptions))
+    return write_outputs(root, study, [(rel, body, record)], {**opened.guards, **dict(given)}, TOOL)
 
 
 if __name__ == "__main__":

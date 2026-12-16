@@ -294,8 +294,9 @@ A pass proves the copy matches the manifest, not that the manifest matches upstr
 
 The specification validator, the gates and the ledger checks of the position-survey contract
 ([`docs/survey-toolkit.md`](https://github.com/jlcatonjr/researchteam/blob/main/docs/survey-toolkit.md), version 1,
-sections 3, 6.1, 6.2 and 7). Standard library only, Python 3.10 to 3.13; no network, no clock. The only child
-process is `survey_verify.py`'s agentteams check (step F).
+sections 3, 6.1, 6.2 and 7). Standard library only, Python 3.10 to 3.13; no network, except in `survey_fetch.py`, and no clock, except there and in `survey_plan_launch.py`. The child
+processes are `survey_verify.py`'s agentteams check (step F), the matching children that `survey_plan_launch.py`
+starts for `survey-queryplan` and `survey-review`, and the `git` calls of `check_manifest_archive.py` (run in CI).
 The modules import one another by file name, and each command puts its own folder on `sys.path`, so the bridge runs
 them with `python3 -B -I`.
 
@@ -309,14 +310,14 @@ them with `python3 -B -I`.
 | `survey_validate.py`, `survey_status.py`, `survey_manifest.py` | The three commands |
 | `survey_tables.py` | Step B. The shared CSV reader of section 4, the bucket-table checks and bucketer (4.8), and the year and period rule |
 | `survey_attribution.py` | Step B. The attribution file's checks (4.3) |
-| `survey_provenance.py` | Step B part 2. The provenance record of 4.6 (`make_record`, `gate_entries`, `check_record_shape`, `check_current`, which also treats a recorded-absent input that is now there as stale), where an output may go (`check_output_target`: only inside the study's own folder, never a declared or covered file or inside a declared folder, not in the ledger folder, and never under `.git`, `.github` or a team location) and the one way outputs are written (`write_all`: every target checked, temporary files in the same folders, mode 0644, every target checked again, then `os.replace` in order; on Linux and macOS relative to a descriptor on the checked folder) |
+| `survey_provenance.py` | Step B part 2. The provenance record of 4.6 (`make_record`, `gate_entries`, `check_record_shape`, `check_current`, which also treats a recorded-absent input that is now there as stale), where an output may go (`check_output_target`: only inside the study's own folder, never a declared or covered file or inside a declared folder, not in the ledger folder, and never under `.git`, `.github` or a team location) and the one way outputs are written (`write_all`: every target checked, temporary files in the same folders, mode 0644, every target checked again, then `os.replace` in order, or, with `exclusive`, a hard link that never replaces a file; on Linux and macOS relative to a descriptor on the checked folder) |
 | `survey_identity.py` | Step B part 2. The project's persons, the overrides file's checks (4.4), the registry's rows, stop words and candidates |
 | `survey_registry.py` | Step B part 2. The `survey-registry` command |
 | `survey_rows.py` | Step B part 2b. The `survey-rows` command: the batch merge, and `--draft-exceptions` |
 | `survey_codes.py` | Step C. The codes and adjudications files' checks (4.2) and raw agreement between passes A and B |
 | `survey_agreement.py` | Step C. The `survey-agreement` command |
 | `survey_final.py` | Step C part 2. Final codes (4.2 lines 397-400; operator decisions D3, D4), the rollup's rules and columns (lines 403-422; D5), placing a path in the study's folder, and reading a merged id as its person through the overrides file's recorded merges (`merged_persons`, `authors`; step D ruling D, shared by the rollup and the frame) |
-| `survey_finalize.py`, `survey_rollup.py` | Step C part 2. The `survey-finalize` and `survey-rollup` commands; `survey_finalize.py` also holds the final-codes loader both later stages share (`load_final`) and the writer of several outputs at once (`write_outputs`) |
+| `survey_finalize.py`, `survey_rollup.py` | Step C part 2. The `survey-finalize` and `survey-rollup` commands; `survey_finalize.py` also holds the final-codes loader both later stages share (`load_final`), the writer of several outputs at once (`write_outputs`), and the opening steps `survey-basis`, `survey-review` and `survey-sweep` share (`require_spec`, `require_readable_evidence`, `open_rows`) |
 | `survey_cells.py` | Step D. The frame of a passage or work study (4.7): cells, columns, outcome cells, the period, attribute evidence, the cell checks, the cells `not-on-question` leaves out, and the passage list |
 | `survey_changelog.py` | Step D. The frame-change log (4.4): its entries' shape, the frame's hash, the check that the frame is the last entry's, and the entry a changed frame needs |
 | `survey_frame.py` | Step D. The `survey-frame` command |
@@ -331,6 +332,7 @@ them with `python3 -B -I`.
 | `survey_basis.py` | The `survey-basis` command: counted evidence-attribute rows by basis, and reported rows by reporter with each reporter's share (design note `docs/design/survey-basis-tally.design-note.md`) |
 | `survey_review.py` | The `survey-review` command: a self-contained HTML page of the items in a declared items file, with their options and the evidence rows and bibliography entries they point to (design note `docs/design/survey-review-page.design-note.md`); reads the bibliography with `scripts/bibtex_chicago.py` |
 | `survey_review_match.py` | The child process `survey-review` runs one `evidence_match` pattern in, started and killed at the limit by `survey_plan_launch.py` |
+| `survey_sweep.py` | The `survey-sweep` command: blind inputs and a key for a second reading of chosen evidence rows, the recording of each reader's results, and their comparison with the final codes (design note `docs/design/survey-reread-sweep.design-note.md`) |
 | `survey_packets.py` | Step G. The `survey-packets` command: blind coding packets for passes A and B (section 8) |
 | `survey_quotecheck.py` | Step G. The `survey-quotecheck` command: quote re-finding at the locus or against the fetch receipt (5.4), with rule 1.10's fold and the wider comparison of 5.4's paragraph of 2026-12-12; offline only |
 | `survey_fetch.py` | Step G. The `survey-fetch` command: writes fetch receipts (4.4, 13.10) under @security's conditions SN-1 to SN-14; the only survey module that imports `http.client`, `socket`, `ssl` or `urllib`, and one of the two that read the clock (rule 1.5's named exemptions, with `survey_plan_launch.py`); `--network` opt-in, a cleared gate S0, and `--scan` for the check before commit |
@@ -503,8 +505,8 @@ section 7 and 13.9.
   and whatever the study's status. The plan's bytes are read once, checked against S0's cleared manifest
   (`gate-bytes`), and those bytes are parsed.
 - **The run** happens in a child process (`survey_plan.py --child`) that `survey_plan_launch.py` starts and kills
-  at the wall-clock limit (default 3600 s); a killed run writes nothing. The launcher is the one survey module the
-  clock test exempts.
+  at the wall-clock limit (default 3600 s); a killed run writes nothing. The launcher is one of the two survey modules
+  the clock test exempts (with `survey_fetch.py`).
 - **What it writes**: the run record `<log stem>.<enumeration>.r<round>.query-plan.json` beside the log (canonical
   JSON: the plan's path and hash, the corpus listing and its hash, the fold, counts, skipped works, the candidates
   and the S0 manifest hash; never locus text or a note), then one log row with `method` `query-plan

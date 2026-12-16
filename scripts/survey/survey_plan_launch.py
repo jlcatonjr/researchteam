@@ -8,9 +8,9 @@ A killed run gives no result, so the command writes nothing (rule 1.2). The time
 whether the run is killed: it never reaches the run record or the log, so every recorded round is the same on any
 machine (rule 1.5). The child's error output is discarded, since it may hold paths.
 
-This is the one survey module named as an exemption in the ``CLOCK_MODULES`` test: the timer is the timeout of
-``subprocess``. The matching module (``survey_plan.py``) and every other step module stay clock-free. No network
-module is imported.
+This is one of the two survey modules the ``CLOCK_MODULES`` test exempts (the other is ``survey_fetch.py``): the timer
+is the timeout of ``subprocess``. The matching module (``survey_plan.py``) and every other step module stay clock-free.
+No network module is imported.
 """
 from __future__ import annotations
 

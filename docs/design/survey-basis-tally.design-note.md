@@ -1,8 +1,8 @@
 # Command specification: `survey-basis` (own words against reported, by reporter)
 
-**Status:** draft for the operator's S10b ruling (row S10a of
-`plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`; requester's item 7). Specification only; no code.
-It decides nothing. It changes no rule of contract version 1.
+**Status:** ruled on 2026-12-15 (row S10b of `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`;
+requester's item 7): build as specified, with every recommended option of section 7. Built as `survey-basis` (PR #374).
+It changes no rule of contract version 1.
 
 ## 1. Source
 
@@ -73,7 +73,8 @@ Each prints `REFUSED: <message>` and exits 1 (`survey_core.refuse`).
 - `REFUSED: no outcome has an evidence-attribute source; nothing to tally`
 - `REFUSED: evidence format "plugin": <reason the reader failed>` (a reader plug-in that cannot supply
   `basis` and `reporter` is refused, never defaulted)
-- `REFUSED: <out> exists with other bytes` / `REFUSED: <out> is outside the study's folder`
+- `REFUSED: <out> exists with other bytes` / `REFUSED: <out> is outside the study's folder, or is
+  reached through a symbolic link` / `... is outside the repository` / `... is not an allowed path`
 
 ## 4. What stays study-specific
 

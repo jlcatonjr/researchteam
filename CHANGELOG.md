@@ -23,12 +23,17 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 - **Backups keep the first copy of a run.** The Notes sync no longer overwrites the backup that the layer-2 pass made of
   the same file.
 
-### feat (survey toolkit: `survey-basis` and `survey-review`)
+### feat (survey toolkit: `survey-basis`, `survey-review` and `survey-sweep`)
 
 - **`survey-basis`** (S10c, PR #374): counts an outcome's counted evidence rows by basis and lists each reporter of a
   `reported` row with its share of all counted rows. `--max-share` warns about a dominant reporter; there is no default.
-- **`survey-review`** (S10d): builds one self-contained HTML page of a study's open or ruled items from an items file,
-  with the evidence rows and bibliography entries each item points to. The page is a reading aid and records no ruling.
+- **`survey-review`** (S10d, PR #377): builds one self-contained HTML page of a study's open or ruled items from an
+  items file, with the evidence rows and bibliography entries each item points to. The page is a reading aid and records no ruling.
+- **`survey-sweep`** (S10e): a blind second reading of chosen evidence rows. `--prepare` writes inputs that hold no
+  code, coder or note, and a key in another folder; `--record` writes each reader's readings to a new file and never
+  over another; `--compare` sets them beside the final codes. `--record` and `--compare` refuse files that are
+  out of date (rule 4.6; a draft study reports them). It changes no code.
+- **`survey-basis --out`** says what is wrong with a path it refuses, in `survey-review`'s words.
 - **`scripts/bibtex_chicago.py`** is now synced to derived repositories, because `survey-review` reads the bibliography
   with it.
 - Contract version 1 is unchanged.

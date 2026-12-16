@@ -1,8 +1,8 @@
 # Command specification: `survey-review` (a review page of ruled or open items)
 
-**Status:** draft for the operator's S10b ruling (row S10a of
-`plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`; requester's item 11). Specification only; no code.
-It decides nothing. It changes no rule of contract version 1.
+**Status:** ruled on 2026-12-15 (row S10b of `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`;
+requester's item 11): build as specified, with every recommended option of section 6. Built as `survey-review` (PR #377).
+It changes no rule of contract version 1.
 
 Requester's words: the page "lists the ruled items of a study with their options and pointers to the record.
 Today usury's builder parses the prose of an audit document; the general form would read a declared item file."
@@ -80,11 +80,16 @@ survey-review <project> <items file> --out <file.html>
 - `REFUSED: item <id>: bibliography key <k> is not in <bib file>`
 - `REFUSED: item <id>: pattern <p> is not a valid regular expression`
 - `REFUSED: item <id>: pattern <p> matches no evidence row`
+- `REFUSED: item <id>: pattern <p> ran for more than 30 s and was stopped; write a simpler pattern` (the limit is the
+  tool's choice, not ruled)
+- `REFUSED: item <id>: pattern <p> was not finished: the patterns together ran for more than 300 s; ...` (the same)
 - `REFUSED: <path> is outside the repository` (rule 1.6: an absolute path, a `..` segment or a link out; files
   named in `study.json`, `repo:` paths included, are read wherever rule 1.6 allows)
 - `REFUSED: <path> is outside the study's folder` (the command's own choice beyond rule 1.6, for the files
   given to it directly: the items file, the bibliography the items file names, and `--out`)
-- `REFUSED: <out> exists with other bytes`
+- `REFUSED: <out> exists with other contents`
+- `REFUSED: <out> is not an .html file`
+- `REFUSED: evidence format "plugin": its reader plug-in is not loaded by this version, so no row can be shown`
 - `REFUSED: the evidence file fails its checks; run survey-validate`
 
 Unresolved pointers are refused, not shown as placeholders (a change from lines 68 and 76; see Q5).
