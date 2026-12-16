@@ -1,6 +1,7 @@
 step,agent,action,inputs,outputs,status,notes,depends_on
 1,primary-producer,Implement the warning and hygiene items 2 to 4 with tests,issue #370,researchteam/; tests; docs; changelog,done,,
-2,security,Review the diff,step 1,verdict,in-progress,CONDITIONAL PASS; three conditions applied; recheck pending,1
+2,security,Review the diff,step 1,verdict,done,PASS at 4da220e after two CONDITIONAL PASS rounds; conditions applied,1
 3,code-hygiene,Review the diff,step 1,verdict,done,No bugs; 8 doc/wording/coverage findings; fixed or stated in the docstring,1
 4,code-hygiene,Check code and docs agree (conflict audit),step 1,verdict,done,Done with step 3; its two doc findings are fixed,1
-5,git-operations,Open the PR; merge after the v1.6.2 tag and the operator's answer,steps 2 to 4,merged PR,pending,Held until v1.6.2 is tagged,2;3;4
+5,git-operations,Open the PR; merge after the v1.6.2 tag and the operator's answer,steps 2 to 4,merged PR,done,PR #385 merged as 80ecb5c after the v1.6.2 release,2;3;4
+6,primary-producer,Add layer2_keep entries to the PS-2 review list,operator ruling 2026-12-16,.claude/CLAUDE.md,done,Own pull request; merge needs the operator's answer,5

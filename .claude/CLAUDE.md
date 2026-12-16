@@ -409,6 +409,10 @@ No project-specific style rules defined.
     `scripts/term_index_engine.py` (the engine that calls the loader; operator rulings, 2026-11-24) needs a
     `@security` PASS that names those paths. Without it, the PR is not merged under PS-2. A PR can change its own CI, so CI alone
     is not enough there.
+  - The same holds for a PR that adds a security-relevant file to `layer2_keep` in this repository's `brief.json`
+    (operator ruling, 2026-12-16): the `@security` PASS names each added entry. Security-relevant means the files
+    and folders in `SECURITY_RELEVANT_FILES` and `SECURITY_RELEVANT_PREFIXES` (`researchteam/_manifest.py`). A kept
+    file also misses upstream's security fixes. A PR that takes a name off those lists needs the PASS too.
   - Each such merge commit says "Merged under PS-2 by the agent session" in its body and names the operator's
     approval, so it can be told apart from an operator merge made with the same token.
   - Rulesets protect the repository since 2026-11-14 (read back that day): `main` (PR required, both test
