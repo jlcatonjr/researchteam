@@ -43,7 +43,9 @@ python3 scripts/build_bibliography_explorer.py templates/bibliography-explorer/e
    `shasum -a 256 -c templates/bibliography-explorer/FILES.sha256` from the root; compare the hashes
    of the project's copies by hand.
    Pin a signed release tag's commit once a release contains this folder. `researchteam update` does not
-   sync these files.
+   sync these files, except `scripts/bibtex_chicago.py`, which `survey-review` also uses: in a repository with the
+   scholarly profile, `update` can replace an unchanged copy with a newer one. To hold that copy at the vendored
+   commit, list `scripts/bibtex_chicago.py` under `layer2_keep` in `brief.json`.
 2. **Write the input tables** (CONTRACT.md, section 3) from the project's own data. This mapping is the
    project's code and stays in the project.
 3. **Run the exporter.** It writes the data file, or stops with a list of errors and writes nothing. Read

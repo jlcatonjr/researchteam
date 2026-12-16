@@ -346,6 +346,32 @@ def test_a_bibliography_that_cannot_be_read_is_refused(tmp_path, monkeypatch):
 
 
 # --------------------------------------------------------------------------- refusals: the output and the study
+def test_a_bibliography_that_is_not_utf_8_is_refused(tmp_path):
+    root = repo(tmp_path)
+    (root / STUDY_REL / "refs.bib").write_bytes(b"@book{a, title = {\xff}}")
+    refused(root, f"{STUDY_REL}/refs.bib cannot be read: ")
+
+
+def test_an_input_that_cannot_be_hashed_is_refused(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    monkeypatch.setattr(sr, "hash_inputs", lambda *_a: ([], {}, "an input cannot be read"))
+    refused(root, "an input cannot be read")
+
+
+def test_an_evidence_file_that_changes_during_the_run_is_refused(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    real = sr.rows_from_bytes
+    monkeypatch.setattr(sr, "rows_from_bytes", lambda _d, *rest: real(b"id\n", *rest))
+    refused(root, f"{STUDY_REL}/rows/evidence.csv changed while it was read; nothing was written")
+
+
+@pytest.mark.parametrize("out", [b"not json", b"[]", b"{}", b'{"matches": 3}'])
+def test_an_unusable_result_from_the_matching_process_is_refused(tmp_path, monkeypatch, out):
+    root = repo(tmp_path)
+    monkeypatch.setattr(sr.survey_plan_launch, "launch", lambda *_a: (survey_plan_launch.FINISHED, out, ""))
+    refused(root, "item R-1: pattern 'logbook-0[0-9]#p3' could not be run: the matching process gave no usable result")
+
+
 def test_an_output_that_is_not_html_is_refused(tmp_path):
     refused(repo(tmp_path), f"{STUDY_REL}/review.txt is not an .html file", out="review.txt")
 

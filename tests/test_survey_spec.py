@@ -282,6 +282,8 @@ def test_the_survey_files_are_scholarly_managed():
     listed = {f for f in SCHOLARLY_MANAGED_FILES if f.startswith("scripts/survey/")}
     assert shipped == listed and not listed & set(FRAMEWORK_MANAGED_FILES)
     assert all((ROOT / f).is_file() for f in listed)
+    reader = "scripts/bibtex_chicago.py"  # survey-review reads its bibliography with it
+    assert reader in SCHOLARLY_MANAGED_FILES and reader not in FRAMEWORK_MANAGED_FILES
 
 
 def test_a_dangling_link_is_a_missing_file(tmp_path):

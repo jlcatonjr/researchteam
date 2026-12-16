@@ -131,7 +131,10 @@ def find_matches(pattern: str, texts: list) -> tuple:
         return None, f"ran for more than {PATTERN_LIMIT:g} s and was stopped; write a simpler pattern"
     if status != survey_plan_launch.FINISHED:
         return None, "could not be run: the matching process failed"
-    result = json.loads(out)
+    result, errors = load_json_strict(out, "the matches")
+    if errors or not isinstance(result, dict) or not (
+            isinstance(result.get("error"), str) or isinstance(result.get("matches"), list)):
+        return None, "could not be run: the matching process gave no usable result"
     if "error" in result:
         return None, f"is not a valid regular expression: {result['error']}"
     return (result["matches"], "") if result["matches"] else (None, "matches no evidence row")
@@ -326,6 +329,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{policy}">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Review page</title>
 <style>{style}</style>
