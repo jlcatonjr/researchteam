@@ -5,6 +5,11 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.6.1 (tag `v1.6.1`, on `release/1.6`)
+
+Second release of the 1.6 line: researchteam 1.6.1 pins agentteams 1.6.1, keeps locally customised layer-2 files, and
+ships bibliography explorer contract 1.3.
+
 ### chore (agentteams 1.6.1, and agent files re-rendered under it)
 
 - **agentteams 1.6.1.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
@@ -33,6 +38,13 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   syncing permanently (checked before fetching; also skips `scripts/term-index-core/` and `researchteam:notes` on kept
   files). Malformed values fail closed; `researchteam doctor` reports `layer2_keep` status.
 
+### docs (survey toolkit: three command specifications)
+
+- **`survey-basis`, `survey-review` and `survey-sweep`** (S10a and S10b; operator rulings of 2026-12-15): specifications
+  in `docs/design/survey-basis-tally.design-note.md`, `survey-review-page.design-note.md` and
+  `survey-reread-sweep.design-note.md`, generalising OrthodoxLLM's one-off tools. Not yet built; contract version 1 is
+  unchanged.
+
 ### explorer (contract 1.3: passage browser and codebook display)
 
 - **Bibliography explorer contract 1.3** (operator rulings D1 to D4, 2026-12-15;
@@ -45,8 +57,7 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   linked to their level, and now refuses a file newer than 1.3. The example and `FILES.sha256` are updated.
 - **`survey-explorer`** writes `codebook.json` from `study.json` in every run (a codebook file by path and SHA-256,
   never its text) and `passage_attributes.csv` beside `passages.csv` when `explorer.json` declares
-  `vocab.passage_attributes` as the study's `LevelSet`s (`docs/survey-toolkit.md` 9.2). A real-browser test of the
-  page follows in a separate pull request (D4 B).
+  `vocab.passage_attributes` as the study's `LevelSet`s (`docs/survey-toolkit.md` 9.2).
 - **Explorer browser test** (D4 B; operator ruling of 2026-12-15: the runner's own Chrome, no new package):
   `templates/bibliography-explorer/tests/browser.test.mjs` drives headless Chrome over the DevTools protocol with Node's
   built-in WebSocket, checks the example's views, filters, pages, focus, keyboard and 390 px layout, and writes
