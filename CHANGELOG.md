@@ -5,6 +5,14 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### feat (survey toolkit: `survey-new` starts a study)
+
+- **`survey-new <project> --unit passage|work|author --ledger <folder>`** writes a draft `study.json` that
+  `survey-validate` passes as written, and the folders it names. It needs an existing sign-off ledger, writes nothing
+  in it, and never overwrites a file.
+- **Contract, section 8:** researchteam will ship the survey agents as managed files; `agentteams` does not render them
+  from the brief (operator ruling, 2026-12-16). No agent is shipped yet.
+
 ### update and doctor (`layer2_keep` warns on security-relevant files; issue #370)
 
 - **`researchteam update` and `researchteam doctor` warn when `layer2_keep` holds a security-relevant file**, such as

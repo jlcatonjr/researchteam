@@ -308,6 +308,7 @@ them with `python3 -B -I`.
 | `survey_gates.py` | The gate list, the manifest builder, the three states, sign-off verification (`verify_signoff`, step F), `require_gate` and `stage_decision` (runs or refuses, 6.1) |
 | `survey_schema.py`, `study.schema.json` | The JSON Schema (2020-12) of `study.json`, generated from the rule table; `--check` exits 1 when the tracked file differs |
 | `survey_validate.py`, `survey_status.py`, `survey_manifest.py` | The three commands |
+| `survey_new.py` | The `survey-new` command: a draft specification that validates as written (design note `docs/design/survey-agents-and-template.design-note.md`, section 6) |
 | `survey_tables.py` | Step B. The shared CSV reader of section 4, the bucket-table checks and bucketer (4.8), and the year and period rule |
 | `survey_attribution.py` | Step B. The attribution file's checks (4.3) |
 | `survey_provenance.py` | Step B part 2. The provenance record of 4.6 (`make_record`, `gate_entries`, `check_record_shape`, `check_current`, which also treats a recorded-absent input that is now there as stale), where an output may go (`check_output_target`: only inside the study's own folder, never a declared or covered file or inside a declared folder, not in the ledger folder, and never under `.git`, `.github` or a team location) and the one way outputs are written (`write_all`: every target checked, temporary files in the same folders, mode 0644, every target checked again, then `os.replace` in order, or, with `exclusive`, a hard link that never replaces a file; on Linux and macOS relative to a descriptor on the checked folder) |
@@ -525,6 +526,34 @@ section 7 and 13.9.
   `query-plan-works-missing`, `query-plan-works`, `query-plan-corpus`, `query-plan-candidate`,
   `query-plan-empty-round`, `query-plan-time-limit`, `query-plan-child`, `query-plan-record`, `query-plan-verify`;
   and the shared `gate-bytes`, `corpus-*`, `enumeration-*`.
+
+### Starting a study
+
+`survey-new <project> --unit passage|work|author --ledger <folder>` writes a draft `study.json` (contract version 2) and
+the folders it names, each with a `.gitkeep` where it holds nothing. It then runs `survey-validate`'s checks on the
+result.
+
+- **The ledger must exist.** `<folder>` is a path from the repository's root, with no prefix. It gets the checks
+  `survey-validate` makes of it before anything is written, and nothing in it is written. The command never creates or
+  copies a verify key or an approver list: those change only by a reviewed pull request.
+- **What to edit.** Texts and codes the author must write start with `REPLACE`. The other values are examples to
+  review before gate S0 is signed, and carry no mark: the tiers and which count, the attribution statuses, the scale,
+  NA code and rollup, the stopping rule and window, the attributes, `periods.basis` and `periods.cuts`, and the
+  exclusion rule. No tool looks for a `REPLACE` that was left in.
+- **Files still to write.** The bucket tables, query plan, codebook and analysis plan are named but not written; they
+  may be absent while the study is a draft. An active study also needs its evidence and codes files, and in a passage
+  or work study its attribution file.
+- **Gates.** S0, S5 and S6 are declared, each `blocking` and `prospective`. S8 is not: declare it, with the files it
+  covers, before the report is built.
+- **Three errors it avoids.** Its period attribute has a `period` bucketer (`period-bucketer`), its flags attribute
+  says `match: "all"` (`match-missing-flags`), and gate S0 covers each bucket table and the query plan
+  (`not-covered-s0`).
+- **Unit kinds.** An author study has no attribution file, corpus or query plan, and its stopping rule is
+  `closed-list`, with a `seeds` entry to replace; the others use `exhaustive-corpus`.
+- **Refused, writing nothing:** an existing `study.json`; a symbolic link or a file where a folder goes; a ledger with
+  errors, or one the command would write into; an id (the project's name as a slug) that another study has; files
+  already in the project that would make the new study fail; a file system without hard links. A study whose id
+  cannot be read is noted and not compared.
 
 ### Coding packets (step G)
 
@@ -751,6 +780,7 @@ this gate. `survey_schema.py` without `--check` writes `study.schema.json`.
 
 | Script | 0 | 1 | 2 |
 |--------|---|---|---|
+| `survey_new.py` | Written and well-formed | Refused; nothing left behind | Usage error, no `.git` at the root |
 | `survey_validate.py` | Well-formed | Any error | Usage error, no project, no `.git` at the root |
 | `survey_status.py` | Printed, whatever the states (including `UNAVAILABLE` for a reason the HALT scan cannot be made) | The specification, a manifest file or the ledger is malformed | As above |
 | `survey_manifest.py` | Written, or unchanged | Refused | As above, or an unknown gate |

@@ -976,6 +976,7 @@ Bridge commands, each taking a project:
 
 | Command | Does |
 |---|---|
+| `survey-new --unit <kind> --ledger <folder>` | starts a study: writes a draft `study.json` that validates as written, and the folders it names; never overwrites, and writes nothing in the ledger folder |
 | `survey-validate` | checks the specification, every row file present and the ledger's folder (6.2); writes nothing |
 | `survey-status` | prints each gate's manifest hash, state, `enforce` and `mode`. It exits 0 whatever the states are, and non-zero only when a specification, manifest or ledger is malformed; refusing is a stage's job |
 | `survey-manifest <gate>` | writes the gate's manifest and prints what the operator signs |
@@ -1026,7 +1027,12 @@ refused, and in a draft study reported, so each result file is kept, under its o
 final codes, prints no row-check finding and, when it succeeds, does not say where the key is; an author study is
 refused; a reader's name is 1 to 64 of `a-z`, `0-9`, `-` and `_`, starting with a letter or digit (the ruling says
 free text); the output folders must exist; `--compare` prints the counts by class and does not put them in the CSV,
-whose cells hold the readers' text as given, so a spreadsheet may run one that begins with `=`. No rule is changed by
+whose cells hold the readers' text as given, so a spreadsheet may run one that begins with `=`. Status, 2026-12-16: `survey-new` is
+written to section 6 of the design note `docs/design/survey-agents-and-template.design-note.md`: it needs an existing
+ledger folder without errors. Not ruled, the tool's choices: the study id is the project's name as a slug, refused
+when another study in the repository has it; gates S0, S5 and S6 are declared, all `blocking`, and S8 is left to the
+author; the stopping rule is `closed-list` in an author study and `exhaustive-corpus` otherwise; a ledger folder the
+command would write into is refused. No rule is changed by
 these notes beyond 4.4's status note and 5.4's amendment.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
@@ -1036,7 +1042,9 @@ ledger does fail.
 ## 8. Agents
 
 Seven roles, each with a declared tool grant. They are rendered into a derived repository by
-`agentteams` from the project brief; none is written by hand.
+`agentteams` from the project brief; none is written by hand. (Amended by operator ruling,
+2026-12-16, replacing that sentence: researchteam ships the agent files as managed files;
+`docs/design/survey-agents-and-template.design-note.md`, Q1. None is shipped yet.)
 
 | Agent | Writes | Never |
 |---|---|---|

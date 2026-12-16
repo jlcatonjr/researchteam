@@ -359,6 +359,7 @@ NOT_SECURITY_RELEVANT = {
     "scripts/survey/survey_basis.py",
     "scripts/bibtex_chicago.py",
     "scripts/survey/survey_sweep.py",
+    "scripts/survey/survey_new.py",
 }
 
 

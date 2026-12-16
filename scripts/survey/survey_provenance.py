@@ -279,11 +279,11 @@ def check_output_target(study, rel: str, own_pointer: str | None = None) -> None
 
     parts = [_norm(p) for p in rel.split("/")]
     if reserved_by_name(rel) or any(p in RESERVED_TOPS for p in parts[:1]) or reserved_by_identity(root, rel) or \
-            any(os.path.exists(root / top) and _under(root, rel, root / top) for top in RESERVED_TOPS):
+            any(os.path.exists(root / top) and under(root, rel, root / top) for top in RESERVED_TOPS):
         raise refuse("is under .git, .github or a generated team location; no output goes there")
 
 
-def _under(root: Path, rel: str, top: Path) -> bool:
+def under(root: Path, rel: str, top: Path) -> bool:
     """Whether a folder on the way to *rel* is the same directory as *top* (device and inode)."""
     top_id = file_identity(os.path.realpath(top))
     parts = rel.split("/")
