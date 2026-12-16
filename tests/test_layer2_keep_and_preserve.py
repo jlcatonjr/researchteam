@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -297,3 +299,98 @@ def test_doctor_reports_layer2_keep_ok_unknown_and_fail(tmp_path):
     (root / "brief.json").write_text(json.dumps({"layer2_keep": "not-a-list"}))
     oks, warns, fails = run_check(root)
     assert not oks and not warns and len(fails) == 1 and "refuses to run" in fails[0]
+
+
+# --- (c) Already-bumped toolchain.lock falls back to previous pin (agenticStats v1.6.1 bug) ---
+
+NEW_PIN = "b" * 40
+
+
+def _init_git_repo_with_bumped_lock(tmp_path: Path, *, commit_bump: bool) -> Path:
+    root = _setup_repo(tmp_path, pin=None)
+    (root / "toolchain.lock").write_text(
+        f"researchteam=jlcatonjr/researchteam@{PIN}\nresearchteam.tag=v1.6.0\n",
+        encoding="utf-8",
+    )
+    env = {
+        **os.environ,
+        "GIT_AUTHOR_NAME": "Test",
+        "GIT_AUTHOR_EMAIL": "test@example.com",
+        "GIT_COMMITTER_NAME": "Test",
+        "GIT_COMMITTER_EMAIL": "test@example.com",
+    }
+    subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(root), "add", ".researchteam", "toolchain.lock"], check=True)
+    subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "pin v1.6.0"], check=True, env=env)
+    (root / "toolchain.lock").write_text(
+        f"researchteam=jlcatonjr/researchteam@{NEW_PIN}\nresearchteam.tag=v1.6.1\n",
+        encoding="utf-8",
+    )
+    if commit_bump:
+        subprocess.run(["git", "-C", str(root), "add", "toolchain.lock"], check=True)
+        subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "bump to v1.6.1"], check=True, env=env)
+    return root
+
+
+@pytest.mark.parametrize("commit_bump", [False, True])
+@pytest.mark.parametrize("target_ref", ["v1.6.1", NEW_PIN])
+def test_bumped_lock_upgrades_pristine_and_keeps_customised(tmp_path, monkeypatch, capsys, commit_bump, target_ref):
+    """Reproduces agenticStats v1.6.1: bumping toolchain.lock before `update --yes` must not
+    falsely flag unmodified v1.6.0 files as customised, while still protecting real local edits."""
+    root = _init_git_repo_with_bumped_lock(tmp_path, commit_bump=commit_bump)
+    _write_local(root, TOOL_SCRIPT, PINNED_TOOL)
+    _write_local(root, SIGN_SCRIPT, LOCAL_HARDENED_SIGN)
+    fetched = _mock_layer2(
+        monkeypatch,
+        managed=[TOOL_SCRIPT, SIGN_SCRIPT],
+        remote_map={TOOL_SCRIPT: REMOTE_TOOL, SIGN_SCRIPT: REMOTE_SIGN},
+        pinned_map={TOOL_SCRIPT: PINNED_TOOL, SIGN_SCRIPT: PINNED_SIGN},
+    )
+
+    _update_cmd.run_update(root, ref=target_ref, yes=True, dry_run=False, layer2_only=True)
+
+    assert (root / TOOL_SCRIPT).read_text(encoding="utf-8") == REMOTE_TOOL
+    assert (root / SIGN_SCRIPT).read_text(encoding="utf-8") == LOCAL_HARDENED_SIGN
+    out = capsys.readouterr().out
+    assert f"Updated {TOOL_SCRIPT}" in out
+    assert f"[layer-2] {SIGN_SCRIPT}: customised locally (differs from upstream @{PIN[:12]} and @{NEW_PIN[:12]}); kept local unchanged" in out
+    # No redundant fetch at NEW_PIN when lock already matches target_ref
+    assert all(r != NEW_PIN or target_ref == NEW_PIN for r, _ in fetched)
+
+
+def test_bumped_lock_above_notes_pristine_upgrades_cleanly(tmp_path, monkeypatch, capsys):
+    root = _init_git_repo_with_bumped_lock(tmp_path, commit_bump=True)
+    old_advisor = "---\nname: advisor\n---\nOld upstream body\n\n## Project-Specific Notes\nLocal note.\n"
+    new_advisor = "---\nname: advisor\n---\nNew upstream body\n\n## Project-Specific Notes\nUpstream placeholder.\n"
+    _write_local(root, ADVISOR, old_advisor)
+    _mock_layer2(
+        monkeypatch,
+        managed=[ADVISOR],
+        remote_map={ADVISOR: new_advisor},
+        pinned_map={ADVISOR: old_advisor},
+    )
+
+    _update_cmd.run_update(root, ref="v1.6.1", yes=True, dry_run=False, layer2_only=True)
+
+    written = (root / ADVISOR).read_text(encoding="utf-8")
+    assert "New upstream body" in written
+    assert "Local note." in written
+    assert f"Updated {ADVISOR}" in capsys.readouterr().out
+
+
+def test_bumped_lock_prev_pin_fetch_error_fails_safe(tmp_path, monkeypatch, capsys):
+    root = _init_git_repo_with_bumped_lock(tmp_path, commit_bump=False)
+    _write_local(root, TOOL_SCRIPT, PINNED_TOOL)
+    _mock_layer2(
+        monkeypatch,
+        managed=[TOOL_SCRIPT],
+        remote_map={TOOL_SCRIPT: REMOTE_TOOL},
+        pinned_map={TOOL_SCRIPT: RuntimeError("HTTP 404")},
+    )
+
+    _update_cmd.run_update(root, ref="v1.6.1", yes=True, dry_run=False, layer2_only=True)
+
+    assert (root / TOOL_SCRIPT).read_text(encoding="utf-8") == PINNED_TOOL
+    out = capsys.readouterr().out
+    assert f"could not fetch previous upstream @{PIN[:12]}" in out
+    assert "kept local unchanged" in out

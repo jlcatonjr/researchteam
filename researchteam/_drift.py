@@ -22,6 +22,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import re
+import subprocess
 from pathlib import Path
 
 REPORT_STEM = "agentteams-shrink-report"
@@ -187,6 +188,39 @@ def pinned_ref(root: Path) -> tuple[str, str]:
     except OSError:
         marker = None
     return (marker or "main"), ("marker ref" if marker else "main")
+
+
+def previous_lock_pin(root: Path, current_pin: str) -> str | None:
+    """Most recent ``researchteam`` SHA in ``toolchain.lock``'s git history differing from ``current_pin``.
+
+    Checks ``HEAD`` first (catching an uncommitted ``toolchain.lock`` bump), then walks recent
+    commits touching ``toolchain.lock`` (catching a committed bump). Returns ``None`` outside git,
+    on git error/timeout, or when no earlier differing pin exists.
+    """
+    from ._release import parse_lock_pin
+    try:
+        log = subprocess.run(
+            ["git", "-C", str(root), "log", "-n", "20", "--format=%H", "--", "toolchain.lock"],
+            capture_output=True, text=True, timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if log.returncode != 0:
+        return None
+    for commit in (ln.strip() for ln in log.stdout.splitlines() if ln.strip()):
+        try:
+            shown = subprocess.run(
+                ["git", "-C", str(root), "show", f"{commit}:toolchain.lock"],
+                capture_output=True, text=True, timeout=10,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if shown.returncode != 0:
+            continue
+        parsed = parse_lock_pin(shown.stdout, "researchteam")
+        if parsed and parsed[1] and parsed[1] != current_pin:
+            return parsed[1]
+    return None
 
 
 def bridge_frameworks(root: Path) -> list[str]:
