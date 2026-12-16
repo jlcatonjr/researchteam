@@ -243,7 +243,7 @@ def test_pristine_check_ignores_trailing_whitespace_before_notes_only(tmp_path):
     assert _update_cmd._above_notes_pristine(tmp_path, ADVISOR, trailing, PIN, PINNED) == (
         True, f"upstream @{PIN[:12]}", None)
     inner = PINNED.replace("name: Interpretation Advisor", "name: Interpretation Advisor ")
-    assert _update_cmd._above_notes_pristine(tmp_path, ADVISOR, inner, PIN, PINNED)[0] is not True
+    assert _update_cmd._above_notes_pristine(tmp_path, ADVISOR, inner, PIN, PINNED)[0] is None
 
 
 def test_customised_advisor_is_kept_under_yes(tmp_path, monkeypatch, capsys):

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from researchteam import _doctor_cmd, _fetch, _manifest, _release, _update_cmd
+from researchteam._release import remote_release_commits  # the real one: conftest stubs the module attribute
 
 PIN = "a" * 40
 SIGN_SCRIPT = "scripts/sign_security_decision.py"
@@ -85,7 +86,10 @@ def test_pristine_default_file_upgrades_cleanly_under_yes(tmp_path, monkeypatch,
     assert (root / SIGN_SCRIPT).read_text(encoding="utf-8") == REMOTE_SIGN
     out = capsys.readouterr().out
     assert f"Updated {SIGN_SCRIPT}" in out
-    assert not (root / "tmp" / "researchteam-backups").exists()
+    # replaced, so saved; the output says where and shows no diff
+    assert _backups(root) == {"sign_security_decision.py": PINNED_SIGN}
+    assert f"[layer-2] {SIGN_SCRIPT}: local copy replaced; previous file saved to tmp/researchteam-backups/" in out
+    assert "+# upstream v1.6.0" not in out
 
 
 def test_customised_default_file_is_kept_under_yes_while_pristine_updates(tmp_path, monkeypatch, capsys):
@@ -104,13 +108,13 @@ def test_customised_default_file_is_kept_under_yes_while_pristine_updates(tmp_pa
 
     assert (root / SIGN_SCRIPT).read_text(encoding="utf-8") == LOCAL_HARDENED_SIGN
     assert (root / TOOL_SCRIPT).read_text(encoding="utf-8") == REMOTE_TOOL
+    assert _backups(root) == {"check_toolchain.py": PINNED_TOOL}  # only the replaced file
     out = capsys.readouterr().out
     assert (f"[layer-2] {SIGN_SCRIPT}: customised locally (differs from upstream @{PIN[:12]} "
             "and every final release up to v1.6.0); kept local unchanged") in out
     assert f"--accept-upstream {SIGN_SCRIPT}" in out
     assert '"layer2_keep"' in out
     assert "1 updated, 1 skipped, 0 errors." in out
-    assert not (root / "tmp" / "researchteam-backups").exists()
 
 
 def test_customised_default_file_dry_run_writes_nothing(tmp_path, monkeypatch, capsys):
@@ -350,7 +354,7 @@ def _update(root: Path, monkeypatch, capsys, managed: list[str], target: str = "
     monkeypatch.setattr(_update_cmd, "managed_files_for", lambda profile: list(managed))
     if not kw.pop("notes", False):
         monkeypatch.setattr(_update_cmd, "_sync_notes", lambda *a, **k: None)
-    _update_cmd.run_update(root, ref=target, yes=True, dry_run=False, layer2_only=True, **kw)
+    _update_cmd.run_update(root, ref=target, layer2_only=True, **({"yes": True, "dry_run": False} | kw))
     return capsys.readouterr().out
 
 
@@ -400,7 +404,29 @@ def test_match_at_the_locked_commit_needs_no_release(tmp_path, monkeypatch, caps
     up = Upstream(monkeypatch, _versions(TOOL_SCRIPT))
     _update(root, monkeypatch, capsys, [TOOL_SCRIPT])
     assert (root / TOOL_SCRIPT).read_text(encoding="utf-8") == "# v1.6.1\n"
-    assert up.listed == 0 and not _backups(root)
+    assert up.listed == 0 and _backups(root) == {"check_toolchain.py": "# v1.4.0\n"}
+
+
+def test_fork_commit_under_the_upstream_name_is_replaced_with_a_backup(tmp_path, monkeypatch, capsys):
+    """The lock names upstream, but the commit exists only in a fork: it matches, so the copy must survive."""
+    fork = "f" * 40
+    root = _setup_repo(tmp_path, pin=None)
+    _lock(root, "v1.6.0", sha=fork)
+    _write_local(root, TOOL_SCRIPT, "# fork\n")
+    Upstream(monkeypatch, _versions(TOOL_SCRIPT), other={fork: {TOOL_SCRIPT: "# fork\n"}})
+    out = _update(root, monkeypatch, capsys, [TOOL_SCRIPT])
+    assert (root / TOOL_SCRIPT).read_text(encoding="utf-8") == "# v1.6.1\n"
+    assert _backups(root) == {"check_toolchain.py": "# fork\n"} and "previous file saved to" in out
+
+
+def test_downgrade_from_a_newer_lock_is_backed_up(tmp_path, monkeypatch, capsys):
+    root = _setup_repo(tmp_path, pin=None)
+    _lock(root, "v1.7.0")
+    _write_local(root, TOOL_SCRIPT, "# v1.7.0\n")
+    Upstream(monkeypatch, _versions(TOOL_SCRIPT))
+    out = _update(root, monkeypatch, capsys, [TOOL_SCRIPT])
+    assert (root / TOOL_SCRIPT).read_text(encoding="utf-8") == "# v1.6.1\n"
+    assert _backups(root) == {"check_toolchain.py": "# v1.7.0\n"} and "previous file saved to" in out
 
 
 def test_file_held_at_an_older_release_is_replaced_backed_up_and_reported(tmp_path, monkeypatch, capsys):
@@ -411,7 +437,34 @@ def test_file_held_at_an_older_release_is_replaced_backed_up_and_reported(tmp_pa
     out = _update(root, monkeypatch, capsys, [TOOL_SCRIPT])
     assert (root / TOOL_SCRIPT).read_text(encoding="utf-8") == "# v1.6.1\n"
     assert "matches release v1.4.0" in out and "previous file saved to" in out
+    assert "+# v1.6.1" not in out  # a released copy holds no local edit, so no diff under --yes
     assert _backups(root) == {"check_toolchain.py": "# v1.4.0\n"}
+
+
+def test_release_match_under_dry_run_writes_nothing(tmp_path, monkeypatch, capsys):
+    root = _setup_repo(tmp_path, pin=None)
+    _lock(root, "v1.6.1")
+    _write_local(root, TOOL_SCRIPT, "# v1.6.0\n")
+    Upstream(monkeypatch, _versions(TOOL_SCRIPT))
+    out = _update(root, monkeypatch, capsys, [TOOL_SCRIPT], yes=False, dry_run=True)
+    assert "matches release v1.6.0" in out and f"[dry-run] Would update: {TOOL_SCRIPT}" in out
+    assert (root / TOOL_SCRIPT).read_text(encoding="utf-8") == "# v1.6.0\n" and not (root / "tmp").exists()
+
+
+@pytest.mark.parametrize("answer, after, backups", [
+    ("", "# v1.6.0\n", {}),
+    ("y", "# v1.6.1\n", {"check_toolchain.py": "# v1.6.0\n"}),
+])
+def test_release_match_at_the_prompt(tmp_path, monkeypatch, capsys, answer, after, backups):
+    root = _setup_repo(tmp_path, pin=None)
+    _lock(root, "v1.6.1")
+    _write_local(root, TOOL_SCRIPT, "# v1.6.0\n")
+    Upstream(monkeypatch, _versions(TOOL_SCRIPT))
+    monkeypatch.setattr("builtins.input", lambda _prompt="": answer)
+    out = _update(root, monkeypatch, capsys, [TOOL_SCRIPT], yes=False)
+    assert "matches release v1.6.0" in out and out.count("+# v1.6.1") == 1  # the prompt's diff, shown once
+    assert "approving below REPLACES it" not in out
+    assert (root / TOOL_SCRIPT).read_text(encoding="utf-8") == after and _backups(root) == backups
 
 
 @pytest.mark.parametrize("local", ["# v1.7.0\n", "# v1.7.0-rc.1\n"])
@@ -610,11 +663,10 @@ def test_layer2_keep_wins_over_a_release_match(tmp_path, monkeypatch, capsys):
 def test_release_commits_are_peeled_and_lightweight_tags_left_out(monkeypatch):
     listing = (f"{'1' * 40}\trefs/tags/v1.0.0\n{'2' * 40}\trefs/tags/v1.0.0^{{}}\n"
                f"{'3' * 40}\trefs/tags/v1.0.1\n{'4' * 40}\trefs/tags/vnext\n{'5' * 40}\trefs/tags/vnext^{{}}\n")
-    monkeypatch.undo()  # the real function, not conftest's stub
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(_release, "_git", lambda args: type("R", (), {"returncode": 0, "stdout": listing, "stderr": ""})())
-        assert _release.remote_release_commits("o/r") == {"v1.0.0": "2" * 40}
-        assert _release.remote_tags("o/r") == {"v1.0.0": "1" * 40, "v1.0.1": "3" * 40}
+    monkeypatch.setattr(_release, "_git",
+                        lambda args: type("R", (), {"returncode": 0, "stdout": listing, "stderr": ""})())
+    assert remote_release_commits("o/r") == {"v1.0.0": "2" * 40}
+    assert _release.remote_tags("o/r") == {"v1.0.0": "1" * 40, "v1.0.1": "3" * 40}
 
 
 @pytest.mark.parametrize("code, kind", [(404, _fetch.FetchNotFound), (503, RuntimeError)])

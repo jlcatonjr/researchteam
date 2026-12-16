@@ -47,7 +47,7 @@ Merge strategies come from `_manifest.MERGE_STRATEGIES` (see [`manifest`](manife
 - `dry_run` (`bool`) — Report what would change; write nothing.
 - `layer2_only` (`bool`) — Sync layer 2 and Notes, skip everything from the agentteams pass on.
 - `layer1_only` (`bool`) — Skip the layer-2 sync; run only the agent-side passes.
-- `accept_upstream` (`list[str] | tuple[str, ...]`) — `above-notes` paths whose upstream head should replace a customised local one.
+- `accept_upstream` (`list[str] | tuple[str, ...]`) — `overwrite` and `above-notes` paths to take from upstream although the local copy is customised or cannot be verified. An `above-notes` file keeps its Notes. The previous file is backed up.
 - `codex` (`bool`) — `False` skips the Codex step (`--no-codex`).
 
 **Returns:** `None`.
@@ -70,7 +70,7 @@ Merge strategies come from `_manifest.MERGE_STRATEGIES` (see [`manifest`](manife
    - **Local file missing:** created (`[dry-run] Would create` under dry run).
    - **`above-notes`:** `_reconcile_above_notes` builds upstream's head plus the local Notes tail. If the upstream copy has no Notes heading, the file is kept and counted as skipped. Unless the path is in `accept_upstream`, `_above_notes_pristine` checks whether the local head still equals upstream at the pinned commit or at a released version. A customised or unverifiable file is kept under `--yes` or `--dry-run`, with `--accept-upstream` and `layer2_keep` hints. Interactively it goes to the prompt, whose default (No) keeps it. If upstream's front matter widens `tools`/`agents`/handoffs (`_grant_widening`), the widening is printed, and under `--yes` (not dry run) the file is kept. Before writing, the previous file is backed up to `tmp/researchteam-backups/<stamp>/<rel_path>`, and under `--yes` the first 50 diff lines are printed.
    - **`fenced-preserve`:** `_reconcile_fenced` replaces only the managed block (details below). Any warning is printed, and a kept file counts as skipped.
-   - **`overwrite`:** when local differs from remote, `_is_pristine_at_pin` checks whether local still equals upstream at the pinned commit or at a released version (unless listed in `accept_upstream`). A file that matched a release is updated, with that release printed and the previous copy backed up. A locally customised or unverifiable file is kept under `--yes` or `--dry-run` (with `--accept-upstream` and `layer2_keep` hints) and goes to the `[y/N]` prompt interactively; when replaced via `--accept-upstream` or interactive approval, the previous copy is backed up under `tmp/researchteam-backups/`.
+   - **`overwrite`:** when local differs from remote, `_is_pristine_at_pin` checks whether local still equals upstream at the pinned commit or at a released version (unless listed in `accept_upstream`). A file that matched is updated; when a release matched, that release is printed. A locally customised or unverifiable file is kept under `--yes` or `--dry-run` (with `--accept-upstream` and `layer2_keep` hints) and goes to the `[y/N]` prompt interactively. Every replaced file is first backed up to `tmp/researchteam-backups/<stamp>/<rel_path>` and the path is printed, also after a match at the locked commit: the lock may name a fork's commit under the upstream repository name, or a version newer than the target. Under `--yes` the first 50 diff lines are printed only for an `accept_upstream` path.
    - With a change pending: under dry run prints `Would update`. Interactively it shows up to 50 diff lines and asks `Apply? [y/N]`. Otherwise it writes the file and adds the execute bits to `.sh` files.
 5. **Notes sync.** Unless the profile is `generic`, runs `_sync_notes(root, ref, yes, dry_run)`.
 6. Prints a `Fetch errors:` header (stdout) and each fetch error (stderr), a summary (`N updated, N skipped, N errors`), `_toolchain_hook_note` when the toolchain check exists but is not wired to SessionStart, and `_term_index_hook_note` when a project has a term register and the term-index hooks are not wired.
@@ -179,7 +179,7 @@ Reconcile a `fenced-preserve` file without deleting lines that exist only in the
 | Both fenced, blocks differ | local pre + upstream managed block + local post. The diff covers only the managed block. |
 | Local unfenced, equal (after `strip()`) to upstream's fence body | Upstream file as-is (first-time wrap). |
 | Local unfenced and divergent, `yes=True` | `None`, keep local, warn to add the fence markers. |
-| Local unfenced and divergent, `yes=False` | Upstream file, full diff, and a warning that approval replaces the file wholesale. |
+| Local unfenced and divergent, `yes=False` | Local file with the managed block appended, the diff, and a warning that approval appends the block and keeps every existing line. |
 
 ### `_split_fence(text)`
 
@@ -219,7 +219,7 @@ The releases a file may be compared with. One rule: a release counts when its ve
 | `main` | Above every release, because each release is merged back to `main`. |
 | Any other commit, branch or name, or an ambiguous short SHA | None. No release is compared, and a file that does not match the locked commit is kept as not verified: a match could be with a release newer than the target, and the update would be a downgrade. |
 
-Release candidates can place a target but are never compared. A repository on a candidate has it as its locked commit, and leaving candidates out can only keep a file, never replace one.
+Release candidates can place a target but are never compared. A repository on a candidate normally has it as its locked commit. If its lock already names the target, an unmodified candidate file is reported as customised and kept; use `--accept-upstream` for it. Leaving candidates out can only keep a file, never replace one.
 
 **Returns:** `tuple[list[str], str | None] | None` — the final release tags, newest first, and the target's own release commit (`None` for `main`); or `None` when the target has no version.
 
@@ -358,7 +358,7 @@ It warns (stderr) for each covered framework other than codex that has no native
 | `_split_above_notes(text)` | `(head, tail)` split at the Notes heading, or `None`. |
 | `_front_matter_grants(text)` | `{"tools", "agents", "handoffs"}` to sets of names, read from `key: [..]` lines and indented `agent: x` lines in the leading `---` block. Front matter it cannot parse yields empty sets. |
 | `_new_backup_stamp()` | UTC timestamp with microseconds, used as the backup folder name. |
-| `_backup(root, rel_path, content)` | Writes `content` to `tmp/researchteam-backups/<_BACKUP_STAMP>/<rel_path>` and returns that path. |
+| `_backup(root, rel_path, content)` | Writes `content` to `tmp/researchteam-backups/<_BACKUP_STAMP>/<rel_path>` and returns that path. The first copy of a run is kept: a later call for the same path writes nothing. |
 | `_read_brief_profile(root)` | `brief.json` `layer2_profile` if it is a string, else `None` (missing or unreadable brief). |
 | `_brief_has_placeholder(root)` | `True` when `brief.json` contains `BRIEF_PLACEHOLDER` (`"<YOUR PROJECT NAME>"`). |
 | `_toolchain_hook_installed(root)` | `True` when a SessionStart hook command in `.claude/settings.json` or `settings.local.json` mentions `TOOLCHAIN_HOOK_SCRIPT`. |

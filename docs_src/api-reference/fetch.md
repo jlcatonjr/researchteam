@@ -40,7 +40,7 @@ Fetch one file from `{GITHUB_RAW_BASE}/{repo}/{ref}/{path}` with a 20-second tim
 
 **Raises:**
 
-- `FetchNotFound` (a `RuntimeError`) — `"Failed to fetch '<path>' from <repo>@<ref>: HTTP 404"`: the file, or the ref, does not exist there. `update`'s customisation check goes on to the next release on this answer only.
+- `FetchNotFound` (a `RuntimeError`) — `"Failed to fetch '<path>' from <repo>@<ref>: HTTP 404"`: the file, or the ref, does not exist there. `update`'s customisation check takes only this answer as "not in that release"; after any other failure the file stays unverified unless another release matches.
 - `RuntimeError` — the same message with any other HTTP code, or `"Network error fetching '<path>' from <repo>@<ref>: <exc>"` on any other `OSError` (including `URLError` and timeouts). The original exception is chained.
 
 **Example:**

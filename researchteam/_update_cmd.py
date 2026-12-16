@@ -147,8 +147,9 @@ def _finals_up_to(ref: str, releases: dict[str, str]) -> tuple[list[str], str | 
     release is merged back to it. Any other ref has no version: None, and no release is compared, because a match
     could be with a release newer than the target and the "upgrade" a downgrade.
 
-    Release candidates can place a target but are never compared: a repository on one has it as its locked commit,
-    and leaving them out only ever keeps a file, at a lower network cost.
+    Release candidates can place a target but are never compared. A repository on one normally has it as its
+    locked commit; if its lock already names the target, an unmodified candidate file is reported as customised
+    and kept. Leaving candidates out can only keep a file, never replace one, at a lower network cost.
     """
     from ._release import is_prerelease, tag_key
     finals = sorted((t for t in releases if not is_prerelease(t)), key=tag_key, reverse=True)
@@ -217,7 +218,8 @@ def _is_pristine_at_pin(
             unknown.append(f"could not fetch upstream @{pin[:12]} ({clean(exc)})")
 
     try:
-        placed = _finals_up_to(ref, _UPSTREAM_COPIES.releases())
+        releases = _UPSTREAM_COPIES.releases()
+        placed = _finals_up_to(ref, releases)
     except ReleaseError as exc:
         placed = None
         unknown.append(f"could not list researchteam's releases ({clean(exc)})")
@@ -229,7 +231,7 @@ def _is_pristine_at_pin(
         tags, target_commit = placed
         compared, failed, reason = False, [], ""
         for tag in tags:
-            commit = _UPSTREAM_COPIES.releases()[tag]
+            commit = releases[tag]
             if compared_pin and commit == pin:
                 compared = True
                 continue
@@ -564,7 +566,6 @@ def _run_update_body(
         if local_path.exists():
             local_content = local_path.read_text(encoding="utf-8")
             strategy = MERGE_STRATEGIES.get(rel_path, "overwrite")
-            backup_on_replace = False
 
             if strategy == "above-notes":
                 write_content, diff_lines = _reconcile_above_notes(rel_path, local_content, remote_content)
@@ -614,8 +615,6 @@ def _run_update_body(
                 )
                 if release:
                     print(f"  [layer-2] {rel_path}: not customised; it matches {detail}")
-                # A release match is backed up too: the repo may be holding that version on purpose.
-                backup_on_replace = (rel_path in accepted) or (not pristine) or release is not None
                 if not pristine and _handle_customised_skip(
                     "[layer-2]", rel_path, pristine, detail, yes=yes, dry_run=dry_run,
                     accept_desc="take upstream's copy anyway",
@@ -658,11 +657,13 @@ def _run_update_body(
                       f"{saved.relative_to(root)}")
                 if yes:
                     print("".join(diff_lines[:50]), end="")
-            elif backup_on_replace:
+            elif strategy == "overwrite":
+                # Every replaced file is saved, a match at the locked commit included: the lock may name a fork's
+                # commit under the upstream repository name, or a version newer than the target (a downgrade).
                 saved = _backup(root, rel_path, local_content)
                 print(f"  [layer-2] {rel_path}: local copy replaced; previous file saved to "
                       f"{saved.relative_to(root)}")
-                if yes and release is None:  # a released copy is upstream's own text: no local edit to show
+                if yes and rel_path in accepted:  # may hold local edits; a matched file is upstream's own text
                     print("".join(diff_lines[:50]), end="")
             local_path.parent.mkdir(parents=True, exist_ok=True)
             local_path.write_text(write_content, encoding="utf-8")

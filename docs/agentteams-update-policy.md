@@ -362,9 +362,11 @@ silently.
 > - **A customised advisor is kept.** Upstream's part replaces the local one only when the local
 >   part still equals upstream's at the repo's pinned researchteam commit (`toolchain.lock`, else
 >   the `.researchteam` ref, else `main`; compared like `doctor --drift`) or at a final release no
->   later than the target. A repo that retargeted it
->   (mathAgents) is kept with a `customised locally … kept local unchanged` line, under `--yes`
->   too; so is one that cannot be verified because a copy or the release list cannot be fetched. Interactively the prompt defaults to No.
+>   later than the target. A repo that retargeted it (mathAgents) is kept with a
+>   `customised locally … kept local unchanged` line, under `--yes` too. So is one that cannot be
+>   verified: a copy or the release list cannot be fetched, the pinned ref is unsafe, the lock names
+>   another repository, the target is neither `main` nor a release, or upstream has no copy to
+>   compare with. Interactively the prompt defaults to No.
 >   `researchteam update --accept-upstream <path>` (repeatable) takes upstream's part anyway; the
 >   C-3 widening refusal still applies.
 > - **Notes blocks.** Rules that researchteam writes for the advisor and the topic-scoping,
