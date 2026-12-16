@@ -131,6 +131,11 @@ Commands:
                 checks run first and refuse on any finding. With --max-share (0 to 1), a share above it
                 prints WARN: dominant reporter (exit 0); without it no share is judged. --out writes the
                 tally as JSON, with its provenance, to a file inside the study's folder.
+  survey-review <project> <items file> --out <file.html>
+                Write one self-contained HTML page of the items in a JSON items file, with their options
+                and the evidence rows and bibliography entries they point to, and a provenance record
+                beside it. A pointer that resolves to nothing is refused. Choices stay in the browser
+                and can be exported as JSON: proposals, never rulings. All files lie in the study's folder.
   survey-quotecheck <project>
                 Re-find each quotation of the evidence file at its locus in the local text store, or in
                 the context of its fetch receipt already in the repository; say per quotation whether
@@ -486,6 +491,10 @@ case "$cmd" in
   survey-basis)
     shift
     command_survey survey_basis.py "$@"
+    ;;
+  survey-review)
+    shift
+    command_survey survey_review.py "$@"
     ;;
   survey-quotecheck)
     shift

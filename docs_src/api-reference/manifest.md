@@ -47,7 +47,7 @@ Static data that defines what researchteam owns in a derived repository: the ups
 
 `toolchain.lock` itself is not managed: it is repo-owned and written by the autosync gate after a green sync. `.claude/settings.toolchain.example.json` is a SessionStart hook example that the operator merges into `.claude/settings.json` by hand.
 
-`SCHOLARLY_MANAGED_FILES` — synced only when the profile is scholarly (64 files):
+`SCHOLARLY_MANAGED_FILES` — synced only when the profile is scholarly (69 files):
 
 | Path | Merge strategy |
 |------|----------------|
@@ -87,6 +87,7 @@ Static data that defines what researchteam owns in a derived repository: the ups
 | `scripts/survey/survey_validate.py` | overwrite |
 | `scripts/survey/survey_status.py` | overwrite |
 | `scripts/survey/survey_manifest.py` | overwrite |
+| `scripts/survey/check_manifest_archive.py` | overwrite |
 | `scripts/survey/survey_tables.py` | overwrite |
 | `scripts/survey/survey_attribution.py` | overwrite |
 | `scripts/survey/survey_evidence.py` | overwrite |
@@ -114,6 +115,9 @@ Static data that defines what researchteam owns in a derived repository: the ups
 | `scripts/survey/survey_plan_launch.py` | overwrite |
 | `scripts/survey/survey_queryplan.py` | overwrite |
 | `scripts/survey/survey_basis.py` | overwrite |
+| `scripts/survey/survey_review.py` | overwrite |
+| `scripts/survey/survey_review_match.py` | overwrite |
+| `scripts/bibtex_chicago.py` | overwrite |
 | `.github/agents/interpretation-advisor.agent.md` | `above-notes` |
 | `.github/agents/references/methodology/_TEMPLATE.methodology.guide.md` | overwrite |
 

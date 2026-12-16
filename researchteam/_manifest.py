@@ -140,6 +140,11 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/survey/survey_queryplan.py",
     # survey-basis (design note ruled at S10b, every recommended option): own against reported, by reporter.
     "scripts/survey/survey_basis.py",
+    # survey-review (same ruling): the review page, the child that runs its patterns, and the BibTeX reader it
+    # shares with the bibliography explorer's exporter.
+    "scripts/survey/survey_review.py",
+    "scripts/survey/survey_review_match.py",
+    "scripts/bibtex_chicago.py",
     # The S0 manifest archive's append-only check, run in CI (contract 13.12, plan row S2qb).
     "scripts/survey/check_manifest_archive.py",
     # OrthodoxLLM Item 1: formerly seeded at init only; now synced.
