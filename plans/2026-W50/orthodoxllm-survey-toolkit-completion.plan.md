@@ -269,3 +269,13 @@ points 2 and 5 together, "its own pull request each"), this entry governs.
 - **The 191 `locator-missing` errors:** fetching alone cannot clear them (empty locators; rule 1.3). OrthodoxLLM
   writes its locators first (row S2fx).
 - **New rows:** S2qa, S2qv, S2ql, S2fl, S2fx (pending); S2fm and S2qm (done, added because no row carried the builds).
+
+## Progress, 2026-12-16: S10a done
+
+Three command specifications, read from the requester's one-off tools at OrthodoxLLM `origin/main` `bb50f4f1`
+(as data; nothing written there): `docs/design/survey-basis-tally.spec.md` (item 7, `survey-basis`),
+`docs/design/survey-review-page.spec.md` (item 11, `survey-review`) and `docs/design/survey-reread-sweep.spec.md`
+(item 12, `survey-sweep`). None needs a contract change if its input file is named on the command line; each spec
+marks where a `study.json` field would instead be a new contract version question. The item 7 spec recommends
+not building the operator sign-off wrapper as a bridge command, since agents may not sign (1.4, 6.2).
+S10b (the operator's rulings) is next.
