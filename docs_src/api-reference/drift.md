@@ -237,6 +237,19 @@ ref = main
 
 ---
 
+### `previous_lock_pin(root, current_pin)`
+
+The most recent `researchteam` commit SHA in `toolchain.lock`'s git history that differs from `current_pin`. Checks `HEAD` first (catching an uncommitted `toolchain.lock` bump), then walks up to 20 recent commits touching `toolchain.lock` (catching a committed bump). Used by `_update_cmd._is_pristine_at_pin` when `toolchain.lock` was already bumped to the target ref before `researchteam update` ran.
+
+**Args:**
+
+- `root` (`Path`) — Repository root.
+- `current_pin` (`str`) — Current `researchteam` pin SHA from `toolchain.lock`.
+
+**Returns:** `str | None` — The previous `researchteam` SHA, or `None` outside git, on git error/timeout, or when no earlier differing pin exists.
+
+---
+
 ### `bridge_frameworks(root)`
 
 Frameworks with a copilot-vscode bridge recorded under `references/bridges/`, from directory names of the form `copilot-vscode-to-<framework>`.

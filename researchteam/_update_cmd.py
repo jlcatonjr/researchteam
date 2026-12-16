@@ -26,7 +26,7 @@ from ._manifest import (
     load_layer2_keep,
     managed_files_for,
 )
-from ._drift import NOTES_HEADING_RE, clean, comparable_body, is_safe_ref, pinned_ref
+from ._drift import NOTES_HEADING_RE, clean, comparable_body, is_safe_ref, pinned_ref, previous_lock_pin
 from ._fetch import fetch_raw, fetch_raw_bytes
 from . import _frozen_snapshot as _snap
 
@@ -93,6 +93,16 @@ def _reconcile_above_notes(rel_path: str, local: str, remote: str) -> tuple[str 
     return new, diff
 
 
+_PREV_PIN_CACHE: dict[tuple[str, str], str | None] = {}
+
+
+def _cached_previous_lock_pin(root: Path, current_pin: str) -> str | None:
+    key = (str(root), current_pin)
+    if key not in _PREV_PIN_CACHE:
+        _PREV_PIN_CACHE[key] = previous_lock_pin(root, current_pin)
+    return _PREV_PIN_CACHE[key]
+
+
 def _is_pristine_at_pin(
     root: Path,
     rel_path: str,
@@ -107,17 +117,45 @@ def _is_pristine_at_pin(
     Returns ``(verdict, detail)``: ``True`` when it matches the pinned upstream (an un-customised
     file, safe to upgrade), ``False`` when the repo changed it, ``None`` when that cannot be told
     (an odd ref, a failed fetch).
+
+    When ``toolchain.lock`` was already bumped to the target ``ref`` before ``update`` ran (the
+    standard release-locked upgrade order), comparing against the bumped lock would compare local
+    against the new upstream and flag every changed file as customised. In that case, fall back to
+    the previous ``researchteam`` pin recorded in ``toolchain.lock``'s git history.
     """
+    from ._release import read_lock_pin
     pin, how = pinned_ref(root)
     if not is_safe_ref(pin):
         return None, f"the pinned ref {clean(pin)!r} ({how}) is not a plain commit or name"
+    lock_tag = None
+    if how == "toolchain.lock pin":
+        lock_info = read_lock_pin(root, "researchteam")
+        lock_tag = lock_info[2] if lock_info else None
+    same_as_target = (pin == ref) or (lock_tag is not None and lock_tag == ref)
     try:
-        pinned = remote if pin == ref else fetch_raw(UPSTREAM_REPO, pin, rel_path)
+        pinned = remote if same_as_target else fetch_raw(UPSTREAM_REPO, pin, rel_path)
     except RuntimeError as exc:
         return None, f"could not fetch upstream @{pin[:12]} ({clean(exc)})"
-    if normalize is not None:
-        return normalize(local) == normalize(pinned), f"upstream @{pin[:12]}"
-    return local == pinned, f"upstream @{pin[:12]}"
+    same = (lambda a, b: normalize(a) == normalize(b)) if normalize is not None else (lambda a, b: a == b)
+    if same(local, pinned):
+        return True, f"upstream @{pin[:12]}"
+    if how == "toolchain.lock pin" and (same_as_target or same(pinned, remote)):
+        prev_pin = _cached_previous_lock_pin(root, pin)
+        if prev_pin is not None:
+            if not is_safe_ref(prev_pin):
+                return (
+                    None,
+                    f"the previous pinned ref {clean(prev_pin)!r} (toolchain.lock history) "
+                    "is not a plain commit or name",
+                )
+            try:
+                prev_pinned = fetch_raw(UPSTREAM_REPO, prev_pin, rel_path)
+            except RuntimeError as exc:
+                return None, f"could not fetch previous upstream @{prev_pin[:12]} ({clean(exc)})"
+            if same(local, prev_pinned):
+                return True, f"previous upstream @{prev_pin[:12]}"
+            return False, f"upstream @{prev_pin[:12]} and @{pin[:12]}"
+    return False, f"upstream @{pin[:12]}"
 
 
 def _above_notes_pristine(root: Path, rel_path: str, local: str, ref: str,
@@ -324,6 +362,7 @@ def _run_update_body(
 ) -> None:
     global _BACKUP_STAMP
     _BACKUP_STAMP = _new_backup_stamp()  # one backup folder per run
+    _PREV_PIN_CACHE.clear()
     if layer1_only and layer2_only:
         sys.exit("[researchteam] --layer1-only and --layer2-only are mutually exclusive.")
 

@@ -186,9 +186,22 @@ Verify a signed release tag and return its tag object and peeled commit. Checks 
 
 ---
 
+### `parse_lock_pin(text, name)`
+
+Parse one tool's pin from `toolchain.lock` text. When a line appears more than once, the last one wins.
+
+**Args:**
+
+- `text` (`str`) — Raw contents of a `toolchain.lock` file.
+- `name` (`str`) — Tool name, e.g. `"researchteam"` or `"agentteams"`.
+
+**Returns:** `tuple[str, str, str | None] | None` — `(owner/repo, sha, tag or None)`; `None` if `text` has no `<name>=...@...` line. A `<name>.tag=` line without a pin line also yields `None`.
+
+---
+
 ### `read_lock_pin(root, name)`
 
-Read one tool's pin from `<root>/toolchain.lock`. When a line appears more than once, the last one wins.
+Read one tool's pin from `<root>/toolchain.lock` (delegates parsing to `parse_lock_pin`). When a line appears more than once, the last one wins.
 
 **Args:**
 

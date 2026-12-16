@@ -5,7 +5,7 @@
 
 - Modules mapped: **23**
 - Packages: **2**
-- Internal import edges: **45**
+- Internal import edges: **46**
 - Distinct external dependencies: **1**
 
 ---
@@ -52,9 +52,9 @@ Every module, coloured by package (full adjacency in the table below).
 | `researchteam._manifest` | — | `researchteam._adopt`, `researchteam._doctor_cmd`, `researchteam._init_cmd`, `researchteam._personalize`, `researchteam._update_cmd`, `researchteam.cli` |
 | `researchteam._notes` | — | `researchteam._update_cmd` |
 | `researchteam._personalize` | `researchteam._manifest` | `researchteam._adopt`, `researchteam._drift`, `researchteam._init_cmd`, `researchteam._update_cmd`, `researchteam.cli` |
-| `researchteam._release` | — | `researchteam._doctor_cmd`, `researchteam._drift`, `researchteam._term_core_upstream`, `researchteam.cli` |
+| `researchteam._release` | — | `researchteam._doctor_cmd`, `researchteam._drift`, `researchteam._term_core_upstream`, `researchteam._update_cmd`, `researchteam.cli` |
 | `researchteam._term_core_upstream` | `researchteam._release` | `researchteam._update_cmd` |
-| `researchteam._update_cmd` | `researchteam._agentteams_provenance`, `researchteam._drift`, `researchteam._fetch`, `researchteam._frozen`, `researchteam._frozen_snapshot`, `researchteam._manifest`, `researchteam._notes`, `researchteam._personalize`, `researchteam._term_core_upstream` | `researchteam._doctor_cmd`, `researchteam.cli` |
+| `researchteam._update_cmd` | `researchteam._agentteams_provenance`, `researchteam._drift`, `researchteam._fetch`, `researchteam._frozen`, `researchteam._frozen_snapshot`, `researchteam._manifest`, `researchteam._notes`, `researchteam._personalize`, `researchteam._release`, `researchteam._term_core_upstream` | `researchteam._doctor_cmd`, `researchteam.cli` |
 | `researchteam._workflow_sync` | — | `researchteam.cli` |
 | `researchteam.cli` | `researchteam`, `researchteam._doctor_cmd`, `researchteam._drift`, `researchteam._fetch`, `researchteam._init_cmd`, `researchteam._manifest`, `researchteam._personalize`, `researchteam._release`, `researchteam._update_cmd`, `researchteam._workflow_sync`, `researchteam.referee._cmd` | `researchteam.__main__` |
 | `researchteam.referee` | — | — |
@@ -275,6 +275,7 @@ digraph "researchteam architecture" {
         "researchteam._manifest",
         "researchteam._notes",
         "researchteam._personalize",
+        "researchteam._release",
         "researchteam._term_core_upstream"
       ],
       "external": [],
@@ -478,6 +479,10 @@ digraph "researchteam architecture" {
     {
       "source": "researchteam._update_cmd",
       "target": "researchteam._personalize"
+    },
+    {
+      "source": "researchteam._update_cmd",
+      "target": "researchteam._release"
     },
     {
       "source": "researchteam._update_cmd",
