@@ -73,7 +73,8 @@ Each prints `REFUSED: <message>` and exits 1 (`survey_core.refuse`).
 - `REFUSED: no outcome has an evidence-attribute source; nothing to tally`
 - `REFUSED: evidence format "plugin": <reason the reader failed>` (a reader plug-in that cannot supply
   `basis` and `reporter` is refused, never defaulted)
-- `REFUSED: <out> exists with other bytes` / `REFUSED: <out> is outside the study's folder`
+- `REFUSED: <out> exists with other bytes` / `REFUSED: <out> is outside the study's folder, or is
+  reached through a symbolic link` / `... is outside the repository` / `... is not an allowed path`
 
 ## 4. What stays study-specific
 

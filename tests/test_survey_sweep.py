@@ -206,6 +206,12 @@ def test_the_note_and_downgraded_from_change_no_input_byte(tmp_path):
     path.write_text(text.replace("SECRETNOTE coder-a says for,SECRETDOWN quoted", "other,"), encoding="utf-8")
     assert prepared(one)[0].read_bytes() == prepared(two)[0].read_bytes()
     assert names(one, "blind") == names(two, "blind")
+    # The records differ only in the hash of the evidence file, which the module's text and the contract note say.
+    (a,), (b,) = ([json.loads(p.read_text()) for p in (r / STUDY_REL / "blind").glob("*" + sp.SUFFIX)]
+                  for r in (one, two))
+    changed = [x["path"] for x, y in zip(a["inputs"], b["inputs"]) if x != y]
+    assert changed == [f"{STUDY_REL}/rows/evidence.csv"]
+    assert {**a, "inputs": 0} == {**b, "inputs": 0}
 
 
 def test_a_failed_check_is_refused_without_its_findings(tmp_path):
@@ -467,7 +473,7 @@ def test_a_result_that_is_not_a_json_list_is_refused(tmp_path):
 @pytest.mark.parametrize("change, why", [
     ({"question": "why"}, "/question: "), ({"classes": []}, "/classes: "), ({"id": "Not A Slug"}, "/id: "),
     ({"confidence": ["high", "high"]}, "/confidence: a value is given twice"),
-    ({"classes": ["a‮b"]}, "/classes: a value holds a control"),
+    ({"classes": ["a\u202eb"]}, "/classes: a value holds a control"),
     ({"classes": ["a\ud800"]}, "/classes: a value holds a control")])
 def test_a_bad_sweep_file_is_refused(tmp_path, change, why):
     root = repo(tmp_path)
@@ -518,8 +524,9 @@ def test_compare_sets_two_parts_and_three_readers_side_by_side(tmp_path):
                               ("cleo", 1, "on-slack")):
         result = readings_of(paths[part], cls)
         result[0].update(reading='=1+1, "said"\nover two lines', used_context=True)
-        write_result(root, result)
-        assert record(root, paths[part], reader)[0] == 0
+        name = f"result-{reader}-{part}.json"  # kept: the readings' record names it (4.6)
+        write_result(root, result, name)
+        assert record(root, paths[part], reader, name)[0] == 0
     before = tree(root)
     code, out, _ = compare(root)
     assert code == 0, out
@@ -549,6 +556,93 @@ def test_compare_refuses_a_key_with_an_unread_part(tmp_path):
     assert record(root, one)[0] == 0
     digest = hashlib.sha256(two.read_bytes()).hexdigest()
     refused(root, f"key's input hash {digest} matches no readings file", call=lambda: compare(root))
+
+
+def _edit(path):
+    path.write_bytes(path.read_bytes() + b"\n")
+
+
+@pytest.mark.parametrize("draft", [False, True])
+@pytest.mark.parametrize("changed, stale, call", [
+    ("rows/attribution.csv", "blind", record), ("rows/codes-slack_bell.csv", "hidden", lambda r, _p: compare(r)),
+    ("result.json", "readings", lambda r, _p: compare(r))])
+def test_a_file_made_from_other_bytes_is_out_of_date(tmp_path, draft, changed, stale, call):
+    """Rule 4.6: refused, and in a draft study reported."""
+    def status(spec):
+        spec["status"] = "draft" if draft else "active"
+    root = repo(tmp_path, mutate=status)
+    (path,) = prepared(root)
+    write_result(root, readings_of(path))
+    if call is not record:
+        assert record(root, path)[0] == 0
+    _edit(root / STUDY_REL / changed)
+    rel = f"{STUDY_REL}/{stale}/{names(root, stale)[0]}"
+    if draft:
+        code, out, _ = call(root, path)
+        assert code == 0 and f"reported: the record of {rel} does not match its inputs" in out
+    else:
+        out = refused(root, f"{rel} is out of date: its record does not match the files it was made from (4.6); make "
+                      "it again in an empty folder", call=lambda: call(root, path))
+    assert f"{STUDY_REL}/{changed}" in out and "SECRET" not in out
+
+
+@pytest.mark.parametrize("mode, flag", [
+    ("record", "--record"), ("record", "--sweep"), ("record", "--input-file"), ("record", "--readings-dir"),
+    ("compare", "--key-file"), ("compare", "--readings-dir"), ("compare", "--report-file")])
+@pytest.mark.parametrize("given, why", [
+    ("../../../../../x.csv", "is outside the repository"),
+    ("repo:x.csv", "is outside the study's folder, or is reached through a symbolic link")])
+def test_every_path_given_stays_in_the_study(tmp_path, mode, flag, given, why):
+    root = repo(tmp_path)
+    (path,) = prepared(root)
+    write_result(root, readings_of(path))
+    args = {"record": {"--record": "result.json", "--sweep": "sweep.json", "--input-file": f"blind/{path.name}",
+                       "--reader": "anna", "--readings-dir": "readings"},
+            "compare": {"--compare": None, "--key-file": f"hidden/{names(root, 'hidden')[0]}",
+                        "--readings-dir": "readings", "--report-file": "report.csv"}}[mode]
+    line = [x for k, v in {**args, flag: given}.items() for x in (k, v) if x is not None]
+    refused(root, f"{given} {why}", *line)
+
+
+def test_a_file_the_clean_up_cannot_remove_is_named(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    (path,) = prepared(root)
+    write_result(root, readings_of(path))
+    real, calls, unlink = os.link, [], os.unlink
+
+    def link(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == 2:
+            raise OSError(5, "invented failure")
+        return real(*args, **kwargs)
+
+    def stuck(name, *args, **kwargs):
+        if str(name).endswith(".readings.jsonl"):
+            raise OSError(1, "invented")
+        return unlink(name, *args, **kwargs)
+    monkeypatch.setattr(sp, "DIR_FD_WRITES", False)
+    monkeypatch.setattr(os, "link", link)
+    monkeypatch.setattr(os, "unlink", stuck)
+    code, out, _ = record(root, path)
+    left = names(root, "readings")
+    assert code == 1 and len(left) == 1
+    assert out.splitlines()[-1].endswith(f"remove what this run left: {STUDY_REL}/readings/{left[0]}")
+
+
+def test_the_clean_up_leaves_a_file_another_process_put_there(tmp_path, monkeypatch):
+    (tmp_path / "t1").write_text("mine", encoding="utf-8")
+    real = os.link
+
+    def link(src, dst, **kwargs):
+        if str(dst).endswith("two"):
+            (tmp_path / "one").unlink()
+            (tmp_path / "one").write_text("theirs", encoding="utf-8")
+            raise OSError(5, "invented failure")
+        return real(src, dst, **kwargs)
+    monkeypatch.setattr(os, "link", link)
+    with pytest.raises(OSError):
+        sp._land([(str(tmp_path / "t1"), str(tmp_path / n), None) for n in ("one", "two")], True)
+    assert (tmp_path / "one").read_text(encoding="utf-8") == "theirs"
 
 
 def test_compare_refuses_changed_or_foreign_files(tmp_path):

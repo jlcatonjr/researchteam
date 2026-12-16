@@ -103,6 +103,10 @@ codes stays an operator ruling and a normal coding step.
 - `REFUSED: --key-dir <dir> and --input-dir <dir> are the same folder or one contains the other`
 - `REFUSED: <file> exists with other bytes` (prepare: input, key or record)
 - `REFUSED: the row files fail their checks; run survey-validate`
+- `REFUSED: the study's final codes cannot be worked out; run survey-finalize` (added in the build: the key needs them)
+- `REFUSED: selection <id> has no evidence row to read` / `REFUSED: --parts <n> is more than the <m> evidence row(s)
+  selected` (added in the build)
+- `REFUSED: <file> is out of date: ...` (added in the build, record and compare: rule 4.6)
 - `REFUSED: result covers <n> of <m> input rows` / `... row <i>: evidence_id <x>, expected <y>` /
   `... row <i>: unit_id <x>, expected <y>`
 - `REFUSED: row <i>: class <c> is not declared` / `... confidence <c> is not declared`

@@ -82,6 +82,7 @@ survey-review <project> <items file> --out <file.html>
 - `REFUSED: item <id>: pattern <p> matches no evidence row`
 - `REFUSED: item <id>: pattern <p> ran for more than 30 s and was stopped; write a simpler pattern` (the limit is the
   tool's choice, not ruled)
+- `REFUSED: item <id>: pattern <p> was not finished: the patterns together ran for more than 300 s; ...` (the same)
 - `REFUSED: <path> is outside the repository` (rule 1.6: an absolute path, a `..` segment or a link out; files
   named in `study.json`, `repo:` paths included, are read wherever rule 1.6 allows)
 - `REFUSED: <path> is outside the study's folder` (the command's own choice beyond rule 1.6, for the files

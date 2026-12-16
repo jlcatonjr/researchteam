@@ -8,11 +8,14 @@ evidence, codes, adjudications or rulings, and a second reading is never a codes
     :data:`INPUT_FIELDS` per evidence row in code-point order of ``evidence_id``, or N consecutive slices of it; and,
     in the other folder, the key: each row's final codes (Q4a), worked out as ``survey-finalize`` works them out.
 
-    **Blinding.** The inputs, their names, their records and the output hold nothing that depends on a code, a coder,
-    an adjudication, an evidence ``note`` or ``downgraded_from``. An input's record does not list the codes and
-    adjudications files or the selection file, whose name may say why its rows were chosen; the key's record lists them
-    all. The output does not say where the key is, and a refusal prints no finding of a row check, because a finding
-    may quote a code or a note. The key's name is a hash of the inputs' hashes, never of codes, which could be guessed
+    **Blinding.** The inputs, their names, their records and the output show no code, coder, adjudication, evidence
+    ``note`` or ``downgraded_from``, and nothing in them depends on a code, a coder or an adjudication. An input's
+    record does list the hash of the whole evidence file, which covers ``note`` and ``downgraded_from``: it can confirm
+    a guess only for someone who has the rest of that file. The record does not list the codes and adjudications files
+    or the selection file, whose name may say why its rows were chosen (an exception to 4.6); the key's record lists
+    them all. A successful run does not say where the key is. A refusal prints no finding of a row check, because a
+    finding may quote a code or a note, but it may name the selection file or ``--key-dir``: keep this command's
+    output from the readers. The key's name is a hash of the inputs' hashes, never of codes, which could be guessed
     from it.
 
 ``<project> --record <result file> --sweep <sweep file> --input-file <file> --reader <name> --readings-dir <dir>``
@@ -24,6 +27,9 @@ evidence, codes, adjudications or rulings, and a second reading is never a codes
 ``<project> --compare --key-file <file> --readings-dir <dir> --report-file <file.csv>``
     Writes the final codes and every reader's reading of each key row side by side, and prints each reader's counts by
     class. It judges nothing.
+
+``--record`` and ``--compare`` refuse a file of this command whose record no longer matches the files it was made from
+(4.6); in a draft study they report it and go on. So keep every result file, each under its own name.
 
 Every file is created, never replaced: one that is there with the same bytes is "unchanged" (a readings file is refused
 even so), and one with other bytes is refused. Row numbers in messages count from 1.
@@ -51,8 +57,8 @@ from survey_core import (  # noqa: E402
 from survey_final import finalise, locate_given, study_units  # noqa: E402
 from survey_finalize import InputRefused, open_rows, require_readable_evidence, require_spec  # noqa: E402
 from survey_provenance import (  # noqa: E402
-    MAX_INPUT_BYTES, SUFFIX, WriteRefused, check_output_target, check_record_shape, check_writable, make_record,
-    record_bytes, record_rel, write_all,
+    MAX_INPUT_BYTES, SUFFIX, WriteRefused, check_current, check_output_target, check_record_shape, check_writable,
+    make_record, record_bytes, record_rel, write_all,
 )
 from survey_spec import NONEMPTY, SLUG, Arr, Obj, R, Str, check_shape, load_study  # noqa: E402
 from survey_tables import rows_from_bytes  # noqa: E402
@@ -134,7 +140,8 @@ def has_fields(doc, fields: tuple, texts: tuple) -> bool:
 
 def read_own(study, rel: str, what: str, name: str, fields: tuple, texts: tuple) -> tuple:
     """``(rows, bytes)`` of a JSON Lines file this command wrote, its record beside it (4.6); refused when the file
-    has another shape, or the record is missing or another output's."""
+    has another shape, the record is missing or another output's, or, unless the study is a draft, an input the record
+    lists is no longer what it was."""
     data = read_given(study, rel, what)
     record, errors = read_contained(study, record_rel(rel), MAX_JSON_BYTES, what)
     doc, errors = (None, errors) if errors else load_json_strict(record, rel)
@@ -150,6 +157,15 @@ def read_own(study, rel: str, what: str, name: str, fields: tuple, texts: tuple)
         rows.append(row)
     if not rows or not data.endswith(b"\n") or len({r["evidence_id"] for r in rows}) != len(rows):
         raise InputRefused(f"{rel} is not {name} {TOOL} wrote")
+    current = check_current(study.repo_root, record_rel(rel), TOOL, study.spec["schema_version"])
+    if not current.built:
+        for why in current.reasons:
+            print(safe(f"note: {why}"))
+        if study.spec["status"] != "draft":
+            raise InputRefused(f"{rel} is out of date: its record does not match the files it was made from (4.6); "
+                               "make it again in an empty folder")
+        print(safe(f"reported: the record of {rel} does not match its inputs; a draft study goes on all the same "
+                   "(4.6)"))
     return rows, data
 
 
@@ -168,6 +184,8 @@ def create(study, items: list, guards: dict, *, hidden: dict | None = None, fres
     guards, states, todo = dict(guards), {}, []
     for rel, body in items:
         name = hidden.get(rel, rel)
+        if len(body) > MAX_INPUT_BYTES:
+            raise InputRefused(f"{name} would be larger than {MAX_INPUT_BYTES} bytes")
         path = study.repo_root.joinpath(*rel.split("/"))
         try:
             check_output_target(study, rel)
@@ -194,7 +212,10 @@ def create(study, items: list, guards: dict, *, hidden: dict | None = None, fres
         raise InputRefused("a file changed or appeared while this run was being prepared; nothing was written"
                            if hidden else str(exc)) from exc
     except OSError as exc:
-        raise InputRefused(f"the files could not be created: {reason(exc)}; nothing was written") from exc
+        left = [hidden.get(rel, rel) for rel, _body in todo
+                if os.path.lexists(study.repo_root.joinpath(*rel.split("/")))]
+        raise InputRefused(f"the files could not be created: {reason(exc)}; " + (
+            f"remove what this run left: {', '.join(left)}" if left else "nothing was written")) from exc
     return states
 
 

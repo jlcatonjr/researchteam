@@ -294,7 +294,7 @@ A pass proves the copy matches the manifest, not that the manifest matches upstr
 
 The specification validator, the gates and the ledger checks of the position-survey contract
 ([`docs/survey-toolkit.md`](https://github.com/jlcatonjr/researchteam/blob/main/docs/survey-toolkit.md), version 1,
-sections 3, 6.1, 6.2 and 7). Standard library only, Python 3.10 to 3.13; no network, no clock. The child
+sections 3, 6.1, 6.2 and 7). Standard library only, Python 3.10 to 3.13; no network and no clock, except in `survey_fetch.py`. The child
 processes are `survey_verify.py`'s agentteams check (step F), the matching children that `survey_plan_launch.py`
 starts for `survey-queryplan` and `survey-review`, and the `git` calls of `check_manifest_archive.py` (run in CI).
 The modules import one another by file name, and each command puts its own folder on `sys.path`, so the bridge runs
@@ -310,14 +310,14 @@ them with `python3 -B -I`.
 | `survey_validate.py`, `survey_status.py`, `survey_manifest.py` | The three commands |
 | `survey_tables.py` | Step B. The shared CSV reader of section 4, the bucket-table checks and bucketer (4.8), and the year and period rule |
 | `survey_attribution.py` | Step B. The attribution file's checks (4.3) |
-| `survey_provenance.py` | Step B part 2. The provenance record of 4.6 (`make_record`, `gate_entries`, `check_record_shape`, `check_current`, which also treats a recorded-absent input that is now there as stale), where an output may go (`check_output_target`: only inside the study's own folder, never a declared or covered file or inside a declared folder, not in the ledger folder, and never under `.git`, `.github` or a team location) and the one way outputs are written (`write_all`: every target checked, temporary files in the same folders, mode 0644, every target checked again, then `os.replace` in order; on Linux and macOS relative to a descriptor on the checked folder) |
+| `survey_provenance.py` | Step B part 2. The provenance record of 4.6 (`make_record`, `gate_entries`, `check_record_shape`, `check_current`, which also treats a recorded-absent input that is now there as stale), where an output may go (`check_output_target`: only inside the study's own folder, never a declared or covered file or inside a declared folder, not in the ledger folder, and never under `.git`, `.github` or a team location) and the one way outputs are written (`write_all`: every target checked, temporary files in the same folders, mode 0644, every target checked again, then `os.replace` in order, or, with `exclusive`, a hard link that never replaces a file; on Linux and macOS relative to a descriptor on the checked folder) |
 | `survey_identity.py` | Step B part 2. The project's persons, the overrides file's checks (4.4), the registry's rows, stop words and candidates |
 | `survey_registry.py` | Step B part 2. The `survey-registry` command |
 | `survey_rows.py` | Step B part 2b. The `survey-rows` command: the batch merge, and `--draft-exceptions` |
 | `survey_codes.py` | Step C. The codes and adjudications files' checks (4.2) and raw agreement between passes A and B |
 | `survey_agreement.py` | Step C. The `survey-agreement` command |
 | `survey_final.py` | Step C part 2. Final codes (4.2 lines 397-400; operator decisions D3, D4), the rollup's rules and columns (lines 403-422; D5), placing a path in the study's folder, and reading a merged id as its person through the overrides file's recorded merges (`merged_persons`, `authors`; step D ruling D, shared by the rollup and the frame) |
-| `survey_finalize.py`, `survey_rollup.py` | Step C part 2. The `survey-finalize` and `survey-rollup` commands; `survey_finalize.py` also holds the final-codes loader both later stages share (`load_final`) and the writer of several outputs at once (`write_outputs`) |
+| `survey_finalize.py`, `survey_rollup.py` | Step C part 2. The `survey-finalize` and `survey-rollup` commands; `survey_finalize.py` also holds the final-codes loader both later stages share (`load_final`) the writer of several outputs at once (`write_outputs`), and the opening steps `survey-basis`, `survey-review` and `survey-sweep` share (`require_spec`, `require_readable_evidence`, `open_rows`) |
 | `survey_cells.py` | Step D. The frame of a passage or work study (4.7): cells, columns, outcome cells, the period, attribute evidence, the cell checks, the cells `not-on-question` leaves out, and the passage list |
 | `survey_changelog.py` | Step D. The frame-change log (4.4): its entries' shape, the frame's hash, the check that the frame is the last entry's, and the entry a changed frame needs |
 | `survey_frame.py` | Step D. The `survey-frame` command |

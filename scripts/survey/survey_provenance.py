@@ -385,11 +385,13 @@ def _land(moves: list, exclusive: bool) -> None:
             except FileExistsError as exc:
                 raise WriteRefused(f"{q(os.path.basename(dst))} was created by another run; it is not "
                                    "overwritten") from exc
-            made.append((dst, dfd))
+            made.append((src, dst, dfd))
     except BaseException:
-        for dst, dfd in made:
+        for src, dst, dfd in made:
             try:
-                os.unlink(dst, dir_fd=dfd)
+                mine, there = (os.stat(n, dir_fd=dfd, follow_symlinks=False) for n in (src, dst))
+                if os.path.samestat(mine, there):  # never a file another process has put there since
+                    os.unlink(dst, dir_fd=dfd)
             except OSError:
                 pass
         raise
