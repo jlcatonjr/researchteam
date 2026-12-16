@@ -611,9 +611,9 @@ def _check_frozen_surfaces(root: Path, ok, warn, fail) -> None:
 
 
 def _check_layer2_keep(root: Path, ok, warn, fail) -> None:
-    """Report brief.json layer2_keep (validated) and warn on paths outside the repo's managed set."""
+    """Report brief.json layer2_keep (validated); warn on security-relevant and on ignored entries."""
     from ._manifest import Layer2KeepError, load_layer2_keep, managed_files_for
-    from ._update_cmd import _read_brief_profile
+    from ._update_cmd import _classify_keep, _keep_warning, _read_brief_profile
 
     try:
         kept = load_layer2_keep(root)
@@ -623,9 +623,13 @@ def _check_layer2_keep(root: Path, ok, warn, fail) -> None:
     if not kept:
         ok("layer2_keep: none.")
         return
-    ok(f"layer2_keep: {', '.join(sorted(kept))}; `update` leaves these managed files unchanged.")
-    managed = set(managed_files_for(_read_brief_profile(root)))
-    unknown = sorted(kept - managed)
-    if unknown:
-        warn(f"layer2_keep lists path(s) outside this profile's managed files: {', '.join(unknown)}.")
+    profile = _read_brief_profile(root)
+    ignored, risky = _classify_keep(root, profile, kept, managed_files_for(profile))
+    plain = sorted(kept.difference(ignored, risky))
+    if plain:
+        ok(f"layer2_keep: {', '.join(plain)}; `update` leaves these managed files unchanged.")
+    if risky:
+        warn(_keep_warning(risky))
+    if ignored:
+        warn(f"layer2_keep lists path(s) outside this profile's managed files: {', '.join(ignored)}.")
 

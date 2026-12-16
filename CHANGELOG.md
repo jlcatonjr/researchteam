@@ -5,6 +5,16 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### update and doctor (`layer2_keep` warns on security-relevant files; issue #370)
+
+- **`researchteam update` and `researchteam doctor` warn when `layer2_keep` holds a security-relevant file**, such as
+  `scripts/sign_security_decision.py`, the `scripts/term-index-core/` set or an agent file. A kept file also misses
+  upstream's security fixes. The warning blocks nothing. `doctor` used to report these entries as OK.
+- **A `layer2_keep` entry that names the `.claude` or `.goose` copy of an agent** now stops the Notes sync into that
+  copy. Before, only the `.github` path was matched, and the entry was reported as ignored.
+- **A `layer2_keep` entry with a control or other non-printable character is refused**, like any malformed entry. In
+  `doctor` it could have erased a warning from the terminal.
+
 ## 1.6.2 (tag `v1.6.2`, on `release/1.6`)
 
 Third release of the 1.6 line: `researchteam update` recognises unmodified files by released version, and the survey

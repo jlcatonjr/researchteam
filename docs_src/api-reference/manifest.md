@@ -136,7 +136,7 @@ Before researchteam 1.0.0 these two were seeded only at `init`; `update` now syn
 
 | Strategy | Paths | Behaviour |
 |----------|-------|-----------|
-| `overwrite` (default) | every managed file not listed below | The local file is replaced wholesale with the upstream file. |
+| `overwrite` (default) | every managed file not listed below, except the `BYTE_EXACT_PREFIXES` set, which is synced as one unit | The local file is replaced wholesale with the upstream file. |
 | `fenced-preserve` | `.gitignore`, `CLAUDE.md` | Only the block between the `researchteam:managed` begin and end markers is replaced; every line outside it (for example `CLAUDE.md`'s personalized project header) is kept. |
 | `above-notes` | `.github/agents/interpretation-advisor.agent.md` | Upstream owns the file from line 1 (front matter included) down to its `## Project-Specific Notes` heading; that heading and everything after it belong to the repo. Upstream-authored Notes reach the repo through the `researchteam:notes` block (see [`notes`](notes.md)). |
 
@@ -186,6 +186,8 @@ The Markdown forms are used in `CLAUDE.md` because they are invisible when rende
 | `INIT_SCAFFOLD_REPLACEMENTS` | `{".github/workflows/agentteams-sync.yml": "agentteams-sync-derived.yml"}` | Destination path → bundled file in `researchteam/scaffold/` copied in at `init`. |
 | `INIT_RENDER_TEMPLATES` | `{"README.md": "README.template.md", "CLAUDE.md": "CLAUDE.template.md"}` | Destination path → template in `researchteam/scaffold/` rendered with `brief.json` token substitution by [`personalize`](personalize.md). |
 | `LAYER2_KEEP_KEY` | `"layer2_keep"` | Key in `brief.json` listing repo-relative layer-2 file paths to keep unchanged across `researchteam update`. |
+| `SECURITY_RELEVANT_FILES` | `frozenset` of managed paths | Files whose `layer2_keep` entry makes `update` and `doctor` warn: `CLAUDE.md`, `.gitignore`, the hook examples, and the scripts that check signatures, pins or hashes, install the toolchain, act as gates, reach the network, write signed bytes or an HTML page, or check or run a user's pattern, with the checks they import. |
+| `SECURITY_RELEVANT_PREFIXES` | agent and skill directories, plus `BYTE_EXACT_PREFIXES` | The same, for every file under these directories. |
 
 ---
 
@@ -195,11 +197,23 @@ The Markdown forms are used in `CLAUDE.md` because they are invisible when rende
 
 > *Source: `researchteam/_manifest.py`*
 
-Raised by `load_layer2_keep` when `brief.json` is unreadable/invalid JSON or `layer2_keep` contains malformed, duplicate, absolute, backslash, or traversal entries. `update` and `doctor` treat it fail-closed.
+Raised by `load_layer2_keep` when `brief.json` is unreadable/invalid JSON or `layer2_keep` contains malformed, duplicate, absolute, backslash, traversal, or non-printable entries. `update` and `doctor` treat it fail-closed.
 
 ---
 
 ## Functions
+
+### `is_security_relevant(rel_path: str) -> bool`
+
+> *Source: `researchteam/_manifest.py`*
+
+Whether holding `rel_path` in `layer2_keep` could hold back a security fix (`SECURITY_RELEVANT_FILES` or `SECURITY_RELEVANT_PREFIXES`).
+
+### `is_generic(profile: str | None) -> bool`
+
+> *Source: `researchteam/_manifest.py`*
+
+Whether `layer2_profile` names the generic profile; anything else, or none, is scholarly.
 
 ### `load_layer2_keep(root: Path) -> frozenset[str]`
 
@@ -211,7 +225,7 @@ Return the validated set of repo-relative layer-2 paths kept locally from `brief
 
 > *Source: `researchteam/_manifest.py`*
 
-Return the layer-2 managed-file set for a brief's `layer2_profile`. `update` reads the profile from `brief.json` (a missing brief, invalid JSON, an absent field or a non-string value give `None`; a brief that is not a JSON object raises) and syncs the returned list, except paths under a frozen surface and `above-notes` files kept local.
+Return the layer-2 managed-file set for a brief's `layer2_profile`. `update` reads the profile from `brief.json` (a missing brief, invalid JSON, an absent field or a non-string value give `None`; a brief that is not a JSON object raises) and syncs the returned list, except paths under a frozen surface, paths listed in `layer2_keep`, and customised or unverified `above-notes` and `overwrite` files, which are kept local.
 
 **Args:**
 

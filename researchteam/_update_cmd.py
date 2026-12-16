@@ -24,6 +24,8 @@ from ._manifest import (
     UPSTREAM_BRANCH,
     UPSTREAM_REPO,
     Layer2KeepError,
+    is_generic,
+    is_security_relevant,
     load_layer2_keep,
     managed_files_for,
 )
@@ -439,6 +441,33 @@ def _read_brief_profile(root: Path) -> str | None:
     return value if isinstance(value, str) else None
 
 
+def _classify_keep(root: Path, profile: str | None, kept: frozenset[str],
+                   managed: list[str]) -> tuple[list[str], list[str]]:
+    """``(ignored, security-relevant)`` entries of ``layer2_keep``, each sorted.
+
+    An entry has an effect when it names a managed file, or a copy of an agent that the Notes sync would write
+    (not in the generic profile, which has no Notes sync). Any other entry is ignored. Only entries with an
+    effect are reported as security-relevant. A copy of an agent whose sync is already off for another reason
+    (``researchteam_notes.exclude``, or its ``.github`` file is kept too) still counts as having one.
+    """
+    from ._notes import agents_for, surface_paths
+
+    effective = set(managed)
+    if not is_generic(profile):
+        effective |= {rel for agent in agents_for(root) for rel, _ in surface_paths(agent)}
+    return sorted(kept - effective), sorted(p for p in kept & effective if is_security_relevant(p))
+
+
+def _keep_warning(risky: list[str]) -> str:
+    """The warning ``update`` and ``doctor`` print for security-relevant ``layer2_keep`` entries."""
+    text = (f"brief.json {LAYER2_KEEP_KEY} holds security-relevant file(s): {', '.join(clean(p) for p in risky)}. "
+            "A kept file also misses upstream security fixes. Have each entry reviewed, compare the file with upstream "
+            "at each release, and remove the entry when it is no longer needed.")
+    if any(p.startswith(BYTE_EXACT_PREFIXES) for p in risky):
+        text += f" Any entry under {', '.join(BYTE_EXACT_PREFIXES)} holds that whole directory."
+    return text
+
+
 def _brief_has_placeholder(root: Path) -> bool:
     """True when brief.json still carries the scaffold placeholder identity.
 
@@ -513,8 +542,11 @@ def _run_update_body(
     updated: list[str] = []
     skipped: list[str] = []
     errors: list[str] = []
-    for path in sorted(kept - set(managed)):
+    ignored, risky = _classify_keep(root, profile, kept, managed)
+    for path in ignored:
         print(f"  [keep] brief.json {LAYER2_KEEP_KEY}: {clean(path)!r} is not a managed file for this profile; ignored.")
+    if risky:
+        print(f"  [keep] WARNING: {_keep_warning(risky)}")
     acceptable = {
         p for p in managed
         if not p.startswith(BYTE_EXACT_PREFIXES) and MERGE_STRATEGIES.get(p, "overwrite") != "fenced-preserve"
@@ -684,7 +716,7 @@ def _run_update_body(
             updated.append(rel_path)
             print(f"  Created {rel_path}")
 
-    if (profile or "scholarly").strip().lower() != "generic":
+    if not is_generic(profile):
         _sync_notes(root, ref, yes=yes, dry_run=dry_run)
 
     # Summary
@@ -1091,6 +1123,10 @@ def _sync_notes(root: Path, ref: str | None, yes: bool, dry_run: bool) -> None:
             shown = path.relative_to(root)
             if _is_frozen(shown.as_posix()):
                 print(f"  [notes] {shown}: under a frozen surface; Notes block not synced (left unchanged)")
+                continue
+            if shown.as_posix() in kept:
+                print(f"  [notes] {shown}: listed in brief.json {LAYER2_KEEP_KEY}; "
+                      "Notes block not synced (left unchanged)")
                 continue
             text = path.read_text(encoding="utf-8")
             try:

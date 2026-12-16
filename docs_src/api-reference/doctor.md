@@ -100,6 +100,12 @@ Run every check and print a report. The CLI calls it as `run_doctor(root, drift=
 - OK: lists the frozen surfaces and the paths researchteam never writes for them; or `none` when nothing is frozen now or recorded.
 - WARN (`unfreeze pending`): surfaces recorded as frozen but no longer in `brief.json`. `update` will not render into them without an operator-signed `unfreeze-<surface>` row verified by agentteams' gate.
 
+**6a. Layer-2 keep list** (`_check_layer2_keep`, always runs). Reads `layer2_keep` from `brief.json`.
+
+- OK: lists the kept files that are not security-relevant; or `none`.
+- WARN: security-relevant entries (they also miss upstream's security fixes), and entries that name no managed file.
+- FAIL: a malformed value; `update` refuses to run until it is fixed.
+
 **7. Frozen fences** (`_check_frozen_fences`, always runs, offline). Reads the shrink-guard reports `tmp/agentteams-shrink-report*.json` from the last `researchteam update`, intentional pins from `.github/agents/references/intentional-pins.json`, and first-seen dates from `tmp/frozen-fences.state.json`.
 - OK: no frozen fences recorded.
 - Summary line: OK when every frozen section is listed as intentional, WARN when any needs review.
@@ -161,6 +167,7 @@ Check 9 above. When `fail` is `None`, the leftover-bridge-agent finding is repor
 | `_workflow_runs_validate(root) -> bool` | Whether a file under `.github/workflows/` has a line, not a comment, containing `VALIDATE_COMMAND`. A file that is not UTF-8 text does not count. |
 | `_printable(text) -> str` | `text` without control characters, for a line relayed from a repository's own script. |
 | `_check_frozen_surfaces(root, ok, warn, fail) -> None` | Check 6. |
+| `_check_layer2_keep(root, ok, warn, fail) -> None` | Check 6a. |
 | `_check_frozen_fences(root, ok, warn) -> None` | Check 7. |
 | `_check_seeded_files(root, ok, warn) -> None` | Check 8. |
 

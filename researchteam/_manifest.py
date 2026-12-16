@@ -171,6 +171,11 @@ SEEDED_FILES: list[str] = []  # both former entries are managed since OrthodoxLL
 MANAGED_FILES = FRAMEWORK_MANAGED_FILES + SCHOLARLY_MANAGED_FILES
 
 
+def is_generic(profile: str | None) -> bool:
+    """Whether ``layer2_profile`` names the generic profile; anything else, or none, is scholarly."""
+    return (profile or "scholarly").strip().lower() == "generic"
+
+
 def managed_files_for(profile: str | None) -> list[str]:
     """Return the managed-file set for a brief's ``layer2_profile``.
 
@@ -178,7 +183,7 @@ def managed_files_for(profile: str | None) -> list[str]:
     absent) yields the full scholarly set, preserving the historical behaviour for every instance
     that predates the profile field.
     """
-    if (profile or "scholarly").strip().lower() == "generic":
+    if is_generic(profile):
         return list(FRAMEWORK_MANAGED_FILES)
     return list(FRAMEWORK_MANAGED_FILES) + list(SCHOLARLY_MANAGED_FILES)
 
@@ -197,6 +202,10 @@ def _normalize_keep_path(raw: object) -> str:
             f"brief.json {LAYER2_KEEP_KEY} entries must be strings, not {type(raw).__name__}"
         )
     s = raw.strip()
+    if not s.isprintable():  # an escape sequence could erase the warnings about this very list
+        raise Layer2KeepError(
+            f"brief.json {LAYER2_KEEP_KEY} entry {ascii(raw)} contains a control or other non-printable character"
+        )
     if not s or "\\" in s or s.startswith("/"):
         raise Layer2KeepError(
             f"brief.json {LAYER2_KEEP_KEY} entry {raw!r} must be a non-empty repo-relative POSIX path"
@@ -247,6 +256,56 @@ def load_layer2_keep(root: Path) -> frozenset[str]:
             raise Layer2KeepError(f"brief.json {LAYER2_KEEP_KEY} has duplicate entry {norm!r}")
         seen.append(norm)
     return frozenset(seen)
+
+
+# What `layer2_keep` should not hold without a security review: a kept file also misses upstream's security
+# fixes. Listed here are the agent instructions, the hook examples, .gitignore (its managed block ignores secrets
+# files), and the scripts that check signatures, pins or hashes, install the toolchain, act as a gate, reach the
+# network, check a user's pattern or run it in a child process, or hold the checks those scripts import
+# (paths, approvers and keys, allowed hosts), and the ones that write signed bytes or an HTML page.
+# Keeping one is allowed; `update` and `doctor` warn about it. tests/test_layer2_keep_and_preserve.py makes every
+# managed file be classified, so a new one cannot be missed.
+SECURITY_RELEVANT_PREFIXES = (
+    ".github/agents/", ".claude/agents/", ".goose/recipes/", ".claude/skills/",
+) + BYTE_EXACT_PREFIXES
+SECURITY_RELEVANT_FILES = frozenset({
+    "CLAUDE.md",
+    ".gitignore",
+    ".claude/settings.toolchain.example.json",
+    ".claude/settings.terms.example.json",
+    "scripts/sign_security_decision.py",
+    "scripts/check_toolchain.py",
+    "scripts/bootstrap_toolchain.sh",
+    "scripts/agentteams_autosync_gate.sh",
+    "scripts/validate_agentteams_update.sh",
+    "scripts/claude_researchteam_bridge.sh",
+    "scripts/check_term_core.py",
+    "scripts/term_index_engine.py",
+    "scripts/check_term_index.py",
+    "scripts/check_citation_integrity.sh",
+    "scripts/check_historical_context.sh",
+    "scripts/check_methodology_coverage.sh",
+    "scripts/check_literature_library_integrity.sh",
+    "scripts/survey/check_manifest_archive.py",
+    "scripts/survey/survey_core.py",
+    "scripts/survey/survey_fetch.py",
+    "scripts/survey/survey_gates.py",
+    "scripts/survey/survey_ledger.py",
+    "scripts/survey/survey_manifest.py",
+    "scripts/survey/survey_plan.py",
+    "scripts/survey/survey_plan_launch.py",
+    "scripts/survey/survey_provenance.py",
+    "scripts/survey/survey_queryplan.py",
+    "scripts/survey/survey_review.py",
+    "scripts/survey/survey_review_match.py",
+    "scripts/survey/survey_spec.py",
+    "scripts/survey/survey_verify.py",
+})
+
+
+def is_security_relevant(rel_path: str) -> bool:
+    """Whether holding ``rel_path`` in ``layer2_keep`` could hold back a security fix."""
+    return rel_path in SECURITY_RELEVANT_FILES or rel_path.startswith(SECURITY_RELEVANT_PREFIXES)
 
 
 # How each managed file is reconciled on update.

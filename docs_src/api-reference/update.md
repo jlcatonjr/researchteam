@@ -65,7 +65,7 @@ Merge strategies come from `_manifest.MERGE_STRATEGIES` (see [`manifest`](manife
    6. `_print_frozen_summary(root, dry_run)`.
 4. **Layer-2 sync.** Gets the profile from `brief.json` (`_read_brief_profile`), validates `layer2_keep` via `load_layer2_keep(root)` (exits non-zero on `Layer2KeepError`), and gets the file list from `managed_files_for(profile)`. `--accept-upstream` paths that are not overridable managed files (or are listed in `layer2_keep`) are reported and ignored. For each managed file:
    - Under a frozen surface: reported as `[frozen]`, skipped.
-   - Listed in `brief.json` `layer2_keep`: reported as `[keep]`, skipped without fetching (also skips the byte-exact `scripts/term-index-core/` set).
+   - Listed in `brief.json` `layer2_keep`: reported as `[keep]`, skipped without fetching (also skips the byte-exact `scripts/term-index-core/` set). Before the loop, `_classify_keep` sorts the entries: one with no effect is reported as ignored, and security-relevant ones get one `[keep] WARNING` line (`_keep_warning`).
    - Fetched with `fetch_raw(UPSTREAM_REPO, ref, rel_path)`. A `RuntimeError` is recorded as a fetch error and the loop continues.
    - **Local file missing:** created (`[dry-run] Would create` under dry run).
    - **`above-notes`:** `_reconcile_above_notes` builds upstream's head plus the local Notes tail. If the upstream copy has no Notes heading, the file is kept and counted as skipped. Unless the path is in `accept_upstream`, `_above_notes_pristine` checks whether the local head still equals upstream at the pinned commit or at a released version. A customised or unverifiable file is kept under `--yes` or `--dry-run`, with `--accept-upstream` and `layer2_keep` hints. Interactively it goes to the prompt, whose default (No) keeps it. If upstream's front matter widens `tools`/`agents`/handoffs (`_grant_widening`), the widening is printed, and under `--yes` (not dry run) the file is kept. Before writing, the previous file is backed up to `tmp/researchteam-backups/<stamp>/<rel_path>`, and under `--yes` the first 50 diff lines are printed.
@@ -241,13 +241,14 @@ Compare the front-matter grants (`_front_matter_grants`) and list each key where
 
 Write each upstream `researchteam:notes` block into every surface file its agent has in this repo (`_notes.agents_for`, `_notes.surfaces`). With `ref=None` it reads this repo's own `.github` copies; otherwise it fetches from upstream at `ref`.
 
-The run stops before touching any agent when `brief.json` `researchteam_notes.exclude` is malformed. An agent is skipped when any of these holds:
+The run stops before touching any agent when `brief.json` `researchteam_notes.exclude` or `layer2_keep` is malformed. An agent is skipped when any of these holds:
 
 - It is listed in `exclude`.
+- Its canonical `.github` file is listed in `layer2_keep`.
 - Its block is unavailable (`OSError`, `RuntimeError`, `NotesError`) or absent.
 - Its canonical file is an `above-notes` file the repo customised (`_notes_customised`). This check runs only when `ref` is set and the repo is not upstream.
 
-Each surface path under a frozen surface is skipped. Before each write the previous file is backed up to `tmp/researchteam-backups/<stamp>/`. Interactively, each file shows a diff and asks `Apply? [y/N]`. Repo-owned Notes outside the block are not touched.
+Each surface path under a frozen surface, or listed in `layer2_keep`, is skipped. Before each write the previous file is backed up to `tmp/researchteam-backups/<stamp>/`. Interactively, each file shows a diff and asks `Apply? [y/N]`. Repo-owned Notes outside the block are not touched.
 
 ### `_notes_customised(root, rel, ref, source)`
 

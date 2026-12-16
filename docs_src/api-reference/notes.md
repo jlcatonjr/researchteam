@@ -117,6 +117,10 @@ Where the upstream block lives, and where a derived repo's copilot surface keeps
 
 ---
 
+### `surface_paths(agent)`
+
+`(repo-relative path, indent)` of every surface `agent` can have, whether or not the file exists.
+
 ### `surfaces(root, agent)`
 
 Every surface file of `agent` present in the repo, with the indent the block uses there. Candidates are `.github/agents/<agent>.agent.md` (indent `""`), `.claude/agents/<agent>.md` (indent `""`) and `.goose/recipes/<agent>.yaml` (indent `"  "`). A file is included only if it exists and `inside(root, path)` is true.

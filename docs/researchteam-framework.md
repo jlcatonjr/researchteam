@@ -184,7 +184,15 @@ For example, a bridge-generated `.claude` advisor stub has none, so it is skippe
 - **`layer2_keep`** (optional array of repo-relative file paths, e.g. `["scripts/sign_security_decision.py"]`).
   Managed files listed here are never fetched or written by `researchteam update` (including the
   byte-exact `scripts/term-index-core/` set and `researchteam:notes` syncing for kept agents), even
-  with `--accept-upstream`. Malformed values fail closed (`update` refuses to run; `doctor` fails).
+  with `--accept-upstream`. An entry naming the `.claude` or `.goose` copy of such an agent stops the Notes
+  sync into that copy only. Malformed values fail closed (`update` refuses to run; `doctor` fails).
+  A kept file also misses upstream's security fixes, so `update` and `doctor` **warn** when the list holds
+  a security-relevant file: agent files and skills, `CLAUDE.md`, `.gitignore`, the hook examples, the
+  `scripts/term-index-core/` set, and the scripts that check signatures, pins or hashes, install the toolchain,
+  act as gates, reach the network, write signed bytes or an HTML page, or check or run a user's pattern, with the
+  checks they import
+  (`SECURITY_RELEVANT_FILES` and `SECURITY_RELEVANT_PREFIXES` in `researchteam/_manifest.py`). The warning
+  blocks nothing. Have such an entry reviewed like a security change.
 - **`methodology_coverage`** (optional object). Tells `scripts/check_methodology_coverage.sh` (and
   `scripts/check_historical_context.sh`, which reads the same maps) where
   interpretation maps live. `units_dir` is the directory whose subdirectories are the units
