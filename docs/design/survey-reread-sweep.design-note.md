@@ -51,12 +51,14 @@ Read at OrthodoxLLM `origin/main`, commit `bb50f4f1`, with `git show`, as data. 
 One command, three modes, run in order.
 
 ```
-survey-sweep <project> --prepare <selection file> --out <input dir> --key <key dir> [--parts N]
-survey-sweep <project> --record <result file> --sweep <sweep file> --input <input file> --reader <name> --out <readings dir>
-survey-sweep <project> --compare --key <key file> --readings <readings dir> --out <report file>
+survey-sweep <project> --prepare <selection file> --input-dir <dir> --key-dir <dir> [--parts N]
+survey-sweep <project> --record <result file> --sweep <sweep file> --input-file <file> --reader <name> --readings-dir <dir>
+survey-sweep <project> --compare --key-file <file> --readings-dir <dir> --report-file <file>
 ```
 
-`--sweep` names the study's declaration of classes and confidence levels (Q1 (a)).
+`--sweep` names the study's declaration of classes and confidence levels (Q1 (a)). Each flag has one meaning:
+`--input-dir` and `--key-dir` are folders `--prepare` writes into; `--input-file` and `--key-file` are single files
+it wrote; `--readings-dir` is the folder of readings files; `--report-file` is the comparison's output.
 
 **`--prepare`.**
 - *Selection file* (CSV, written by a person, rule 1.3): `unit_id` or `evidence_id`, one column, one per line.
@@ -69,15 +71,18 @@ survey-sweep <project> --compare --key <key file> --readings <readings dir> --ou
   N consecutive slices, each hash-named.
 - *Key* (JSON Lines) in **a different folder** from the input: per row, the input file's hash, `evidence_id`,
   `unit_id`, and per coded outcome the `final` code and its `evidence_ids`, plus the codes file's SHA-256.
-  `--key` must not equal or contain `--out`, nor the reverse.
+  `--key-dir` must not equal or contain `--input-dir`, nor the reverse.
 - Provenance (4.6) beside each file. The input's record lists no codes file; the key's does.
+- *Existing files.* An input, key or record that already exists with the same bytes is left as it is and reported
+  `unchanged` (exit 0). One that exists with other bytes is refused; nothing is written. This matches
+  `survey-packets`, `survey-basis --out` and `survey-review`.
 
 **`--record`.**
-- *Result file:* JSON list, one object per input row, in input order: `evidence_id, class, reading,
-  used_context, confidence`.
-- *Checks:* every input row present once, in order; `evidence_id`s equal; `class` among the declared classes
-  (Q2); `reading` not empty; `used_context` boolean; `confidence` among the declared levels.
-- *Writes* `<readings dir>/<input hash>.<reader>.readings.jsonl`, with provenance naming the input file's hash.
+- *Result file:* JSON list, one object per input row, in input order: `evidence_id, unit_id, class, reading,
+  used_context, confidence`. `evidence_id` and `unit_id` are the row keys; both are copied from the input row.
+- *Checks:* every input row present once, in order; each row's `evidence_id` and `unit_id` equal the input
+  row's; `class` among the declared classes (Q2); `reading` not empty; `used_context` boolean; `confidence` among the declared levels.
+- *Writes* `<readings-dir>/<input hash>.<reader>.readings.jsonl`, with provenance naming the input file's hash.
   **Never overwrites:** an existing readings file for that input and reader is refused. A second reader is a
   second file. It never writes the evidence, codes, adjudications, rulings or the key.
 
@@ -85,7 +90,8 @@ survey-sweep <project> --compare --key <key file> --readings <readings dir> --ou
 and each second reading side by side, plus counts by class. It judges nothing and changes no code. Any change to
 codes stays an operator ruling and a normal coding step.
 
-**Exit codes.** 0 written; 1 refused; 2 usage error.
+**Exit codes.** 0 written or unchanged; 1 refused; 2 usage error (a missing, repeated or malformed flag, as
+`survey_core.usage_exit`).
 
 ## 3. Refusals
 
@@ -93,13 +99,20 @@ codes stays an operator ruling and a normal coding step.
 
 - `REFUSED: selection <id> is not a unit or evidence id of the study`
 - `REFUSED: selection is empty` / `REFUSED: selection names <id> twice`
-- `REFUSED: --key <dir> and --out <dir> are the same folder or one contains the other`
+- `REFUSED: --key-dir <dir> and --input-dir <dir> are the same folder or one contains the other`
+- `REFUSED: <file> exists with other bytes` (prepare: input, key or record)
 - `REFUSED: the row files fail their checks; run survey-validate`
-- `REFUSED: result covers <n> of <m> input rows` / `... row <i>: evidence_id <x>, expected <y>`
+- `REFUSED: result covers <n> of <m> input rows` / `... row <i>: evidence_id <x>, expected <y>` /
+  `... row <i>: unit_id <x>, expected <y>`
 - `REFUSED: row <i>: class <c> is not declared` / `... confidence <c> is not declared`
 - `REFUSED: <readings file> exists; a reading is never overwritten`
 - `REFUSED: key's input hash <h> matches no readings file` (compare)
-- `REFUSED: <path> is outside the study's folder` (every path; rule 1.6)
+- `REFUSED: <path> is outside the repository` (rule 1.6: every path read or written stays inside the
+  repository; an absolute path, a `..` segment or a link out is refused; a `repo:` path in `study.json`, such as
+  an evidence file named `repo:...`, is allowed)
+- `REFUSED: <path> is outside the study's folder` (the command's own choice beyond rule 1.6, for the files it
+  writes and the files given on its command line: `--input-dir`, `--key-dir`, `--readings-dir`, `--report-file`,
+  the selection, sweep and result files. Files named in `study.json` are read wherever rule 1.6 allows)
 
 ## 4. What stays study-specific
 
@@ -155,10 +168,14 @@ The classes are a study rule (rule 1.1: no tool carries a topic constant). Two w
 
 - Invented study: `--prepare` writes input and key; no input byte contains a code, coder, adjudication or
   evidence `note`.
-- `--key` equal to, inside, or containing `--out`: refused.
+- `--key-dir` equal to, inside, or containing `--input-dir`: refused.
+- `--prepare` run twice: second run reports `unchanged`, exit 0; an existing input or key with other bytes:
+  refused, nothing written.
+- Evidence file named `repo:...` in `study.json`: read; a command-line path outside the study's folder, or any
+  path outside the repository: refused.
 - Input name is hash-based and names no part or pass; `--parts 2` gives two slices covering all rows once.
 - Same inputs twice: identical bytes (rule 1.5); input provenance lists no codes file.
-- `--record`: missing row, extra row, wrong order, unknown class, empty reading, non-boolean `used_context`:
+- `--record`: missing row, extra row, wrong order, mismatched `evidence_id` or `unit_id`, unknown class, empty reading, non-boolean `used_context`:
   each refused.
 - `--record` twice for the same reader: second refused; a second reader: a second file.
 - After `--record`, evidence, codes and adjudications are byte-unchanged.

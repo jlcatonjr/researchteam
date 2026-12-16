@@ -54,7 +54,9 @@ survey-basis <project> [--max-share <fraction>] [--out <file>]
   `--max-share`, no share is judged (see Q2).
 - **`--out`.** Optional JSON file inside the study's folder, canonical JSON, with a `provenance` field (4.6).
   An existing file with other bytes is refused, as `survey-packets` does.
-- **Exit codes.** 0: report printed (warnings allowed). 1: refused. 2: usage error.
+- **Exit codes.** 0: report printed (warnings allowed). 1: refused. 2: usage error, including a `--max-share`
+  that is not a number from 0 to 1 (`error: --max-share is a number from 0 to 1` on stderr; as
+  `survey_core.usage_exit`, and as `survey-fetch --limit` and `survey-queryplan --time-limit` treat a bad value).
 
 **Evidence checks first.** The three problems of `basis.py` are already the contract's rules `counted-basis`,
 `reported-reporter` and `own-reporter` (4.1; `scripts/survey/survey_evidence.py` 223-227). The command runs the
@@ -71,7 +73,6 @@ Each prints `REFUSED: <message>` and exits 1 (`survey_core.refuse`).
 - `REFUSED: no outcome has an evidence-attribute source; nothing to tally`
 - `REFUSED: evidence format "plugin": <reason the reader failed>` (a reader plug-in that cannot supply
   `basis` and `reporter` is refused, never defaulted)
-- `REFUSED: --max-share <v> is not a number between 0 and 1`
 - `REFUSED: <out> exists with other bytes` / `REFUSED: <out> is outside the study's folder`
 
 ## 4. What stays study-specific
@@ -141,7 +142,7 @@ So the wrapper should not be a `survey-<verb>` command. See Q1.
 - Legacy study with a listed `counted-basis` exception: tallied, counted apart, exit 0.
 - `--max-share 0.2`, reporter at 0.25: warning, exit 0; at exactly 0.2: no warning (strict "exceeds").
 - Without `--max-share`: no warning line.
-- `--max-share 1.5` and `abc`: exit 1 / exit 2 as specified.
+- `--max-share 1.5` and `--max-share abc`: each a usage error, exit 2, nothing written.
 - `--out`: byte-identical on a second run (rule 1.5); provenance lists spec and evidence file; refused when the
   file exists with other bytes, or lies outside the study's folder.
 - A study with no evidence-attribute outcome: refused.

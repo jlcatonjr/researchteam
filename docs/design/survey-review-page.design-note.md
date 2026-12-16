@@ -48,7 +48,7 @@ survey-review <project> <items file> --out <file.html>
 - **Items file** (JSON, the project's, inside the study's folder):
 
   ```
-  { "title": string, "note": string,
+  { "title": string, "note": string, "bibliography"?: path,   // required when any item has "bib"
     "items": [ { "id": string, "item": string, "problem": string, "action"?: string,
                  "options": [string],            // at least one; "Other" is always added
                  "bib"?: [string], "evidence"?: [string], "evidence_match"?: [string],
@@ -74,12 +74,16 @@ survey-review <project> <items file> --out <file.html>
 
 `REFUSED: <message>`, exit 1, nothing written.
 
-- `REFUSED: <items file> is not valid: <finding>` (unknown key, missing field, empty `options`, duplicate id)
+- `REFUSED: <items file> is not valid: <finding>` (unknown key, missing field, empty `options`, duplicate id,
+  `bib` keys with no `bibliography`)
 - `REFUSED: item <id>: evidence id <x> is not in <evidence file>`
 - `REFUSED: item <id>: bibliography key <k> is not in <bib file>`
 - `REFUSED: item <id>: pattern <p> is not a valid regular expression`
 - `REFUSED: item <id>: pattern <p> matches no evidence row`
-- `REFUSED: <path> is outside the study's folder` (items file, bibliography, `--out`; rule 1.6)
+- `REFUSED: <path> is outside the repository` (rule 1.6: an absolute path, a `..` segment or a link out; files
+  named in `study.json`, `repo:` paths included, are read wherever rule 1.6 allows)
+- `REFUSED: <path> is outside the study's folder` (the command's own choice beyond rule 1.6, for the files
+  given to it directly: the items file, the bibliography the items file names, and `--out`)
 - `REFUSED: <out> exists with other bytes`
 - `REFUSED: the evidence file fails its checks; run survey-validate`
 

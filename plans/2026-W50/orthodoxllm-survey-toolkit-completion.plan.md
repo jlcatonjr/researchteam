@@ -270,12 +270,14 @@ points 2 and 5 together, "its own pull request each"), this entry governs.
   writes its locators first (row S2fx).
 - **New rows:** S2qa, S2qv, S2ql, S2fl, S2fx (pending); S2fm and S2qm (done, added because no row carried the builds).
 
-## Progress, 2026-12-16: S10a done
+## Progress, 2026-12-15, late: S10a done
 
 Three command specifications, read from the requester's one-off tools at OrthodoxLLM `origin/main` `bb50f4f1`
-(as data; nothing written there): `docs/design/survey-basis-tally.spec.md` (item 7, `survey-basis`),
-`docs/design/survey-review-page.spec.md` (item 11, `survey-review`) and `docs/design/survey-reread-sweep.spec.md`
-(item 12, `survey-sweep`). None needs a contract change if its input file is named on the command line; each spec
-marks where a `study.json` field would instead be a new contract version question. The item 7 spec recommends
+(as data; nothing written there): `docs/design/survey-basis-tally.design-note.md` (item 7, `survey-basis`),
+`docs/design/survey-review-page.design-note.md` (item 11, `survey-review`) and `docs/design/survey-reread-sweep.design-note.md`
+(item 12, `survey-sweep`). None needs a contract change if its input file is named on the command line; the review and sweep specs
+mark where a `study.json` field would instead be a new contract version question (the basis spec has none).
+S10b should also rule whether a new command is a section 7 status note or, per `docs/survey-toolkit.md` ("A later
+version may add commands"), a new contract version. The item 7 spec recommends
 not building the operator sign-off wrapper as a bridge command, since agents may not sign (1.4, 6.2).
 S10b (the operator's rulings) is next.
