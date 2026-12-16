@@ -5,7 +5,12 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
-### fix (update: unmodified layer-2 files recognised by released version)
+## 1.6.2 (tag `v1.6.2`, on `release/1.6`)
+
+Third release of the 1.6 line: `researchteam update` recognises unmodified files by released version, and the survey
+toolkit gains `survey-basis`, `survey-review` and `survey-sweep`. The agentteams pin stays at 1.6.1.
+
+### fix (update: unmodified layer-2 files recognised by released version; PRs #375 and #379)
 
 - **No more false "customised locally" reports.** `researchteam update` compared a managed file only with upstream at
   the commit in `toolchain.lock`. It kept unmodified files, silently stale under `--yes`, when the lock already named
@@ -38,7 +43,7 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   with it.
 - Contract version 1 is unchanged.
 
-### fix (survey-review follow-ups, issue #376 items 1 to 4)
+### fix (survey-review follow-ups, issue #376 items 1 to 4; PR #378)
 
 - **`scripts/bibtex_chicago.py`** refuses a `.bib` file whose `@string` abbreviations add more than 5,000,000 characters
   in all. An abbreviation built from itself could use up the memory. The file's hash in
