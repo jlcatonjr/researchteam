@@ -31,8 +31,8 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   items file, with the evidence rows and bibliography entries each item points to. The page is a reading aid and records no ruling.
 - **`survey-sweep`** (S10e): a blind second reading of chosen evidence rows. `--prepare` writes inputs that hold no
   code, coder or note, and a key in another folder; `--record` writes each reader's readings to a new file and never
-  over another; `--compare` sets them beside the final codes. Both refuse files that are out of date (rule 4.6; a
-  draft study reports them). It changes no code.
+  over another; `--compare` sets them beside the final codes. `--record` and `--compare` refuse files that are
+  out of date (rule 4.6; a draft study reports them). It changes no code.
 - **`survey-basis --out`** says what is wrong with a path it refuses, in `survey-review`'s words.
 - **`scripts/bibtex_chicago.py`** is now synced to derived repositories, because `survey-review` reads the bibliography
   with it.

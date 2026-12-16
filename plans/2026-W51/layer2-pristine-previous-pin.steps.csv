@@ -13,4 +13,4 @@ step,agent,action,inputs,outputs,status,notes
 12,conflict-auditor,Audit changed files for cross-file consistency,git diff at fefb549,audit verdict,done,Text fixes needed; made in step 13
 13,primary-producer,Merge main (PR #375 merged at 8b272abc without the rework) and make the review changes,reviews of steps 10 to 12,researchteam/_update_cmd.py;tests/;docs_src/;docs/;README.md;CHANGELOG.md,done,
 14,technical-validator,Run the full pytest suite on the final head,tests/,test results,done,3397 passed and 3 skipped at 3bdfe61; only text changed after it
-15,git-operations,Push and open a new pull request for the rework,branch fix/layer2-pristine-previous-pin,GitHub PR,pending,PR #375 is already merged
+15,git-operations,Push and open a new pull request for the rework,branch fix/layer2-pristine-previous-pin,GitHub PR,done,PR #375 is already merged; PR #379 merged 1c3a4db at ccd1d29
