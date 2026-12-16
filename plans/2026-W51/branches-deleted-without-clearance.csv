@@ -1,0 +1,60 @@
+deleted_at,branch,commit,pull_request,flag,operator_approval,in_main,exists_again,restore
+2026-12-11T17:31Z,docs/w50-plans-and-records,645a1aff57390151264daf44bd32659d76f48231,#306,-D,none; before R12,yes,no,git branch docs/w50-plans-and-records 645a1aff57390151264daf44bd32659d76f48231
+2026-12-11T18:05Z,test/hub-protection-guard,86e8f8cbb5e0c65cffeb008b34422db9ea5f6881,#307,-D,none; before R12,yes,no,git branch test/hub-protection-guard 86e8f8cbb5e0c65cffeb008b34422db9ea5f6881
+2026-12-11T18:21Z,docs/w50-records-2,c4db10f583dabd5d4344321b912fb4f39aec3b64,#308,-D,none; before R12,yes,no,git branch docs/w50-records-2 c4db10f583dabd5d4344321b912fb4f39aec3b64
+2026-12-11T19:04Z,docs/w50-design-note-and-new-tool-rows,8a5b2493881cdce314ce2bf0037c9b16acb776b0,#309,-D,none; before R12,yes,no,git branch docs/w50-design-note-and-new-tool-rows 8a5b2493881cdce314ce2bf0037c9b16acb776b0
+2026-12-11T19:25Z,docs/w50-contract-rulings,0c86c5451e5bbe60fd74dcfcfc446ae97ec83b04,#310,-D,none; before R12,yes,no,git branch docs/w50-contract-rulings 0c86c5451e5bbe60fd74dcfcfc446ae97ec83b04
+2026-12-11T19:46Z,feat/briefing-records-on-main,63f5a657b823dd28406d552bafbda12802d3bdff,#311,-D,none; before R12,yes,no,git branch feat/briefing-records-on-main 63f5a657b823dd28406d552bafbda12802d3bdff
+2026-12-11T20:08Z,docs/w50-records-3,9ae86a15c12ec38ad6e031154da0a32c32275bc6,#312,-D,none; before R12,yes,no,git branch docs/w50-records-3 9ae86a15c12ec38ad6e031154da0a32c32275bc6
+2026-12-13T00:54Z,docs/agentteams-1.5-line,84b324475ffb19b3d6d495c2128df2e501d2292b,#333,-D,none; after R12,yes,yes,git branch docs/agentteams-1.5-line 84b324475ffb19b3d6d495c2128df2e501d2292b
+2026-12-13T00:54Z,worktree-agent-a24816ce819ab8480,84b324475ffb19b3d6d495c2128df2e501d2292b,none,-D,none; after R12,yes,no,git branch worktree-agent-a24816ce819ab8480 84b324475ffb19b3d6d495c2128df2e501d2292b
+2026-12-13T10:09Z,chore/agentteams-pin-1.5.3,0ea32db062452ada415aa18e143208239f1d9acb,#331,-d,picker 2026-12-13T10:09Z,yes,no,git branch chore/agentteams-pin-1.5.3 0ea32db062452ada415aa18e143208239f1d9acb
+2026-12-13T10:09Z,docs/fetch-receipts-design,76759b4246cf2da0089d7d25611e26953180ac73,#327,-d,picker 2026-12-13T10:09Z,yes,no,git branch docs/fetch-receipts-design 76759b4246cf2da0089d7d25611e26953180ac73
+2026-12-13T10:09Z,docs/query-plan-design,5c63900264993d96297f7287e3c0c8038dcf2b73,#328,-d,picker 2026-12-13T10:09Z,yes,no,git branch docs/query-plan-design 5c63900264993d96297f7287e3c0c8038dcf2b73
+2026-12-13T10:09Z,docs/survey-contract-version-2-text,d9f7a14f82ebf8f6a2a7e7a9ced2b9b18a84518b,#314,-d,picker 2026-12-13T10:09Z,yes,no,git branch docs/survey-contract-version-2-text d9f7a14f82ebf8f6a2a7e7a9ced2b9b18a84518b
+2026-12-13T10:09Z,docs/survey-step-e-rules,d139bedb932f24566d655d42e3bcd30f0873cdeb,#318,-d,picker 2026-12-13T10:09Z,yes,no,git branch docs/survey-step-e-rules d139bedb932f24566d655d42e3bcd30f0873cdeb
+2026-12-13T10:09Z,feat/survey-contract-v2-tools,52a59120e88b6b3151c13636889ff91a6314cefa,#321,-d,picker 2026-12-13T10:09Z,yes,no,git branch feat/survey-contract-v2-tools 52a59120e88b6b3151c13636889ff91a6314cefa
+2026-12-13T10:09Z,feat/survey-explorer-projection-1.2,78d45aea11464f243e4eb4591014ecf583d3785c,#324,-d,picker 2026-12-13T10:09Z,yes,no,git branch feat/survey-explorer-projection-1.2 78d45aea11464f243e4eb4591014ecf583d3785c
+2026-12-13T10:09Z,feat/survey-fetch-receipts,f2a909b830a06ead221a39f2a75a8193cad9cbc7,#329,-d,picker 2026-12-13T10:09Z,yes,no,git branch feat/survey-fetch-receipts f2a909b830a06ead221a39f2a75a8193cad9cbc7
+2026-12-13T10:09Z,feat/survey-step-g-offline,18356df19903cd90a654b20b102166e05588ad77,#325,-d,picker 2026-12-13T10:09Z,yes,no,git branch feat/survey-step-g-offline 18356df19903cd90a654b20b102166e05588ad77
+2026-12-13T10:09Z,fix/frozen-agents-md-restore,21a507d2aac9965b65055a1d4cc6528fb5e7d93a,#323,-d,picker 2026-12-13T10:09Z,yes,no,git branch fix/frozen-agents-md-restore 21a507d2aac9965b65055a1d4cc6528fb5e7d93a
+2026-12-13T13:23Z,feat/explorer-contract-1.2,1933e1014dd59a88b363fea4534bf58165e5de23,#322,-D,picker 2026-12-13T10:09Z,yes,no,git branch feat/explorer-contract-1.2 1933e1014dd59a88b363fea4534bf58165e5de23
+2026-12-13T13:23Z,feat/survey-query-plan-runner,5c73b91303962419a011289aba697955e962cb48,#330,-D,picker 2026-12-13T10:09Z,yes,no,git branch feat/survey-query-plan-runner 5c73b91303962419a011289aba697955e962cb48
+2026-12-13T13:23Z,fix/issue-236-citation-advisories,661726ef8588098309d90ec01e4091d885076b1e,#315,-D,picker 2026-12-13T10:09Z,yes,no,git branch fix/issue-236-citation-advisories 661726ef8588098309d90ec01e4091d885076b1e
+2026-12-13T13:23Z,fix/survey-fetch-hidden-text,b7f52e6e01ea5ebcf5789a362da3adfb91a4899b,#337,-D,none; after R12,yes,no,git branch fix/survey-fetch-hidden-text b7f52e6e01ea5ebcf5789a362da3adfb91a4899b
+2026-12-13T14:14Z,ci/survey-queryplan-verify,4ed8e38e2beee1eb8bb2c1bddd46e640a9e76a77,#339,-D,none; after R12,yes,no,git branch ci/survey-queryplan-verify 4ed8e38e2beee1eb8bb2c1bddd46e640a9e76a77
+2026-12-13T14:14Z,worktree-agent-a85fea31e9191dc52,866aace56dfbc1331b05633b7951d110eb93bae4,none,-D,none; after R12,yes,no,git branch worktree-agent-a85fea31e9191dc52 866aace56dfbc1331b05633b7951d110eb93bae4
+2026-12-13T23:27Z,refactor/survey-queryplan-followups,6bf39562d5da90bb287f3b72bf8449cbb241efa1,#341,-D,none; after R12,yes,no,git branch refactor/survey-queryplan-followups 6bf39562d5da90bb287f3b72bf8449cbb241efa1
+2026-12-13T23:27Z,worktree-agent-ae887bde38df36056,4cb326f120e6f8a799e2158bc270f4d6c9ca0b4d,none,-D,none; after R12,yes,no,git branch worktree-agent-ae887bde38df36056 4cb326f120e6f8a799e2158bc270f4d6c9ca0b4d
+2026-12-14T01:17Z,docs/w50-records-13,16501043ba0c872f5cc256f4816c7354119fe8a9,#343,-d,none; after R12,yes,no,git branch docs/w50-records-13 16501043ba0c872f5cc256f4816c7354119fe8a9
+2026-12-14T02:03Z,docs/s2qa-manifest-archive-note,562865eebba545e6e3664c5859206b06b827cbab,#344,-d,none; after R12,yes,no,git branch docs/s2qa-manifest-archive-note 562865eebba545e6e3664c5859206b06b827cbab
+2026-12-14T02:28Z,worktree-agent-a55904f03455ebf8f,5b346dce752c3fb0097bb36cce8d2f5eece6a503,none,-D,none; after R12,yes,no,git branch worktree-agent-a55904f03455ebf8f 5b346dce752c3fb0097bb36cce8d2f5eece6a503
+2026-12-14T02:37Z,docs/w50-records-14,75da6e4aaa6c95fb039ba08198d186b3e671d658,#346,-D,none; after R12,yes,no,git branch docs/w50-records-14 75da6e4aaa6c95fb039ba08198d186b3e671d658
+2026-12-15T03:02Z,chore/rerender-agentteams-1.5.6,dacf85f59be767f804242dbbee1f9c2fc0e0fb98,#353,-D,none; after R12,yes,no,git branch chore/rerender-agentteams-1.5.6 dacf85f59be767f804242dbbee1f9c2fc0e0fb98
+2026-12-15T03:03Z,chore/agentteams-pin-1.5.6,1bfd417326d4f2431c57ca4fcbcdfd4399291aed,#348,-D,none; after R12,yes,no,git branch chore/agentteams-pin-1.5.6 1bfd417326d4f2431c57ca4fcbcdfd4399291aed
+2026-12-15T03:03Z,worktree-agent-a7cfd754164066be7,f653edcb0ec87b57f4e684a78432629473617872,none,-D,none; after R12,yes,no,git branch worktree-agent-a7cfd754164066be7 f653edcb0ec87b57f4e684a78432629473617872
+2026-12-15T03:33Z,docs/w51-records-and-codex-guard,3920303ac9299bd320212e1839cbc8b1d47d15c7,#354,-D,none; after R12,yes,no,git branch docs/w51-records-and-codex-guard 3920303ac9299bd320212e1839cbc8b1d47d15c7
+2026-12-15T10:28Z,feat/doctor-surface-versions,6e5e831d4678e76851b33336285a409812d1416d,#355,-d,none; after R12,yes,no,git branch feat/doctor-surface-versions 6e5e831d4678e76851b33336285a409812d1416d
+2026-12-15T10:35Z,docs/w51-doctor-surface-records,dcfccee9993e1f6f4d800c4357cdd4520ea8e16c,#356,-d,none; after R12,yes,no,git branch docs/w51-doctor-surface-records dcfccee9993e1f6f4d800c4357cdd4520ea8e16c
+2026-12-15T17:32Z,feat/survey-author-study-frame,8c46bb459e883b5d3595939a426a2b0832a64b96,#357,-d,none; after R12,yes,no,git branch feat/survey-author-study-frame 8c46bb459e883b5d3595939a426a2b0832a64b96
+2026-12-15T17:50Z,docs/w51-author-frame-records,2714a169c142562dd3485ea18d59e50f8f0bcae5,#358,-d,none; after R12,yes,no,git branch docs/w51-author-frame-records 2714a169c142562dd3485ea18d59e50f8f0bcae5
+2026-12-15T19:14Z,docs/release-line-agentteams-1.6,7dede0be091d42f8a7248193b25e2b53abe4d5b1,#360,-D,none; after R12,yes,no,git branch docs/release-line-agentteams-1.6 7dede0be091d42f8a7248193b25e2b53abe4d5b1
+2026-12-15T19:23Z,chore/agentteams-pin-1.6.0,67cb7ad90d4463d0e5992ba9a15fd30a0303aa24,#359,-d,none; after R12,yes,no,git branch chore/agentteams-pin-1.6.0 67cb7ad90d4463d0e5992ba9a15fd30a0303aa24
+2026-12-15T19:35Z,release-prep/1.6.0,668f0c7038724c9c22c9a10f6450ad0afbfe94e4,#361,-d,none; after R12,yes,no,git branch release-prep/1.6.0 668f0c7038724c9c22c9a10f6450ad0afbfe94e4
+2026-12-15T20:17Z,docs/w51-v1.6.0-records,d638dad71b3542f83ae261bcfde7fc3beae1335d,#362,-d,none; after R12,yes,no,git branch docs/w51-v1.6.0-records d638dad71b3542f83ae261bcfde7fc3beae1335d
+2026-12-15T23:11Z,feat/explorer-1.3,963fdf1a728a92e554d2a1d147a96ac0986d03bc,#364,-d,none; after R12,yes,no,git branch feat/explorer-1.3 963fdf1a728a92e554d2a1d147a96ac0986d03bc
+2026-12-16T11:22Z,chore/release-prep-v1.6.1,6801276e6314c427de1b4523a4c74363169ed228,#372,-d,picker 2026-12-16T11:18Z,yes,no,git branch chore/release-prep-v1.6.1 6801276e6314c427de1b4523a4c74363169ed228
+2026-12-16T11:22Z,docs/s10a-tool-specs,5896ceb9872b1eac7ac3e33eb9556cdc3edafd0a,#369,-d,picker 2026-12-16T11:18Z,yes,no,git branch docs/s10a-tool-specs 5896ceb9872b1eac7ac3e33eb9556cdc3edafd0a
+2026-12-16T11:22Z,docs/w51-v1.6.1-records,0b9c82d42fe5dde1233dd33f42ae830a3f321f2e,#373,-d,picker 2026-12-16T11:18Z,yes,no,git branch docs/w51-v1.6.1-records 0b9c82d42fe5dde1233dd33f42ae830a3f321f2e
+2026-12-16T11:22Z,feat/explorer-1.3-browser-test,a7ed0b4b1eef87b49d27d7dc371f93bea4d496ac,#365,-d,picker 2026-12-16T11:18Z,yes,no,git branch feat/explorer-1.3-browser-test a7ed0b4b1eef87b49d27d7dc371f93bea4d496ac
+2026-12-16T15:51Z,feat/survey-basis,225b9f3fb0603ac77649eb241b5af40b4e7d5a49,#374,-d,picker 2026-12-16T15:51Z,yes,no,git branch feat/survey-basis 225b9f3fb0603ac77649eb241b5af40b4e7d5a49
+2026-12-16T15:51Z,feat/survey-review,b65e5808383d6f13fe52f4c36ed0e88514756827,#377,-d,picker 2026-12-16T15:51Z,yes,no,git branch feat/survey-review b65e5808383d6f13fe52f4c36ed0e88514756827
+2026-12-16T15:51Z,worktree-agent-a8e994845278fa4f9,99692491c9b87a751563265a120d910cd4feb173,none,-d,picker 2026-12-16T15:51Z,yes,no,git branch worktree-agent-a8e994845278fa4f9 99692491c9b87a751563265a120d910cd4feb173
+2026-12-16T15:51Z,worktree-agent-aeb42769ae216d35a,f14dcc6bcfe0b8ee53c5c900df01faa88a19a335,none,-d,picker 2026-12-16T15:51Z,yes,no,git branch worktree-agent-aeb42769ae216d35a f14dcc6bcfe0b8ee53c5c900df01faa88a19a335
+2026-12-16T16:51Z,fix/layer2-pristine-previous-pin,ccd1d293dc88eb4cfc86007658d72a805a4f5892,#375 #379,-d,picker 2026-12-16T16:45Z,yes,no,git branch fix/layer2-pristine-previous-pin ccd1d293dc88eb4cfc86007658d72a805a4f5892
+2026-12-16T16:51Z,worktree-agent-a0ba8c50825279418,99692491c9b87a751563265a120d910cd4feb173,none,-d,picker 2026-12-16T16:45Z,yes,no,git branch worktree-agent-a0ba8c50825279418 99692491c9b87a751563265a120d910cd4feb173
+2026-12-16T16:58Z,docs/survey-commands-records,cb37f67b86e878c0ce5e7064b88d16aefdf565e4,#382,-d,none; after R12,yes,no,git branch docs/survey-commands-records cb37f67b86e878c0ce5e7064b88d16aefdf565e4
+2026-12-16T16:58Z,feat/survey-sweep,1fd827331dbac634cb1b7d7f215208ce4c536561,#381,-d,picker 2026-12-16T16:45Z,yes,no,git branch feat/survey-sweep 1fd827331dbac634cb1b7d7f215208ce4c536561
+2026-12-16T16:58Z,worktree-agent-aae1d4a7da6d55b05,99692491c9b87a751563265a120d910cd4feb173,none,-d,picker 2026-12-16T16:45Z,yes,no,git branch worktree-agent-aae1d4a7da6d55b05 99692491c9b87a751563265a120d910cd4feb173
+2026-12-16T19:35Z,chore/release-prep-v1.6.2,e3e4fefeeb91b3da533790a71fa1af46ee4dff76,#383,-d,picker 2026-12-16T19:35Z,yes,no,git branch chore/release-prep-v1.6.2 e3e4fefeeb91b3da533790a71fa1af46ee4dff76
+2026-12-16T19:35Z,docs/v1.6.2-records,53ecf52e7b15e5a78cacd45ff28306cfd44ded6a,#384,-d,picker 2026-12-16T19:35Z,yes,no,git branch docs/v1.6.2-records 53ecf52e7b15e5a78cacd45ff28306cfd44ded6a
