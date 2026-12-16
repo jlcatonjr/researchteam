@@ -124,6 +124,7 @@ Each pass therefore starts in a fresh context, and its raw reply is saved beside
   decline, since the limit is deliberate. They ship first without the grant and work only
   from texts already in the repository. The grant is added once S5w has settled 3.6 and a route exists. The orchestrator
   does not fetch pages for them: it has a shell, and ruling Q3 does not cover it.
+- (2026-12-16: the request to agentteams bounced on the bus; plan row S5u.)
 - The roster (`.github/agents/_build-description.json`) is not shipped. The build has to add the entries in a derived
   repository, and how it does so is part of the S5a review. Until then a derived orchestrator may not list the roles.
 - The same review settles how the orchestrator's file gets the text that Q2(a) and section 3.4 need.

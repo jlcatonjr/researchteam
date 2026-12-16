@@ -169,7 +169,7 @@ def test_a_bad_row_file_already_there_is_refused(root):
     rows = root / HOME / "rows"
     rows.mkdir(parents=True)
     (rows / "evidence.csv").write_text("nonsense\n", encoding="utf-8")
-    refused(root, "files already in")
+    refused(root, "files already in the repository")
 
 
 @pytest.mark.parametrize("exc", [OSError(28, "No space left on device"), sn.WriteRefused("no hard links here")])
@@ -180,11 +180,59 @@ def test_a_failed_write_leaves_nothing(root, monkeypatch, exc):
     refused(root, "nothing was left behind")
 
 
-def test_a_failure_after_the_write_leaves_nothing(root, monkeypatch):
+@pytest.mark.parametrize("exc", [OSError(5, "Input/output error"), sn.SurveyUsageError("cannot be read")])
+def test_a_failure_after_the_write_leaves_nothing(root, monkeypatch, exc):
+    def fail(*_a, **_k):
+        raise exc
+    monkeypatch.setattr(sn, "validate", fail)
+    refused(root, "nothing was left behind")
+
+
+def test_an_interrupt_after_the_write_leaves_nothing(root, monkeypatch):
+    def stop(*_a, **_k):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(sn, "validate", stop)
+    before = tree(root)
+    with pytest.raises(KeyboardInterrupt):
+        new(root)
+    assert tree(root) == before and not (root / "Projects").exists()
+
+
+def test_undo_keeps_an_edit_made_meanwhile_and_says_so(root, monkeypatch):
+    def edit_then_fail(*_a, **_k):
+        (root / SPEC).write_text("my edit", encoding="utf-8")
+        raise OSError(5, "Input/output error")
+    monkeypatch.setattr(sn, "validate", edit_then_fail)
+    code, out, _ = new(root)
+    assert code == 1 and f"left behind: {SPEC} (changed since)" in out
+    assert (root / SPEC).read_text(encoding="utf-8") == "my edit" and not (root / HOME / "rows").exists()
+
+
+def test_undo_names_a_file_it_cannot_remove(root, monkeypatch):
     def fail(*_a, **_k):
         raise OSError(5, "Input/output error")
     monkeypatch.setattr(sn, "validate", fail)
-    refused(root, "nothing was left behind")
+    monkeypatch.setattr(sn.Path, "unlink", fail)
+    code, out, _ = new(root)
+    assert code == 1 and f"left behind: {SPEC} (" in out
+
+
+def test_a_study_created_meanwhile_is_kept(root, monkeypatch):
+    real = sn.write_all
+
+    def race(*args, **kw):
+        (root / SPEC).write_text("theirs", encoding="utf-8")
+        return real(*args, **kw)
+    monkeypatch.setattr(sn, "write_all", race)
+    assert new(root)[0] == 1
+    assert (root / SPEC).read_text(encoding="utf-8") == "theirs"
+
+
+def test_a_leftover_manifest_in_the_ledger_is_named_and_kept(root):
+    stale = root / "gates" / "references" / f"{PROJECT}.S0.manifest.json"
+    stale.write_text("{}", encoding="utf-8")
+    refused(root, "files already in the repository")
+    assert stale.read_text(encoding="utf-8") == "{}"
 
 
 def test_an_existing_study_is_refused(root):

@@ -780,7 +780,7 @@ this gate. `survey_schema.py` without `--check` writes `study.schema.json`.
 
 | Script | 0 | 1 | 2 |
 |--------|---|---|---|
-| `survey_new.py` | Written and well-formed | Refused; nothing left behind | Usage error, no `.git` at the root |
+| `survey_new.py` | Written and well-formed | Refused; what it wrote is removed, and anything it could not remove is named | Usage error, no `.git` at the root |
 | `survey_validate.py` | Well-formed | Any error | Usage error, no project, no `.git` at the root |
 | `survey_status.py` | Printed, whatever the states (including `UNAVAILABLE` for a reason the HALT scan cannot be made) | The specification, a manifest file or the ledger is malformed | As above |
 | `survey_manifest.py` | Written, or unchanged | Refused | As above, or an unknown gate |

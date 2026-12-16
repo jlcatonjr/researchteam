@@ -14,7 +14,6 @@ well-formed; it is not a design, and no gate is cleared.
 """
 from __future__ import annotations
 
-import contextlib
 import json
 import os
 import re
@@ -159,13 +158,29 @@ def holds_a_file(folder: Path) -> bool:
     return any(files for _dir, _subs, files in os.walk(folder))
 
 
-def undo(root: Path, files: list, dirs: list) -> None:
-    """Remove what this run made, newest first; a folder something else was put in meanwhile stays."""
-    for rel in reversed(files):
-        (root / rel).unlink(missing_ok=True)
+def undo(root: Path, files: list, dirs: list) -> str:
+    """Remove what this run made, newest first, and say what is left. A file is removed only while it still holds the
+    bytes this run wrote; a folder only when it is empty."""
+    left = []
+    for rel, data in reversed(files):
+        path = root / rel
+        try:
+            if read_capped(path, MAX_JSON_BYTES) == data:
+                path.unlink()
+            else:
+                left.append(f"{rel} (changed since)")
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            left.append(f"{rel} ({reason(exc)})")
     for rel in reversed(dirs):
-        with contextlib.suppress(OSError):
+        try:
             (root / rel).rmdir()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            left.append(rel)
+    return "left behind: " + ", ".join(left) if left else "nothing was left behind"
 
 
 def new_study(root: Path, project: str, unit: str, ledger: str) -> int:
@@ -203,16 +218,17 @@ def new_study(root: Path, project: str, unit: str, ledger: str) -> int:
         outputs = [(f"{rel}/{KEEP}", b"") for rel in made if not holds_a_file(root / rel)]
         outputs.append((spec_rel, (json.dumps(spec, indent=2, ensure_ascii=False) + "\n").encode("utf-8")))
         write_all(root, outputs, exclusive=True)  # creates, never replaces; removes its own files on a failure
-        files = [rel for rel, _data in outputs]
+        files = outputs
         _study, findings, unavailable, _rows = validate(root, project)
-    except (OSError, WriteRefused) as exc:
+    except (OSError, WriteRefused, SurveyUsageError) as exc:
+        return refuse(f"{reason(exc) if isinstance(exc, OSError) else exc}; {undo(root, files, dirs)}")
+    except BaseException:  # an interrupt too: the next run must not find half a study
         undo(root, files, dirs)
-        return refuse(f"{reason(exc) if isinstance(exc, OSError) else exc}; nothing was left behind")
+        raise
     if findings:
-        undo(root, files, dirs)
         print_findings(findings)
-        return refuse(f"files already in {home} have {len(findings)} error(s); correct them first. Nothing was left "
-                      "behind")
+        return refuse(f"with files already in the repository the study has {len(findings)} error(s), listed above; "
+                      f"correct them first; {undo(root, files, dirs)}")
     for note in [*notes, *(f"the gates read UNAVAILABLE: {why}" for why in unavailable)]:
         print(safe(f"note: {note}"))
     print(safe(f"wrote: {spec_rel}"))
