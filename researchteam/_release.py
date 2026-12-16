@@ -186,22 +186,28 @@ def verify_tag(repo: str, tag: str) -> tuple[str, str]:
     return obj, peeled
 
 
-def read_lock_pin(root: "os.PathLike[str] | str", name: str) -> tuple[str, str, str | None] | None:
-    """(owner/repo, sha, tag or None) for ``name`` in ``<root>/toolchain.lock``, or None."""
-    path = os.path.join(str(root), "toolchain.lock")
-    try:
-        with open(path, encoding="utf-8") as f:
-            lines = [ln.strip() for ln in f]
-    except OSError:
-        return None
+def parse_lock_pin(text: str, name: str) -> tuple[str, str, str | None] | None:
+    """(owner/repo, sha, tag or None) for ``name`` in ``toolchain.lock`` text, or None."""
     pin = tag = None
-    for line in lines:
+    for raw in text.splitlines():
+        line = raw.strip()
         if line.startswith(f"{name}=") and "@" in line:
             repo, _, sha = line.split("=", 1)[1].partition("@")
             pin = (repo.strip(), sha.strip())
         elif line.startswith(f"{name}.tag="):
             tag = line.split("=", 1)[1].strip()
     return (*pin, tag) if pin else None
+
+
+def read_lock_pin(root: "os.PathLike[str] | str", name: str) -> tuple[str, str, str | None] | None:
+    """(owner/repo, sha, tag or None) for ``name`` in ``<root>/toolchain.lock``, or None."""
+    path = os.path.join(str(root), "toolchain.lock")
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return None
+    return parse_lock_pin(text, name)
 
 
 def locked_layer2_ref(root, upstream_repo: str) -> tuple[str, str] | None:
