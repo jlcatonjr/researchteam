@@ -9,7 +9,7 @@ matches only the `.github` path).
 
 **Out of scope.** Item 1 (split of `_run_update_body`), item 5 (duplicated backup code) and the later comments on
 #370: a separate change, so that the security change stays small. Adding `layer2_keep` entries to the PS-2 review
-list changes an operator rule and is the operator's decision.
+list changes an operator rule; the operator ruled for it on 2026-12-16 (step 6, its own pull request).
 
 **Design.** An explicit list in `_manifest.py`. Warning on every script was rejected: the bibliography explorer's
 README tells users to keep `scripts/bibtex_chicago.py`. A test checks that each listed file is still managed. Only
