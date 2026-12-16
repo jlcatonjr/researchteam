@@ -12,7 +12,7 @@ evidence, codes, adjudications or rulings, and a second reading is never a codes
     ``note`` or ``downgraded_from``, and nothing in them depends on a code, a coder or an adjudication. An input's
     record does list the hash of the whole evidence file, which covers ``note`` and ``downgraded_from``: it can confirm
     a guess only for someone who has the rest of that file. The record does not list the codes and adjudications files
-    or the selection file, whose name may say why its rows were chosen (an exception to 4.6); the key's record lists
+    or the selection file, whose name may say why its rows were chosen (a departure from 4.6); the key's record lists
     them all. A successful run does not say where the key is. A refusal prints no finding of a row check, because a
     finding may quote a code or a note, but it may name the selection file or ``--key-dir``: keep this command's
     output from the readers. The key's name is a hash of the inputs' hashes, never of codes, which could be guessed
@@ -206,16 +206,19 @@ def create(study, items: list, guards: dict, *, hidden: dict | None = None, fres
             raise InputRefused(f"{name} exists with other bytes")
         else:
             guards[rel], states[rel] = sha256_bytes(body), "unchanged"
+
+    def outcome() -> str:
+        there = [hidden.get(rel, rel) for rel, _body in todo
+                 if os.path.lexists(study.repo_root.joinpath(*rel.split("/")))]
+        return (f"now there, from this run or another (check before you remove any): {', '.join(there)}" if there
+                else "nothing was written")
     try:
         write_all(study.repo_root, todo, guards, exclusive=True)
     except WriteRefused as exc:
-        raise InputRefused("a file changed or appeared while this run was being prepared; nothing was written"
+        raise InputRefused(f"a file changed or appeared while this run was being prepared; {outcome()}"
                            if hidden else str(exc)) from exc
     except OSError as exc:
-        left = [hidden.get(rel, rel) for rel, _body in todo
-                if os.path.lexists(study.repo_root.joinpath(*rel.split("/")))]
-        raise InputRefused(f"the files could not be created: {reason(exc)}; " + (
-            f"remove what this run left: {', '.join(left)}" if left else "nothing was written")) from exc
+        raise InputRefused(f"the files could not be created: {reason(exc)}; {outcome()}") from exc
     return states
 
 

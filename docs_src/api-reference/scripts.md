@@ -294,7 +294,7 @@ A pass proves the copy matches the manifest, not that the manifest matches upstr
 
 The specification validator, the gates and the ledger checks of the position-survey contract
 ([`docs/survey-toolkit.md`](https://github.com/jlcatonjr/researchteam/blob/main/docs/survey-toolkit.md), version 1,
-sections 3, 6.1, 6.2 and 7). Standard library only, Python 3.10 to 3.13; no network and no clock, except in `survey_fetch.py`. The child
+sections 3, 6.1, 6.2 and 7). Standard library only, Python 3.10 to 3.13; no network, except in `survey_fetch.py`, and no clock, except there and in `survey_plan_launch.py`. The child
 processes are `survey_verify.py`'s agentteams check (step F), the matching children that `survey_plan_launch.py`
 starts for `survey-queryplan` and `survey-review`, and the `git` calls of `check_manifest_archive.py` (run in CI).
 The modules import one another by file name, and each command puts its own folder on `sys.path`, so the bridge runs
@@ -317,7 +317,7 @@ them with `python3 -B -I`.
 | `survey_codes.py` | Step C. The codes and adjudications files' checks (4.2) and raw agreement between passes A and B |
 | `survey_agreement.py` | Step C. The `survey-agreement` command |
 | `survey_final.py` | Step C part 2. Final codes (4.2 lines 397-400; operator decisions D3, D4), the rollup's rules and columns (lines 403-422; D5), placing a path in the study's folder, and reading a merged id as its person through the overrides file's recorded merges (`merged_persons`, `authors`; step D ruling D, shared by the rollup and the frame) |
-| `survey_finalize.py`, `survey_rollup.py` | Step C part 2. The `survey-finalize` and `survey-rollup` commands; `survey_finalize.py` also holds the final-codes loader both later stages share (`load_final`) the writer of several outputs at once (`write_outputs`), and the opening steps `survey-basis`, `survey-review` and `survey-sweep` share (`require_spec`, `require_readable_evidence`, `open_rows`) |
+| `survey_finalize.py`, `survey_rollup.py` | Step C part 2. The `survey-finalize` and `survey-rollup` commands; `survey_finalize.py` also holds the final-codes loader both later stages share (`load_final`), the writer of several outputs at once (`write_outputs`), and the opening steps `survey-basis`, `survey-review` and `survey-sweep` share (`require_spec`, `require_readable_evidence`, `open_rows`) |
 | `survey_cells.py` | Step D. The frame of a passage or work study (4.7): cells, columns, outcome cells, the period, attribute evidence, the cell checks, the cells `not-on-question` leaves out, and the passage list |
 | `survey_changelog.py` | Step D. The frame-change log (4.4): its entries' shape, the frame's hash, the check that the frame is the last entry's, and the entry a changed frame needs |
 | `survey_frame.py` | Step D. The `survey-frame` command |

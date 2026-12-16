@@ -626,7 +626,8 @@ def test_a_file_the_clean_up_cannot_remove_is_named(tmp_path, monkeypatch):
     code, out, _ = record(root, path)
     left = names(root, "readings")
     assert code == 1 and len(left) == 1
-    assert out.splitlines()[-1].endswith(f"remove what this run left: {STUDY_REL}/readings/{left[0]}")
+    assert out.splitlines()[-1].endswith("now there, from this run or another (check before you remove any): "
+                                         f"{STUDY_REL}/readings/{left[0]}")
 
 
 def test_the_clean_up_leaves_a_file_another_process_put_there(tmp_path, monkeypatch):
