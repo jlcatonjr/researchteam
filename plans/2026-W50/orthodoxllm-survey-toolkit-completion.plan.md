@@ -269,3 +269,29 @@ points 2 and 5 together, "its own pull request each"), this entry governs.
 - **The 191 `locator-missing` errors:** fetching alone cannot clear them (empty locators; rule 1.3). OrthodoxLLM
   writes its locators first (row S2fx).
 - **New rows:** S2qa, S2qv, S2ql, S2fl, S2fx (pending); S2fm and S2qm (done, added because no row carried the builds).
+
+## Progress, 2026-12-15, late: S10a done
+
+Three command specifications, read from the requester's one-off tools at OrthodoxLLM `origin/main` `bb50f4f1`
+(as data; nothing written there): `docs/design/survey-basis-tally.design-note.md` (item 7, `survey-basis`),
+`docs/design/survey-review-page.design-note.md` (item 11, `survey-review`) and `docs/design/survey-reread-sweep.design-note.md`
+(item 12, `survey-sweep`). None needs a contract change if its input file is named on the command line; the review and sweep specs
+mark where a `study.json` field would instead be a new contract version question (the basis spec has none).
+S10b should also rule whether a new command is a section 7 status note or, per `docs/survey-toolkit.md` ("A later
+version may add commands"), a new contract version. The item 7 spec recommends
+not building the operator sign-off wrapper as a bridge command, since agents may not sign (1.4, 6.2).
+S10b (the operator's rulings) is next.
+
+## Progress, 2026-12-15, late: S10b rulings (operator, picker)
+
+- **Item 7, `survey-basis`: build as specified** (S10c) with every recommended answer. The operator sign-off
+  wrapper is not built. There is no default share threshold (`--max-share` only), the denominator is all counted
+  rows, the tally covers evidence-attribute outcomes only, and a warning exits 0.
+- **Item 11, `survey-review`: build as specified** (S10d). The items file is named on the command line and holds
+  the bibliography path. `map_section` and `frame_change` are dropped. `evidence_match` is kept uncapped, with
+  match counts shown. Unresolved pointers are refused, and the page uses system fonts only.
+- **Item 12, `survey-sweep`: build as specified** (S10e). Classes come from a `--sweep` file, and readings carry
+  `class, reading, used_context, confidence`, keyed by `evidence_id` and `unit_id`, with no rollup key. The key
+  holds final codes per outcome, `--reader` is recorded, and there is no rebuild from an earlier commit.
+- **Contract:** each built command enters `docs/survey-toolkit.md` section 7 as a status note. Contract version 1
+  is unchanged.
