@@ -57,7 +57,7 @@ researchteam update [--yes] [--dry-run] [--layer2-only | --layer1-only] [--ref R
 | `--layer2-only` | Only sync layer-2 files; skip `agentteams --update --merge` |
 | `--layer1-only` | Only run the agentteams merge (union descriptor); skip layer-2 file sync. Safe on the upstream repo; used by the auto-integration git hook |
 | `--ref REF` | Upstream git ref to fetch from. Default: a release-locked `toolchain.lock`'s verified researchteam tag, else the `.researchteam` marker's `ref`, else `main`. With `--layer1-only` the lock is not consulted (marker ref, else `main`) |
-| `--accept-upstream PATH` | Replace this `above-notes` file's part above `## Project-Specific Notes` with upstream's even though the repo customised it (Notes kept, previous file backed up). Repeatable. Without it a customised file is kept, also under `--yes` |
+| `--accept-upstream PATH` | Replace a locally customised managed file with upstream's copy anyway (previous file backed up; for `above-notes` files, Notes stay intact). Repeatable. Without it a locally customised or unverifiable file is kept unchanged, also under `--yes` |
 | `--no-codex` | Skip refreshing the Codex surface (`.codex/agents`, `.agents/skills`); for repositories that keep Codex frozen for 1.0 |
 
 When `toolchain.lock` release-locks researchteam but its tag does not verify, `update` refuses (fail closed; it
