@@ -5,6 +5,21 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### fix (update: unmodified layer-2 files recognised by released version)
+
+- **No more false "customised locally" reports.** `researchteam update` compared a managed file only with upstream at
+  the commit in `toolchain.lock`. It kept unmodified files, silently stale under `--yes`, when the lock already named
+  the target version or was older than the installed files. A file that does not match there is now compared with the
+  final releases no later than the target, newest first; a match means it is not customised. `update` prints the release
+  that matched and backs the file up under `tmp/researchteam-backups/`. This applies to `overwrite` and `above-notes`
+  files and to the Notes sync; widened grants are still refused under `--yes`.
+- **A file held at an earlier release is now updated** (with a backup). List it in `brief.json` `layer2_keep` to hold it.
+- **Still kept, as "not verified":** a file that matches nothing when a release or the release list cannot be fetched,
+  when the target is neither `main` nor a release, or when `toolchain.lock` pins a fork of researchteam. The commit of
+  such a lock was compared before, so a file from a fork could count as unmodified.
+- **Backups keep the first copy of a run.** The Notes sync no longer overwrites the backup that the layer-2 pass made of
+  the same file.
+
 ## 1.6.1 (tag `v1.6.1`, on `release/1.6`)
 
 Second release of the 1.6 line: researchteam 1.6.1 pins agentteams 1.6.1, keeps locally customised layer-2 files, and

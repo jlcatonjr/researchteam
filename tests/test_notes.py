@@ -240,15 +240,16 @@ def test_pristine_advisor_upgrades(tmp_path, monkeypatch, capsys):
 def test_pristine_check_ignores_trailing_whitespace_before_notes_only(tmp_path):
     (tmp_path / "toolchain.lock").write_text(f"researchteam=jlcatonjr/researchteam@{PIN}\n")
     trailing = PINNED.replace("v1\n\n## Project-Specific Notes", "v1  \n\n\n## Project-Specific Notes")
-    assert _update_cmd._above_notes_pristine(tmp_path, ADVISOR, trailing, PIN, PINNED) == (True, f"upstream @{PIN[:12]}")
+    assert _update_cmd._above_notes_pristine(tmp_path, ADVISOR, trailing, PIN, PINNED) == (
+        True, f"upstream @{PIN[:12]}", None)
     inner = PINNED.replace("name: Interpretation Advisor", "name: Interpretation Advisor ")
-    assert _update_cmd._above_notes_pristine(tmp_path, ADVISOR, inner, PIN, PINNED)[0] is False
+    assert _update_cmd._above_notes_pristine(tmp_path, ADVISOR, inner, PIN, PINNED)[0] is not True
 
 
 def test_customised_advisor_is_kept_under_yes(tmp_path, monkeypatch, capsys):
     assert _layer2_only(tmp_path, monkeypatch, CUSTOM, REMOTE, yes=True, pinned=PINNED) == CUSTOM
     out = capsys.readouterr().out
-    assert (f"[above-notes] {ADVISOR}: customised locally (differs from upstream @{PIN[:12]}); "
+    assert (f"[above-notes] {ADVISOR}: customised locally (differs from upstream @{PIN[:12]} and every final release up to v1.6.0); "
             "kept local unchanged") in out
     assert f"--accept-upstream {ADVISOR}" in out and "1 skipped" in out
     assert not (tmp_path / "tmp" / "researchteam-backups").exists()
@@ -274,7 +275,7 @@ def test_unverifiable_pin_keeps_local(tmp_path, monkeypatch, capsys):
 def test_odd_pinned_ref_is_never_fetched_and_keeps_local(tmp_path, monkeypatch):
     (tmp_path / ".researchteam").write_text("ref = ../../evil?x=1\n")
     monkeypatch.setattr(_update_cmd, "fetch_raw", lambda *a: pytest.fail("must not fetch"))
-    verdict, detail = _update_cmd._above_notes_pristine(tmp_path, ADVISOR, CUSTOM, "main", REMOTE)
+    verdict, detail, _ = _update_cmd._above_notes_pristine(tmp_path, ADVISOR, CUSTOM, "main", REMOTE)
     assert verdict is None and "not a plain commit or name" in detail
 
 
@@ -491,7 +492,7 @@ def test_customised_advisor_gets_no_notes_block_on_any_surface(tmp_path, monkeyp
     _update_cmd._sync_notes(tmp_path, "main", yes=True, dry_run=dry_run)
     _unchanged(tmp_path, before)
     out = capsys.readouterr().out
-    assert (f"[notes] {ADVISOR_SLUG}: customised locally (differs from upstream @{PIN[:12]}); "
+    assert (f"[notes] {ADVISOR_SLUG}: customised locally (differs from upstream @{PIN[:12]} and every final release up to v1.6.0); "
             "researchteam notes block not synced (left unchanged)") in out
     assert "Would sync" not in out and out.count("[notes]") == 1
 

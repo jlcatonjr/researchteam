@@ -21,13 +21,14 @@ from ._manifest import (
     FENCE_CORE_END,
     LAYER2_KEEP_KEY,
     MERGE_STRATEGIES,
+    UPSTREAM_BRANCH,
     UPSTREAM_REPO,
     Layer2KeepError,
     load_layer2_keep,
     managed_files_for,
 )
-from ._drift import NOTES_HEADING_RE, clean, comparable_body, is_safe_ref, pinned_ref, previous_lock_pin
-from ._fetch import fetch_raw, fetch_raw_bytes
+from ._drift import NOTES_HEADING_RE, clean, comparable_body, is_safe_ref, pinned_ref
+from ._fetch import FetchNotFound, fetch_raw, fetch_raw_bytes
 from . import _frozen_snapshot as _snap
 
 
@@ -93,14 +94,76 @@ def _reconcile_above_notes(rel_path: str, local: str, remote: str) -> tuple[str 
     return new, diff
 
 
-_PREV_PIN_CACHE: dict[tuple[str, str], str | None] = {}
+# After this many failed release fetches in one run, no further release is fetched: offline, each costs two timeouts.
+_MAX_RELEASE_FETCH_FAILURES = 3
 
 
-def _cached_previous_lock_pin(root: Path, current_pin: str) -> str | None:
-    key = (str(root), current_pin)
-    if key not in _PREV_PIN_CACHE:
-        _PREV_PIN_CACHE[key] = previous_lock_pin(root, current_pin)
-    return _PREV_PIN_CACHE[key]
+class _UpstreamCopies:
+    """What the customisation check has read from upstream in this run: nothing is fetched or listed twice."""
+
+    def __init__(self) -> None:
+        self._files: dict[tuple[str, str], str | RuntimeError] = {}
+        self._releases: dict[str, str] | RuntimeError | None = None
+        self._release_failures = 0
+
+    def read(self, commit: str, rel_path: str, *, release: bool = False) -> str:
+        """``rel_path`` at ``commit``; raises FetchNotFound when it is absent there, else RuntimeError."""
+        key = (commit, rel_path)
+        if key not in self._files:
+            if release and self._release_failures >= _MAX_RELEASE_FETCH_FAILURES:
+                raise RuntimeError(f"not tried after {_MAX_RELEASE_FETCH_FAILURES} failed release fetches")
+            try:
+                self._files[key] = fetch_raw(UPSTREAM_REPO, commit, rel_path)
+            except RuntimeError as exc:
+                self._files[key] = exc
+                if release and not isinstance(exc, FetchNotFound):
+                    self._release_failures += 1
+        found = self._files[key]
+        if isinstance(found, RuntimeError):
+            raise found
+        return found
+
+    def releases(self) -> dict[str, str]:
+        """``{release tag: peeled commit}`` of upstream, listed on first use; raises ReleaseError."""
+        from . import _release
+        if self._releases is None:
+            try:
+                self._releases = _release.remote_release_commits(UPSTREAM_REPO)
+            except _release.ReleaseError as exc:
+                self._releases = exc
+        if isinstance(self._releases, RuntimeError):
+            raise self._releases
+        return self._releases
+
+
+_UPSTREAM_COPIES = _UpstreamCopies()  # reset at the start of every update run
+
+
+def _finals_up_to(ref: str, releases: dict[str, str]) -> tuple[list[str], str | None] | None:
+    """Final releases no later than the target ``ref``, newest first, and the target's own release commit.
+
+    One rule: a release counts when its version is not higher than the target's version. The target's version is
+    the release it names (a tag, or a commit a release tag peels to). ``main`` is above every release, since each
+    release is merged back to it. Any other ref has no version: None, and no release is compared, because a match
+    could be with a release newer than the target and the "upgrade" a downgrade.
+
+    Release candidates can place a target but are never compared: a repository on one has it as its locked commit,
+    and leaving them out only ever keeps a file, at a lower network cost.
+    """
+    from ._release import is_prerelease, tag_key
+    finals = sorted((t for t in releases if not is_prerelease(t)), key=tag_key, reverse=True)
+    if ref == UPSTREAM_BRANCH:
+        return finals, None
+    if ref in releases:
+        named = [ref]
+    elif re.fullmatch(r"[0-9a-f]{7,40}", ref):
+        named = [t for t, commit in releases.items() if commit.startswith(ref)]
+    else:
+        named = []
+    if len({releases[t] for t in named}) != 1:  # not a release, or an ambiguous short SHA
+        return None
+    target = max(named, key=tag_key)
+    return [t for t in finals if tag_key(t) <= tag_key(target)], releases[target]
 
 
 def _is_pristine_at_pin(
@@ -111,58 +174,93 @@ def _is_pristine_at_pin(
     remote: str,
     *,
     normalize=None,
-) -> tuple[bool | None, str]:
-    """Whether ``local`` still matches upstream at the repo's pinned researchteam commit.
+) -> tuple[bool | None, str, str | None]:
+    """Whether ``local`` is an unmodified upstream copy: at the locked commit, else at a released version.
 
-    Returns ``(verdict, detail)``: ``True`` when it matches the pinned upstream (an un-customised
-    file, safe to upgrade), ``False`` when the repo changed it, ``None`` when that cannot be told
-    (an odd ref, a failed fetch).
+    Returns ``(verdict, detail, release)``. The verdict is ``True`` when ``local`` matches upstream at the repo's
+    pinned researchteam commit (``release`` is None) or at a final release no later than the target ``ref``
+    (``release`` is its tag; see :func:`_finals_up_to`); ``False`` when every copy could be read and none matches;
+    ``None`` when that cannot be told. Only ``True`` lets an unattended update replace the file.
 
-    When ``toolchain.lock`` was already bumped to the target ``ref`` before ``update`` ran (the
-    standard release-locked upgrade order), comparing against the bumped lock would compare local
-    against the new upstream and flag every changed file as customised. In that case, fall back to
-    the previous ``researchteam`` pin recorded in ``toolchain.lock``'s git history.
+    The locked commit alone is not enough: ``toolchain.lock`` may already name the target, or be older than the
+    installed files. A lock that names another repository (a fork) is not compared, because GitHub serves fork
+    commits under the upstream URL; its files are then judged by the releases only.
     """
-    from ._release import read_lock_pin
+    from ._release import ReleaseError, read_lock_pin
     pin, how = pinned_ref(root)
     if not is_safe_ref(pin):
-        return None, f"the pinned ref {clean(pin)!r} ({how}) is not a plain commit or name"
-    lock_tag = None
-    if how == "toolchain.lock pin":
-        lock_info = read_lock_pin(root, "researchteam")
-        lock_tag = lock_info[2] if lock_info else None
-    same_as_target = (pin == ref) or (lock_tag is not None and lock_tag == ref)
+        return None, f"the pinned ref {clean(pin)!r} ({how}) is not a plain commit or name", None
+
+    def same(upstream: str) -> bool:
+        return local == upstream if normalize is None else normalize(local) == normalize(upstream)
+
+    differs: list[str] = []  # upstream copies that were read and do not match
+    unknown: list[str] = []  # what could not be compared
+    lock = read_lock_pin(root, "researchteam") if how == "toolchain.lock pin" else None
+    compared_pin = False
+    if lock and lock[0].lower() != UPSTREAM_REPO.lower():
+        unknown.append(f"toolchain.lock pins researchteam to {clean(lock[0])!r}, not {UPSTREAM_REPO}")
+    else:
+        try:
+            # `remote` is already the copy at `ref`, so a lock that names the target needs no fetch. A lock's tag
+            # line is not proof of its commit, so only a compared commit is skipped among the releases below.
+            by_tag = lock is not None and lock[2] == ref
+            pinned = remote if pin == ref or by_tag else _UPSTREAM_COPIES.read(pin, rel_path)
+            at = ref if by_tag else pin[:12]
+            if same(pinned):
+                return True, f"upstream @{at}", None
+            differs.append(f"upstream @{at}")
+            compared_pin = not by_tag
+        except FetchNotFound:
+            pass  # not in upstream at the locked commit: a release may have added it since
+        except RuntimeError as exc:
+            unknown.append(f"could not fetch upstream @{pin[:12]} ({clean(exc)})")
+
     try:
-        pinned = remote if same_as_target else fetch_raw(UPSTREAM_REPO, pin, rel_path)
-    except RuntimeError as exc:
-        return None, f"could not fetch upstream @{pin[:12]} ({clean(exc)})"
-    same = (lambda a, b: normalize(a) == normalize(b)) if normalize is not None else (lambda a, b: a == b)
-    if same(local, pinned):
-        return True, f"upstream @{pin[:12]}"
-    if how == "toolchain.lock pin" and (same_as_target or same(pinned, remote)):
-        prev_pin = _cached_previous_lock_pin(root, pin)
-        if prev_pin is not None:
-            if not is_safe_ref(prev_pin):
-                return (
-                    None,
-                    f"the previous pinned ref {clean(prev_pin)!r} (toolchain.lock history) "
-                    "is not a plain commit or name",
-                )
+        placed = _finals_up_to(ref, _UPSTREAM_COPIES.releases())
+    except ReleaseError as exc:
+        placed = None
+        unknown.append(f"could not list researchteam's releases ({clean(exc)})")
+    else:
+        if placed is None:
+            unknown.append(f"the target {clean(ref)!r} is neither {UPSTREAM_BRANCH} nor a release, "
+                           "so no released version was compared")
+    if placed is not None:
+        tags, target_commit = placed
+        compared, failed, reason = False, [], ""
+        for tag in tags:
+            commit = _UPSTREAM_COPIES.releases()[tag]
+            if compared_pin and commit == pin:
+                compared = True
+                continue
             try:
-                prev_pinned = fetch_raw(UPSTREAM_REPO, prev_pin, rel_path)
+                released = (remote if commit == target_commit
+                            else _UPSTREAM_COPIES.read(commit, rel_path, release=True))
+            except FetchNotFound:
+                continue  # the file did not exist in that release
             except RuntimeError as exc:
-                return None, f"could not fetch previous upstream @{prev_pin[:12]} ({clean(exc)})"
-            if same(local, prev_pinned):
-                return True, f"previous upstream @{prev_pin[:12]}"
-            return False, f"upstream @{prev_pin[:12]} and @{pin[:12]}"
-    return False, f"upstream @{pin[:12]}"
+                failed.append(tag)
+                reason = reason or clean(exc)
+                continue
+            if same(released):
+                return True, f"release {tag} @{commit[:12]}", tag
+            compared = True
+        if failed:
+            unknown.append(f"could not fetch {len(failed)} released version(s), first {failed[0]} ({reason})")
+        elif compared:
+            differs.append(f"every final release up to {tags[0]}")
+
+    if unknown:
+        return None, "; ".join(unknown + ([f"differs from {' and '.join(differs)}"] if differs else [])), None
+    if not differs:
+        return None, f"upstream has no copy to compare with, @{pin[:12]} or in a release", None
+    return False, " and ".join(differs), None
 
 
 def _above_notes_pristine(root: Path, rel_path: str, local: str, ref: str,
-                          remote: str) -> tuple[bool | None, str]:
-    """Is the local part above Notes still the upstream copy at the repo's pinned researchteam commit?
-
-    Compared the way ``doctor --drift`` compares seeded files.
+                          remote: str) -> tuple[bool | None, str, str | None]:
+    """:func:`_is_pristine_at_pin` for the part above Notes, compared the way ``doctor --drift`` compares
+    seeded files.
     """
     return _is_pristine_at_pin(root, rel_path, local, ref, remote, normalize=comparable_body)
 
@@ -203,10 +301,15 @@ _BACKUP_STAMP = _new_backup_stamp()  # reset at the start of every update run
 
 
 def _backup(root: Path, rel_path: str, content: str) -> Path:
-    """Save ``content`` under the gitignored ``tmp/researchteam-backups/<run stamp>/<rel_path>``."""
+    """Save ``content`` under the gitignored ``tmp/researchteam-backups/<run stamp>/<rel_path>``.
+
+    The first copy of a run wins: the Notes sync may change a file the layer-2 pass already replaced and
+    saved, and its copy must not overwrite the original.
+    """
     dest = root / "tmp" / "researchteam-backups" / _BACKUP_STAMP / rel_path
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(content, encoding="utf-8")
+    if not dest.exists():
+        dest.write_text(content, encoding="utf-8")
     return dest
 
 
@@ -360,9 +463,9 @@ def _run_update_body(
     accept_upstream: list[str] | tuple[str, ...] = (),
     codex: bool = True,
 ) -> None:
-    global _BACKUP_STAMP
+    global _BACKUP_STAMP, _UPSTREAM_COPIES
     _BACKUP_STAMP = _new_backup_stamp()  # one backup folder per run
-    _PREV_PIN_CACHE.clear()
+    _UPSTREAM_COPIES = _UpstreamCopies()
     if layer1_only and layer2_only:
         sys.exit("[researchteam] --layer1-only and --layer2-only are mutually exclusive.")
 
@@ -471,8 +574,10 @@ def _run_update_body(
                     continue
                 # The upstream part is upstream's only while the repo has not retargeted it (mathAgents
                 # did). A customised or unverifiable file is never replaced unless explicitly accepted.
-                pristine, detail = (True, "") if rel_path in accepted else _above_notes_pristine(
+                pristine, detail, release = (True, "", None) if rel_path in accepted else _above_notes_pristine(
                     root, rel_path, local_content, ref, remote_content)
+                if release:
+                    print(f"  [above-notes] {rel_path}: not customised; it matches {detail}")
                 if not pristine and _handle_customised_skip(
                     "[above-notes]", rel_path, pristine, detail, yes=yes, dry_run=dry_run,
                     accept_desc="take upstream's part above Notes anyway",
@@ -504,10 +609,13 @@ def _run_update_body(
             else:
                 if local_content == remote_content:
                     continue  # identical — nothing to do
-                pristine, detail = (True, "") if rel_path in accepted else _is_pristine_at_pin(
+                pristine, detail, release = (True, "", None) if rel_path in accepted else _is_pristine_at_pin(
                     root, rel_path, local_content, ref, remote_content
                 )
-                backup_on_replace = (rel_path in accepted) or (not pristine)
+                if release:
+                    print(f"  [layer-2] {rel_path}: not customised; it matches {detail}")
+                # A release match is backed up too: the repo may be holding that version on purpose.
+                backup_on_replace = (rel_path in accepted) or (not pristine) or release is not None
                 if not pristine and _handle_customised_skip(
                     "[layer-2]", rel_path, pristine, detail, yes=yes, dry_run=dry_run,
                     accept_desc="take upstream's copy anyway",
@@ -554,7 +662,7 @@ def _run_update_body(
                 saved = _backup(root, rel_path, local_content)
                 print(f"  [layer-2] {rel_path}: local copy replaced; previous file saved to "
                       f"{saved.relative_to(root)}")
-                if yes:
+                if yes and release is None:  # a released copy is upstream's own text: no local edit to show
                     print("".join(diff_lines[:50]), end="")
             local_path.parent.mkdir(parents=True, exist_ok=True)
             local_path.write_text(write_content, encoding="utf-8")
@@ -737,8 +845,9 @@ def _notes_customised(root: Path, rel: str, ref: str, source: str) -> str | None
     """Why ``rel``'s Notes block must not be synced, or None. Only ``above-notes`` files are judged.
 
     The upstream-owned part matching ``source`` (upstream at ``ref``, e.g. just upgraded by the
-    layer-2 pass) is un-customised; otherwise it is ``_above_notes_pristine``'s pinned-commit test,
-    and a file it cannot verify is treated as customised (fail safe, as the layer-2 pass does).
+    layer-2 pass) is un-customised; otherwise it is ``_above_notes_pristine``'s test (the pinned
+    commit, then the releases), and a file it cannot verify is treated as customised (fail safe, as the
+    layer-2 pass does).
     """
     from ._notes import inside
     path = root / rel
@@ -747,7 +856,9 @@ def _notes_customised(root: Path, rel: str, ref: str, source: str) -> str | None
     local = path.read_text(encoding="utf-8")
     if comparable_body(local) == comparable_body(source):
         return None
-    pristine, detail = _above_notes_pristine(root, rel, local, ref, source)
+    pristine, detail, release = _above_notes_pristine(root, rel, local, ref, source)
+    if release:
+        print(f"  [notes] {rel}: not customised; it matches {detail}")
     if pristine:
         return None
     return (f"customised locally (differs from {detail})" if pristine is False

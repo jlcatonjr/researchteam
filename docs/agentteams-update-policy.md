@@ -361,9 +361,10 @@ silently.
 >   `agents:` or handoff targets is refused (Constitutional C-3); review it interactively instead.
 > - **A customised advisor is kept.** Upstream's part replaces the local one only when the local
 >   part still equals upstream's at the repo's pinned researchteam commit (`toolchain.lock`, else
->   the `.researchteam` ref, else `main`; compared like `doctor --drift`). A repo that retargeted it
+>   the `.researchteam` ref, else `main`; compared like `doctor --drift`) or at a final release no
+>   later than the target. A repo that retargeted it
 >   (mathAgents) is kept with a `customised locally … kept local unchanged` line, under `--yes`
->   too; so is one whose pinned copy cannot be fetched. Interactively the prompt defaults to No.
+>   too; so is one that cannot be verified because a copy or the release list cannot be fetched. Interactively the prompt defaults to No.
 >   `researchteam update --accept-upstream <path>` (repeatable) takes upstream's part anyway; the
 >   C-3 widening refusal still applies.
 > - **Notes blocks.** Rules that researchteam writes for the advisor and the topic-scoping,
