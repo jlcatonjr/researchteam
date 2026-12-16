@@ -5,6 +5,11 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.6.1 (tag `v1.6.1`, on `release/1.6`)
+
+Second release of the 1.6 line: researchteam 1.6.1 pins agentteams 1.6.1, keeps locally customised layer-2 files, and
+ships bibliography explorer contract 1.3.
+
 ### chore (agentteams 1.6.1, and agent files re-rendered under it)
 
 - **agentteams 1.6.1.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
