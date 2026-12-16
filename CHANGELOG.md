@@ -15,6 +15,16 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   with it.
 - Contract version 1 is unchanged.
 
+### fix (survey-review follow-ups, issue #376 items 1 to 4)
+
+- **`scripts/bibtex_chicago.py`** refuses a `.bib` file whose `@string` abbreviations add more than 5,000,000 characters
+  in all. An abbreviation built from itself could use up the memory. The file's hash in
+  `templates/bibliography-explorer/FILES.sha256` changes: a project that vendors the explorer takes both files together.
+- **`survey-review`** stops when all the patterns of one page have run for 300 seconds together. The limit of 30 seconds
+  for each pattern stays.
+- **`survey_plan_launch.launch`** stops its child process on every way out, not only at the time limit.
+- The docs say that a review page keeps choices in the browser's `localStorage`.
+
 ## 1.6.1 (tag `v1.6.1`, on `release/1.6`)
 
 Second release of the 1.6 line: researchteam 1.6.1 pins agentteams 1.6.1, keeps locally customised layer-2 files, and
