@@ -119,11 +119,11 @@ Each pass therefore starts in a fresh context, and its raw reply is saved beside
 
 - researchteam ships two managed files for each role: the `.github/agents/` source and the Claude file.
 - The coders and the adjudicator wait for an agentteams release that keeps an explicit empty grant. Without it, the next
-  render would give them read access. `@study-designer`,
-  `@identity-resolver` and `@results-writer` need no change there.
+  render would give them read access. `@study-designer`, `@identity-resolver` and `@results-writer` need no change there.
 - `@source-enumerator` and `@profiler` need a way to carry `WebFetch` through a render (finding 6). agentteams may
-  decline, since the limit is deliberate. They then ship without the grant, and the orchestrator fetches the pages they
-  name and passes the text in. They may also ship that way first and gain the grant later.
+  decline, since the limit is deliberate. They ship first without the grant and work only
+  from texts already in the repository. The grant is added once S5w has settled 3.6 and a route exists. The orchestrator
+  does not fetch pages for them: it has a shell, and ruling Q3 does not cover it.
 - The roster (`.github/agents/_build-description.json`) is not shipped. The build has to add the entries in a derived
   repository, and how it does so is part of the S5a review. Until then a derived orchestrator may not list the roles.
 - The same review settles how the orchestrator's file gets the text that Q2(a) and section 3.4 need.
@@ -132,8 +132,8 @@ Each pass therefore starts in a fresh context, and its raw reply is saved beside
 
 The operator allowed `@source-enumerator` and `@profiler` to fetch pages (Q3). Both also read local files, which brings
 two risks: a page can carry instructions, and an agent steered by one could send local text out in a web address.
-Neither role has Write or a shell, which limits what such a page could change. S5a must settle, before either role
-ships with the grant:
+Neither role has Write or a shell, which limits what such a page could change. Plan row S5w must settle, before
+either role gets the grant:
 
 - that an agent fetches only in a version 2 study that declares `fetch_hosts`, and only while gate S0, which covers that
   list, is `CLEARED`, as for `survey-fetch`;
@@ -156,7 +156,7 @@ The grant covers fetching a known address, not a search engine.
 | | edits a gated file without saying so | `survey-status` shows the changed manifest | someone must run it; only `blocking` gates refuse a stage, `build-only` ones do not |
 | `@source-enumerator` | declares saturation | `survey-enumerate` reports the stopping rule; no Write | prose is not checked, and a well-formed hand edit of the log by anyone is not detected |
 | | adds to the frame outside the log | the frame-change log check (4.4); no Write | the check runs only in `survey-frame`, on the frame about to be written; it does not find who made a logged change |
-| `@source-enumerator`, `@profiler` | follow a fetched page, or send local text out (added by this design) | no Write, no shell | open until S5a settles 3.6 |
+| `@source-enumerator`, `@profiler` | follow a fetched page, or send local text out (added by this design) | no Write, no shell | not yet granted; open until S5w settles 3.6 |
 | `@identity-resolver` | links on a name match alone | each override row carries a `reason` | no tool can judge whether the reason is a good one |
 | `@profiler` | codes | no Write | it could put a judgement in a row's `note`, and it can read the codes |
 | | writes a quotation it did not read | `survey-quotecheck` re-finds each quotation | only when that command is run; a true quotation copied from elsewhere passes |

@@ -97,7 +97,7 @@ Where this section and the text above differ, this section and the steps CSV gov
 - **S5 renders agents**, so it waits for the pin (P3.11) and for `@security`'s clearance before the render,
   not after. S4c is code only and does not wait for the pin.
   2026-12-16: by ruling Q1 the files are shipped by researchteam, not rendered from the brief; S5 is split into S5d,
-  S5t, S5v, S5u, S5w, S5 and S5x (`docs/design/survey-agents-and-template.design-note.md`).
+  S5t, S5v, S5u, S5w, S5, S5x and S5y (`docs/design/survey-agents-and-template.design-note.md`).
 - **S6 gets its own security design review** (S6b), because the runner executes a project's code.
 - **Owners.** S4a is the orchestrator's (it reads the issue). S8 is `@repo-liaison`'s for the notices, with
   `@conflict-auditor` and `@work-summarizer` at the close. A persona without a shell writes or reviews; the
