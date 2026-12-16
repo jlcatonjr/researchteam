@@ -281,3 +281,17 @@ S10b should also rule whether a new command is a section 7 status note or, per `
 version may add commands"), a new contract version. The item 7 spec recommends
 not building the operator sign-off wrapper as a bridge command, since agents may not sign (1.4, 6.2).
 S10b (the operator's rulings) is next.
+
+## Progress, 2026-12-15, late: S10b rulings (operator, picker)
+
+- **Item 7, `survey-basis`: build as specified** (S10c) with every recommended answer. The operator sign-off
+  wrapper is not built. There is no default share threshold (`--max-share` only), the denominator is all counted
+  rows, the tally covers evidence-attribute outcomes only, and a warning exits 0.
+- **Item 11, `survey-review`: build as specified** (S10d). The items file is named on the command line and holds
+  the bibliography path. `map_section` and `frame_change` are dropped. `evidence_match` is kept uncapped, with
+  match counts shown. Unresolved pointers are refused, and the page uses system fonts only.
+- **Item 12, `survey-sweep`: build as specified** (S10e). Classes come from a `--sweep` file, and readings carry
+  `class, reading, used_context, confidence`, keyed by `evidence_id` and `unit_id`, with no rollup key. The key
+  holds final codes per outcome, `--reader` is recorded, and there is no rebuild from an earlier commit.
+- **Contract:** each built command enters `docs/survey-toolkit.md` section 7 as a status note. Contract version 1
+  is unchanged.
