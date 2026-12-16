@@ -104,9 +104,9 @@ def main() -> None:
         action="append",
         default=[],
         metavar="PATH",
-        help="Replace this above-notes file's part above '## Project-Specific Notes' with upstream's "
-        "even though the repo customised it (Notes kept, previous file backed up). Repeatable. "
-        "Without it a customised file is kept, also under --yes.",
+        help="Replace a locally customised managed file with upstream's copy anyway (previous file "
+        "backed up; for above-notes files, Notes stay intact). Repeatable. Without it a locally "
+        "customised or unverifiable managed file is kept unchanged, also under --yes.",
     )
     update_p.add_argument(
         "--no-codex",

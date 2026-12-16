@@ -5,6 +5,19 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### update (preserve customised layer-2 files and `layer2_keep`)
+
+- **Customised managed files are kept by default.** During `researchteam update`, default (`overwrite`) layer-2 managed
+  files whose local contents differ from upstream at the repository's pinned `researchteam` commit (or whose pinned
+  commit cannot be verified) are now kept unchanged under `--yes` and `--dry-run` instead of being silently
+  overwritten. Interactive `researchteam update` prompts `[y/N]` with a diff; `--accept-upstream <path>` now covers
+  these files too and backs up the local copy under `tmp/researchteam-backups/` before replacing it. Reported by
+  `infrastructure-management` after Wave 2 (`v1.6.0`) overwrote `baseAgent`'s `scripts/sign_security_decision.py`.
+- **Per-repo keep list (`brief.json` `layer2_keep`).** A repository can list repo-relative managed file paths in
+  `brief.json` under `"layer2_keep"` (for example `["scripts/sign_security_decision.py"]`) to exclude them from layer-2
+  syncing permanently (checked before fetching; also skips `scripts/term-index-core/` and `researchteam:notes` on kept
+  files). Malformed values fail closed; `researchteam doctor` reports `layer2_keep` status.
+
 ### explorer (contract 1.3: passage browser and codebook display)
 
 - **Bibliography explorer contract 1.3** (operator rulings D1 to D4, 2026-12-15;
