@@ -2,7 +2,7 @@
 type: plan
 date: 2026-12-16
 week: 2026-W51
-topic: Layer-2 pristine check falls back to previous toolchain.lock pin when lock is already bumped
+topic: Layer-2 pristine check compares with released versions when the locked commit does not match
 state: open
 outcome:
 supersedes:
@@ -10,27 +10,30 @@ supersedes:
 
 Source: `agenticstats` bus message `20261216T144800Z-26a69725` (`researchteam v1.6.1: layer-2 'customised locally' false positive on unmodified v1.6.0 files`).
 
-When a release-locked derived repo follows the documented upgrade workflow — bump `toolchain.lock` to the new release tag/commit (e.g. `v1.6.1`, `d7d8ba5165f7`), reinstall `researchteam`, then run `researchteam update --ref v1.6.1 --yes` or `researchteam update --yes` — `_is_pristine_at_pin` reads the already-bumped working-tree `toolchain.lock` via `pinned_ref(root)` and compares local `v1.6.0` files against the new `v1.6.1` upstream. Every upstream-changed layer-2 file therefore fails the pristine check and is silently held back under `--yes` as `customised locally`.
+When a release-locked derived repo does a lock-first upgrade (`docs/release-policy.md` puts `update` first) — bump `toolchain.lock` to the new release tag/commit (e.g. `v1.6.1`, `d7d8ba5165f7`), reinstall `researchteam`, then run `researchteam update --ref v1.6.1 --yes` or `researchteam update --yes` — `_is_pristine_at_pin` reads the already-bumped working-tree `toolchain.lock` via `pinned_ref(root)` and compares local `v1.6.0` files against the new `v1.6.1` upstream. Every upstream-changed layer-2 file therefore fails the pristine check and is silently held back under `--yes` as `customised locally`.
+
+## Change of approach (2026-12-16)
+
+PR #375 was merged at its original head `8b272abc` on 2026-12-16 (merge commit `83b10f71`), with the operator's approval in another session, without the rework below, while two must-fix conditions of the `@security` review of that head were still open. The rework settles both and goes in as a new pull request.
+
+The first version of this plan fell back to the previous `researchteam` pin in the git history of `toolchain.lock` (commit `8b272ab`). The operator replaced it with a comparison against researchteam's released versions, because the first version:
+
+- missed the second reported case (`infrastructure-management`, six repositories): a lock at `v1.4.0` or `v1.4.2`, older than the installed `v1.6.0` files, with target `v1.6.1`, including files that do not exist at the locked commit;
+- dropped the repository named in the old pin, so a file from a fork's commit could count as unmodified (security review);
+- replaced a file deliberately held at the previous release without a backup (security review).
+
+`previous_lock_pin`, its cache and `parse_lock_pin` are removed, and `_drift.py` is restored to its state before #375. The file names of this plan keep the old slug so that links stay valid.
 
 ## Design
 
-1. **Previous lock pin lookup (`researchteam/_drift.py`):**
-   - Add `parse_lock_pin_text(text: str, name: str) -> tuple[str, str, str | None] | None` (or reuse `researchteam/_release.py`'s line parser) and `previous_lock_pin(root: Path, current_pin: str) -> str | None`.
-   - `previous_lock_pin(root, current_pin)` inspects `git show HEAD:toolchain.lock` first (catching an uncommitted `toolchain.lock` bump), then walks recent commits touching `toolchain.lock` (`git log -n 20 --format=%H -- toolchain.lock`) to return the most recent `researchteam=` commit SHA that differs from `current_pin`. Fails closed (`None`) outside git, on git error/timeout, or if no earlier differing pin exists.
-2. **Pristine check fallback (`researchteam/_update_cmd.py`):**
-   - In `_is_pristine_at_pin(root, rel_path, local, ref, remote, *, normalize=None)`:
-     - Check `read_lock_pin(root, "researchteam")` so both `pin == ref` and `tag == ref` are recognized as "lock already points to target `ref`" without a redundant HTTP fetch.
-     - If `local` does not match `pinned`, and the current lock pin already equals the target (`pin == ref`, `tag == ref`, or `compare(pinned, remote)`), look up `prev_pin = previous_lock_pin(root, pin)` (only when `how == "toolchain.lock pin"`).
-     - When `prev_pin` is found and `is_safe_ref(prev_pin)`:
-       - Fetch `rel_path` at `prev_pin`. On fetch failure, return `(None, f"could not fetch previous upstream @{prev_pin[:12]} ({clean(exc)})")` (fail safe).
-       - If `compare(local, prev_content)`, return `(True, f"previous upstream @{prev_pin[:12]}")` so unmodified files upgrade cleanly under `--yes`.
-       - Otherwise return `(False, f"upstream @{prev_pin[:12]} and @{pin[:12]}")` so genuinely customised files remain protected.
-   - Cache `previous_lock_pin` per update run (keyed by `(root, current_pin)`) so a multi-file sync does not spawn `git` repeatedly.
-3. **Tests (`tests/test_layer2_keep_and_preserve.py`):**
-   - Reproduce `agenticStats` with both uncommitted and committed `toolchain.lock` bumps (`--ref v1.6.1 --yes` and release-locked `--yes` where `ref == NEW_PIN`).
-   - Verify genuinely customised files are still kept unchanged when `toolchain.lock` is already bumped.
-   - Verify `above-notes` files unmodified at the previous pin upgrade cleanly when `toolchain.lock` is already bumped.
-   - Verify fetch errors on the previous pin fail safe.
+1. **Locked commit first**, as before. A lock that names a repository other than upstream is not compared.
+2. **Then the released versions** (`_is_pristine_at_pin`, `_finals_up_to` in `researchteam/_update_cmd.py`): the same path at each final release no later than the target, newest first, fetched from upstream by peeled commit (`remote_release_commits` in `researchteam/_release.py`).
+   - *No later than the target*: the release's version is not higher than the target's. A tag, or a commit a tag peels to, has that release's version; `main` is above every release; any other ref has no version, so no release is compared and the file is kept as not verified.
+   - *Release candidates* can place a target but are not compared: a repository on one normally has it as its locked commit. An unmodified candidate file is kept, reported as customised, when the lock already names the target. Leaving candidates out can only keep a file.
+3. **Backups.** Every file the `overwrite` strategy replaces is backed up, not only release matches: a lock can name a fork's commit under the upstream repository name, or a version newer than the target, and both match at the locked commit. A release match is also printed. The C-3 check on widened grants in `above-notes` files still runs.
+4. **Fail safe.** `FetchNotFound` (404) means the file did not exist in that release. Any other failure, or a tag list that cannot be read, gives "not verified" unless another release matches. Release fetches stop after three failures in a run.
+5. **Network cost.** `_UpstreamCopies` lists the tags at most once per run, only when needed, and fetches no commit and path twice.
+6. **`doctor --drift`** also compares at `pinned_ref`, but only for `SEEDED_FILES`, which is empty, so it gives no false report and is unchanged.
 
 ## Steps
 
@@ -38,6 +41,6 @@ See `plans/2026-W51/layer2-pristine-previous-pin.steps.csv`.
 
 ## Acceptance
 
-- All existing and new unit tests pass (`pytest`).
-- `@code-hygiene` and `@conflict-auditor` report no blocking findings.
-- PR opened on `jlcatonjr/researchteam` and `agenticstats` bus message `20261216T144800Z-26a69725` acknowledged with `resolved-pending-merge`.
+- All existing and new unit tests pass (`pytest`), all offline.
+- `@security`, `@code-hygiene` and `@conflict-auditor` report no blocking findings on the reworked head.
+- A new pull request carries the rework; the operator approves its merge.

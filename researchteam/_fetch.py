@@ -13,6 +13,10 @@ FETCH_ATTEMPTS = 2
 FETCH_BACKOFF_SECONDS = 1.5
 
 
+class FetchNotFound(RuntimeError):
+    """GitHub answered 404: the file (or the ref) does not exist there. Every other failure is a plain RuntimeError."""
+
+
 def _read_url(url: str, timeout: int) -> bytes:
     """``urlopen(url).read()``, retried once after a short backoff on a URLError or timeout."""
     for attempt in range(1, FETCH_ATTEMPTS + 1):
@@ -39,9 +43,8 @@ def fetch_raw_bytes(repo: str, ref: str, path: str) -> bytes:
     try:
         return _read_url(url, timeout=20)
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(
-            f"Failed to fetch '{path}' from {repo}@{ref}: HTTP {exc.code}"
-        ) from exc
+        kind = FetchNotFound if exc.code == 404 else RuntimeError
+        raise kind(f"Failed to fetch '{path}' from {repo}@{ref}: HTTP {exc.code}") from exc
     except OSError as exc:
         raise RuntimeError(
             f"Network error fetching '{path}' from {repo}@{ref}: {exc}"

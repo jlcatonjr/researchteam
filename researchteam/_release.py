@@ -98,18 +98,32 @@ def release_signers(path: str, dest: str) -> int:
     return len(kept)
 
 
-def remote_tags(repo: str) -> dict[str, str]:
-    """{tag name: advertised tag object} for the release tags on ``https://github.com/<repo>``."""
+def _advertised_tags(repo: str) -> dict[str, str]:
+    """{tag name: object} as ``ls-remote`` lists them; ``<tag>^{}`` is an annotated tag's peeled commit."""
     r = _git(["ls-remote", "--tags", f"https://github.com/{repo}", "refs/tags/v*"])
     if r.returncode != 0:
         raise ReleaseError(f"cannot list tags of {repo}: {r.stderr.strip() or r.returncode}")
     tags = {}
     for line in r.stdout.splitlines():
         obj, _, ref = line.partition("\t")
-        name = ref.removeprefix("refs/tags/")
-        if not name.endswith("^{}") and TAG_RE.match(name):
-            tags[name] = obj
+        tags[ref.removeprefix("refs/tags/")] = obj
     return tags
+
+
+def remote_tags(repo: str) -> dict[str, str]:
+    """{tag name: advertised tag object} for the release tags on ``https://github.com/<repo>``."""
+    return {name: obj for name, obj in _advertised_tags(repo).items() if TAG_RE.match(name)}
+
+
+def remote_release_commits(repo: str) -> dict[str, str]:
+    """{tag name: peeled commit} for the annotated release tags on ``https://github.com/<repo>``.
+
+    A lightweight tag has no peeled entry and is left out: a release tag is annotated. Signatures are not
+    checked (``verify_tag`` does that), so use this to compare with releases, not to choose one to install.
+    """
+    tags = _advertised_tags(repo)
+    return {name: tags[f"{name}^{{}}"] for name in tags
+            if TAG_RE.match(name) and _SHA.match(tags.get(f"{name}^{{}}", ""))}
 
 
 def is_prerelease(tag: str) -> bool:
@@ -186,28 +200,22 @@ def verify_tag(repo: str, tag: str) -> tuple[str, str]:
     return obj, peeled
 
 
-def parse_lock_pin(text: str, name: str) -> tuple[str, str, str | None] | None:
-    """(owner/repo, sha, tag or None) for ``name`` in ``toolchain.lock`` text, or None."""
+def read_lock_pin(root: "os.PathLike[str] | str", name: str) -> tuple[str, str, str | None] | None:
+    """(owner/repo, sha, tag or None) for ``name`` in ``<root>/toolchain.lock``, or None."""
+    path = os.path.join(str(root), "toolchain.lock")
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = [ln.strip() for ln in f]
+    except OSError:
+        return None
     pin = tag = None
-    for raw in text.splitlines():
-        line = raw.strip()
+    for line in lines:
         if line.startswith(f"{name}=") and "@" in line:
             repo, _, sha = line.split("=", 1)[1].partition("@")
             pin = (repo.strip(), sha.strip())
         elif line.startswith(f"{name}.tag="):
             tag = line.split("=", 1)[1].strip()
     return (*pin, tag) if pin else None
-
-
-def read_lock_pin(root: "os.PathLike[str] | str", name: str) -> tuple[str, str, str | None] | None:
-    """(owner/repo, sha, tag or None) for ``name`` in ``<root>/toolchain.lock``, or None."""
-    path = os.path.join(str(root), "toolchain.lock")
-    try:
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
-    except OSError:
-        return None
-    return parse_lock_pin(text, name)
 
 
 def locked_layer2_ref(root, upstream_repo: str) -> tuple[str, str] | None:

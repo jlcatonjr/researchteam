@@ -124,6 +124,22 @@ The release tags on `https://github.com/<repo>`, from `git ls-remote --tags ... 
 
 ---
 
+### `remote_release_commits(repo)`
+
+The commit each annotated release tag on `https://github.com/<repo>` peels to, from the same `ls-remote` call as `remote_tags`. A lightweight tag has no peeled entry and is left out, because a release tag is annotated. Signatures are not checked (`verify_tag` does that): use this to compare with releases, not to choose one to install. `update` uses it to recognise an unmodified managed file from an earlier release.
+
+**Args:**
+
+- `repo` (`str`) — `owner/repo` on GitHub.
+
+**Returns:** `dict[str, str]` — `{tag name: peeled commit}`.
+
+**Raises:**
+
+- `ReleaseError` — As `remote_tags`.
+
+---
+
 ### `is_prerelease(tag)`
 
 Whether a tag is a release candidate.
@@ -186,22 +202,9 @@ Verify a signed release tag and return its tag object and peeled commit. Checks 
 
 ---
 
-### `parse_lock_pin(text, name)`
-
-Parse one tool's pin from `toolchain.lock` text. When a line appears more than once, the last one wins.
-
-**Args:**
-
-- `text` (`str`) — Raw contents of a `toolchain.lock` file.
-- `name` (`str`) — Tool name, e.g. `"researchteam"` or `"agentteams"`.
-
-**Returns:** `tuple[str, str, str | None] | None` — `(owner/repo, sha, tag or None)`; `None` if `text` has no `<name>=...@...` line. A `<name>.tag=` line without a pin line also yields `None`.
-
----
-
 ### `read_lock_pin(root, name)`
 
-Read one tool's pin from `<root>/toolchain.lock` (delegates parsing to `parse_lock_pin`). When a line appears more than once, the last one wins.
+Read one tool's pin from `<root>/toolchain.lock`. When a line appears more than once, the last one wins.
 
 **Args:**
 

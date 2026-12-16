@@ -5,6 +5,24 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### fix (update: unmodified layer-2 files recognised by released version)
+
+- **No more false "customised locally" reports.** `researchteam update` compared a managed file only with upstream at
+  the commit in `toolchain.lock`. It kept unmodified files, silently stale under `--yes`, when the lock already named
+  the target version or was older than the installed files. A file that does not match there is now compared with the
+  final releases no later than the target, newest first; a match means it is not customised, and `update` prints the
+  release that matched. This applies to `overwrite` and `above-notes` files and to the Notes sync. For `above-notes`
+  files, widened grants are still refused under `--yes`.
+- **Every replaced `overwrite` file is backed up** under `tmp/researchteam-backups/`, a match at the locked commit
+  included, except the pinned `scripts/term-index-core/` set. Before, only files taken with `--accept-upstream`, and
+  customised or unverified files approved at the prompt, were.
+- **A file held at an earlier release is now updated.** List it in `brief.json` `layer2_keep` to hold it.
+- **Still kept, as "not verified":** a file that matches nothing when a release or the release list cannot be fetched,
+  when the target is neither `main` nor a release, or when `toolchain.lock` pins a fork of researchteam. The commit of
+  such a lock was compared before, so a file from a fork could count as unmodified.
+- **Backups keep the first copy of a run.** The Notes sync no longer overwrites the backup that the layer-2 pass made of
+  the same file.
+
 ### feat (survey toolkit: `survey-basis` and `survey-review`)
 
 - **`survey-basis`** (S10c, PR #374): counts an outcome's counted evidence rows by basis and lists each reporter of a
