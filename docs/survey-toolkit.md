@@ -1018,7 +1018,7 @@ it among pages opened from disk, so another local page may be able to read them.
 `docs/design/survey-reread-sweep.design-note.md` and the same ruling: a sweep file named on the command line declares
 the classes and confidence levels; a second reading is kept in a file of its own and is never a codes row (4.2); the
 final codes go only into the key, worked out as `survey-finalize` works them out. An input's provenance record leaves
-out the codes files (ruled) and the adjudications and selection files (not ruled; the tool's choice). This is a
+out the codes files (ruled) and the adjudications and selection files (the tool's choice, accepted by the operator on 2026-12-16 with PR #381). This is a
 departure from 4.6's "the files the tool actually read"; the key's record holds the full list. The input's record shows
 a reader no code, coder, adjudication, `note` or `downgraded_from`, but the evidence file's hash in it covers the last
 two columns. `--record` and `--compare` apply 4.6 to the files they read: one whose record no longer matches is
