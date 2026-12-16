@@ -3,8 +3,8 @@ type: plan
 date: 2026-12-16
 week: 2026-W51
 topic: survey-review follow-ups, issue #376 items 1 to 4
-state: open
-outcome:
+state: closed
+outcome: Items 1 to 4 of issue 376 merged in PR 378 (a6fc2a5). Item 5 stays with the survey-sweep build.
 supersedes:
 ---
 
