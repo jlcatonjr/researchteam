@@ -1,0 +1,8 @@
+step,agent,action,inputs,outputs,status,notes
+1,orchestrator,Write plan and steps CSV,bus message 20261216T015520Z-e30b7321,plans/2026-W51/layer2-preserve-customised-and-keep-list.*,done,
+2,primary-producer,Implement layer2_keep validation and divergence check in _update_cmd/_doctor_cmd/_manifest/cli,researchteam/_update_cmd.py;researchteam/_doctor_cmd.py;researchteam/cli.py,updated source modules,done,
+3,primary-producer,Add comprehensive tests for layer2_keep and overwrite divergence guard,tests/test_layer2_keep_and_preserve.py,tests/test_layer2_keep_and_preserve.py,done,19 tests
+4,primary-producer,Update docs/researchteam-framework.md and CHANGELOG.md,docs/researchteam-framework.md;CHANGELOG.md,updated docs and changelog,done,
+5,code-hygiene,Run pytest and bridge validate; audit diff for code quality and edge cases,diff and test suite,verified clean diff,done,590 passed across 14 update/doctor/freeze/release test suites (1 unrelated Apple py3.9 env test); bridge validate PASS
+6,git-operations,Commit and push branch; open PR on GitHub,branch fix/layer2-preserve-customised-and-keep-list,PR URL,done,https://github.com/jlcatonjr/researchteam/pull/368
+7,orchestrator,Reply to infrastructure-management on bus and ack message 20261216T015520Z-e30b7321,PR URL and test results,bus reply and ack,pending,

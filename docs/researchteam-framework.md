@@ -72,6 +72,8 @@ researchteam never edits `settings.json`). `researchteam doctor` reports both.
 
 **User-owned, never overwritten:** `brief.json`, `Projects/`, `references/`.
 
+**Locally customised managed files are kept by default.** For default layer-2 managed files (as well as `above-notes` files), when the local copy differs from upstream at the repository's pinned `researchteam` commit (or that pin cannot be verified), `researchteam update --yes` and `--dry-run` leave the local file unchanged instead of overwriting it. Run interactively (`researchteam update` without `--yes`) to review the diff and approve replacement (the previous file is backed up under `tmp/researchteam-backups/`), pass `--accept-upstream <path>` to take upstream's copy under `--yes`, or list the path in `brief.json` `"layer2_keep"` to keep it permanently.
+
 **Layer-2-only repositories.** A repository whose agent files are maintained by hand has no
 agentteams descriptor (`brief.json` / `.github/agents/_build-description.json`). It can declare
 `layer1 = off` in `.researchteam`. `update` (including the derived autosync) then syncs layer 2
@@ -176,6 +178,10 @@ For example, a bridge-generated `.claude` advisor stub has none, so it is skippe
   synced. Switching an already-scaffolded instance to
   `generic` stops those files being re-synced; any copies placed at `init` remain on disk and can be
   removed by hand.
+- **`layer2_keep`** (optional array of repo-relative file paths, e.g. `["scripts/sign_security_decision.py"]`).
+  Managed files listed here are never fetched or written by `researchteam update` (including the
+  byte-exact `scripts/term-index-core/` set and `researchteam:notes` syncing for kept agents), even
+  with `--accept-upstream`. Malformed values fail closed (`update` refuses to run; `doctor` fails).
 - **`methodology_coverage`** (optional object). Tells `scripts/check_methodology_coverage.sh` (and
   `scripts/check_historical_context.sh`, which reads the same maps) where
   interpretation maps live. `units_dir` is the directory whose subdirectories are the units

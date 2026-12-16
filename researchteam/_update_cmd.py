@@ -19,8 +19,11 @@ from ._manifest import (
     BYTE_EXACT_PREFIXES,
     FENCE_CORE_BEGIN,
     FENCE_CORE_END,
+    LAYER2_KEEP_KEY,
     MERGE_STRATEGIES,
     UPSTREAM_REPO,
+    Layer2KeepError,
+    load_layer2_keep,
     managed_files_for,
 )
 from ._drift import NOTES_HEADING_RE, clean, comparable_body, is_safe_ref, pinned_ref
@@ -90,13 +93,20 @@ def _reconcile_above_notes(rel_path: str, local: str, remote: str) -> tuple[str 
     return new, diff
 
 
-def _above_notes_pristine(root: Path, rel_path: str, local: str, ref: str,
-                          remote: str) -> tuple[bool | None, str]:
-    """Is the local part above Notes still the upstream copy at the repo's pinned researchteam commit?
+def _is_pristine_at_pin(
+    root: Path,
+    rel_path: str,
+    local: str,
+    ref: str,
+    remote: str,
+    *,
+    normalize=None,
+) -> tuple[bool | None, str]:
+    """Whether ``local`` still matches upstream at the repo's pinned researchteam commit.
 
     Returns ``(verdict, detail)``: ``True`` when it matches the pinned upstream (an un-customised
-    file, safe to upgrade), ``False`` when the repo changed it, ``None`` when that cannot be told (an
-    odd ref, a failed fetch). Compared the way ``doctor --drift`` compares seeded files.
+    file, safe to upgrade), ``False`` when the repo changed it, ``None`` when that cannot be told
+    (an odd ref, a failed fetch).
     """
     pin, how = pinned_ref(root)
     if not is_safe_ref(pin):
@@ -105,7 +115,45 @@ def _above_notes_pristine(root: Path, rel_path: str, local: str, ref: str,
         pinned = remote if pin == ref else fetch_raw(UPSTREAM_REPO, pin, rel_path)
     except RuntimeError as exc:
         return None, f"could not fetch upstream @{pin[:12]} ({clean(exc)})"
-    return comparable_body(local) == comparable_body(pinned), f"upstream @{pin[:12]}"
+    if normalize is not None:
+        return normalize(local) == normalize(pinned), f"upstream @{pin[:12]}"
+    return local == pinned, f"upstream @{pin[:12]}"
+
+
+def _above_notes_pristine(root: Path, rel_path: str, local: str, ref: str,
+                          remote: str) -> tuple[bool | None, str]:
+    """Is the local part above Notes still the upstream copy at the repo's pinned researchteam commit?
+
+    Compared the way ``doctor --drift`` compares seeded files.
+    """
+    return _is_pristine_at_pin(root, rel_path, local, ref, remote, normalize=comparable_body)
+
+
+def _handle_customised_skip(
+    prefix: str,
+    rel_path: str,
+    pristine: bool | None,
+    detail: str,
+    *,
+    yes: bool,
+    dry_run: bool,
+    accept_desc: str,
+    backup_note: str,
+) -> bool:
+    """Report a customised or unverifiable managed file; return True when it must be kept unchanged."""
+    why = (f"customised locally (differs from {detail})" if pristine is False
+           else f"not verified as un-customised: {detail}")
+    hint = (
+        f"    to {accept_desc} ({backup_note}): researchteam update --accept-upstream {rel_path}\n"
+        f"    or list {rel_path!r} under \"{LAYER2_KEEP_KEY}\" in brief.json to keep local permanently."
+    )
+    if yes or dry_run:
+        print(f"  {prefix} {rel_path}: {why}; kept local unchanged\n{hint}")
+        if dry_run:
+            print(f"  [dry-run] Would keep: {rel_path}")
+        return True
+    print(f"  {prefix} {rel_path}: {why}; approving below REPLACES it\n{hint}")
+    return False
 
 
 def _new_backup_stamp() -> str:
@@ -309,6 +357,10 @@ def _run_update_body(
 
     profile = _read_brief_profile(root)
     managed = managed_files_for(profile)
+    try:
+        kept = load_layer2_keep(root)
+    except Layer2KeepError as exc:
+        sys.exit(f"[researchteam] {exc}")
     print(
         f"[researchteam] Syncing layer-2 files from {UPSTREAM_REPO}@{ref} "
         f"(layer2_profile={profile or 'scholarly'}, {len(managed)} managed files) ..."
@@ -317,14 +369,27 @@ def _run_update_body(
     updated: list[str] = []
     skipped: list[str] = []
     errors: list[str] = []
+    for path in sorted(kept - set(managed)):
+        print(f"  [keep] brief.json {LAYER2_KEEP_KEY}: {clean(path)!r} is not a managed file for this profile; ignored.")
+    acceptable = {
+        p for p in managed
+        if not p.startswith(BYTE_EXACT_PREFIXES) and MERGE_STRATEGIES.get(p, "overwrite") != "fenced-preserve"
+    }
     accepted = {Path(p).as_posix().removeprefix("./") for p in accept_upstream}
-    for path in sorted(accepted - {p for p in managed if MERGE_STRATEGIES.get(p) == "above-notes"}):
-        print(f"  [above-notes] --accept-upstream {clean(path)}: not an above-notes managed file; ignored.")
+    for path in sorted(accepted - acceptable):
+        print(f"  [accept-upstream] --accept-upstream {clean(path)}: not an overridable managed file; ignored.")
+    for path in sorted(accepted & kept):
+        print(f"  [keep] --accept-upstream {clean(path)}: listed in brief.json {LAYER2_KEEP_KEY}; "
+              f"remove it from {LAYER2_KEEP_KEY} to sync.")
 
     byte_set_done = False
     for rel_path in managed:
         if _is_frozen(rel_path) and not rel_path.startswith(BYTE_EXACT_PREFIXES):
             print(f"  [frozen] {rel_path}: under a frozen surface; not synced (left unchanged)")
+            skipped.append(rel_path)
+            continue
+        if rel_path in kept and not rel_path.startswith(BYTE_EXACT_PREFIXES):
+            print(f"  [keep] {rel_path}: listed in brief.json {LAYER2_KEEP_KEY}; not synced (left unchanged)")
             skipped.append(rel_path)
             continue
         if rel_path.startswith(BYTE_EXACT_PREFIXES):
@@ -334,6 +399,12 @@ def _run_update_body(
                 frozen = [p for p in group if _is_frozen(p)]
                 if frozen:
                     print(f"  [frozen] {', '.join(frozen)}: under a frozen surface; the byte-exact set is not synced")
+                    skipped += group
+                    continue
+                kept_group = [p for p in group if p in kept]
+                if kept_group:
+                    print(f"  [keep] {', '.join(kept_group)}: listed in brief.json {LAYER2_KEEP_KEY}; "
+                          "the byte-exact set is not synced")
                     skipped += group
                     continue
                 set_updated, set_skipped, set_errors = _sync_byte_exact_set(root, group, ref, yes=yes, dry_run=dry_run)
@@ -351,6 +422,7 @@ def _run_update_body(
         if local_path.exists():
             local_content = local_path.read_text(encoding="utf-8")
             strategy = MERGE_STRATEGIES.get(rel_path, "overwrite")
+            backup_on_replace = False
 
             if strategy == "above-notes":
                 write_content, diff_lines = _reconcile_above_notes(rel_path, local_content, remote_content)
@@ -362,19 +434,13 @@ def _run_update_body(
                 # did). A customised or unverifiable file is never replaced unless explicitly accepted.
                 pristine, detail = (True, "") if rel_path in accepted else _above_notes_pristine(
                     root, rel_path, local_content, ref, remote_content)
-                if not pristine:
-                    why = (f"customised locally (differs from {detail})" if pristine is False
-                           else f"not verified as un-customised: {detail}")
-                    hint = (f"    to take upstream's part above Notes anyway (Notes kept, file backed up): "
-                            f"researchteam update --accept-upstream {rel_path}")
-                    if yes or dry_run:
-                        print(f"  [above-notes] {rel_path}: {why}; kept local unchanged\n{hint}")
-                        if dry_run:
-                            print(f"  [dry-run] Would keep: {rel_path}")
-                        skipped.append(rel_path)
-                        continue
-                    # Interactive: the prompt below decides, and its default (No) keeps local.
-                    print(f"  [above-notes] {rel_path}: {why}; approving below REPLACES it\n{hint}")
+                if not pristine and _handle_customised_skip(
+                    "[above-notes]", rel_path, pristine, detail, yes=yes, dry_run=dry_run,
+                    accept_desc="take upstream's part above Notes anyway",
+                    backup_note="Notes kept, previous file backed up",
+                ):
+                    skipped.append(rel_path)
+                    continue
                 widening = _grant_widening(local_content, remote_content)
                 if widening:
                     # Constitutional C-3: widening a declared grant is a privileged change. Never apply
@@ -399,6 +465,17 @@ def _run_update_body(
             else:
                 if local_content == remote_content:
                     continue  # identical — nothing to do
+                pristine, detail = (True, "") if rel_path in accepted else _is_pristine_at_pin(
+                    root, rel_path, local_content, ref, remote_content
+                )
+                backup_on_replace = (rel_path in accepted) or (not pristine)
+                if not pristine and _handle_customised_skip(
+                    "[layer-2]", rel_path, pristine, detail, yes=yes, dry_run=dry_run,
+                    accept_desc="take upstream's copy anyway",
+                    backup_note="previous file backed up",
+                ):
+                    skipped.append(rel_path)
+                    continue
                 write_content = remote_content
                 diff_lines = list(
                     difflib.unified_diff(
@@ -431,6 +508,12 @@ def _run_update_body(
                 # changed, even unattended (repo rules belong in Notes, which stay as they are).
                 saved = _backup(root, rel_path, local_content)
                 print(f"  [above-notes] {rel_path}: upstream part replaced; previous file saved to "
+                      f"{saved.relative_to(root)}")
+                if yes:
+                    print("".join(diff_lines[:50]), end="")
+            elif backup_on_replace:
+                saved = _backup(root, rel_path, local_content)
+                print(f"  [layer-2] {rel_path}: local copy replaced; previous file saved to "
                       f"{saved.relative_to(root)}")
                 if yes:
                     print("".join(diff_lines[:50]), end="")
@@ -824,10 +907,19 @@ def _sync_notes(root: Path, ref: str | None, yes: bool, dry_run: bool) -> None:
     if skip is None:  # malformed: never guess which agents the repo meant to protect
         print("  [notes] upstream Notes blocks not synced into any agent until that is fixed (left unchanged)")
         return
+    try:
+        kept = load_layer2_keep(root)
+    except Layer2KeepError as exc:
+        print(f"  [notes] {exc}; upstream Notes blocks not synced (left unchanged)")
+        return
     check_customised = ref is not None and not is_upstream(root)  # upstream is the blocks' source
     changed = 0
     for agent in agents_for(root):
         rel = source_path(agent)
+        if rel in kept:
+            print(f"  [notes] {agent}: {rel} is listed in brief.json {LAYER2_KEEP_KEY}; "
+                  "researchteam notes block not synced (left unchanged)")
+            continue
         if agent in skip:
             print(f"  [notes] {agent}: excluded by brief.json researchteam_notes.exclude; "
                   "researchteam notes block not synced (left unchanged)")

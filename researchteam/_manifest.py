@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 UPSTREAM_REPO = "jlcatonjr/researchteam"
 UPSTREAM_BRANCH = "main"
 
@@ -169,6 +172,72 @@ def managed_files_for(profile: str | None) -> list[str]:
     if (profile or "scholarly").strip().lower() == "generic":
         return list(FRAMEWORK_MANAGED_FILES)
     return list(FRAMEWORK_MANAGED_FILES) + list(SCHOLARLY_MANAGED_FILES)
+
+
+LAYER2_KEEP_KEY = "layer2_keep"
+
+
+class Layer2KeepError(ValueError):
+    """A ``layer2_keep`` value in ``brief.json`` that researchteam cannot honour; fail closed."""
+
+
+def _normalize_keep_path(raw: object) -> str:
+    """Validate and normalize a repo-relative POSIX file path for ``layer2_keep``."""
+    if not isinstance(raw, str):
+        raise Layer2KeepError(
+            f"brief.json {LAYER2_KEEP_KEY} entries must be strings, not {type(raw).__name__}"
+        )
+    s = raw.strip()
+    if not s or "\\" in s or s.startswith("/"):
+        raise Layer2KeepError(
+            f"brief.json {LAYER2_KEEP_KEY} entry {raw!r} must be a non-empty repo-relative POSIX path"
+        )
+    while s.startswith("./"):
+        s = s[2:]
+    parts = [p for p in s.split("/") if p]
+    if not s or s.endswith("/") or "." in parts or ".." in parts:
+        raise Layer2KeepError(
+            f"brief.json {LAYER2_KEEP_KEY} entry {raw!r} must be a clean file path without '.', '..' or trailing '/'"
+        )
+    return "/".join(parts)
+
+
+def load_layer2_keep(root: Path) -> frozenset[str]:
+    """Return the validated set of repo-relative layer-2 paths kept locally from ``brief.json``.
+
+    Missing ``brief.json`` or an absent ``layer2_keep`` key returns an empty set. Unreadable or
+    invalid JSON, or malformed entries, raise :class:`Layer2KeepError` so ``update`` fails closed
+    rather than overwriting kept files.
+    """
+    brief_path = root / "brief.json"
+    try:
+        raw = brief_path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return frozenset()
+    except OSError as exc:
+        raise Layer2KeepError(
+            f"brief.json is unreadable, so {LAYER2_KEEP_KEY} cannot be checked: {exc}"
+        ) from exc
+    try:
+        brief = json.loads(raw)
+    except ValueError as exc:
+        raise Layer2KeepError(
+            f"brief.json is invalid JSON, so {LAYER2_KEEP_KEY} cannot be checked: {exc}"
+        ) from exc
+    if not isinstance(brief, dict) or LAYER2_KEEP_KEY not in brief:
+        return frozenset()
+    value = brief[LAYER2_KEEP_KEY]
+    if not isinstance(value, list):
+        raise Layer2KeepError(
+            f"brief.json {LAYER2_KEEP_KEY} must be a JSON array, not {type(value).__name__}"
+        )
+    seen: list[str] = []
+    for item in value:
+        norm = _normalize_keep_path(item)
+        if norm in seen:
+            raise Layer2KeepError(f"brief.json {LAYER2_KEEP_KEY} has duplicate entry {norm!r}")
+        seen.append(norm)
+    return frozenset(seen)
 
 
 # How each managed file is reconciled on update.

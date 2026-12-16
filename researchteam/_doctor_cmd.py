@@ -116,6 +116,9 @@ def run_doctor(root: Path, drift: bool = False) -> None:
     # --- frozen surfaces (brief.json frozen_surfaces) -----------------------------------
     _check_frozen_surfaces(root, ok, warn, fail)
 
+    # --- layer-2 keep list (brief.json layer2_keep) -------------------------------------
+    _check_layer2_keep(root, ok, warn, fail)
+
     # --- agentteams version across agent surfaces (informational; never fails doctor) ---
     _check_surface_versions(root, ok, warn)
 
@@ -605,4 +608,24 @@ def _check_frozen_surfaces(root: Path, ok, warn, fail) -> None:
     if dropped:
         warn(f"unfreeze pending: {', '.join(dropped)} recorded as frozen but no longer in brief.json. `update` refuses to "
              "render into them without an operator-signed unfreeze-<surface> row that agentteams' gate verifies.")
+
+
+def _check_layer2_keep(root: Path, ok, warn, fail) -> None:
+    """Report brief.json layer2_keep (validated) and warn on paths outside the repo's managed set."""
+    from ._manifest import Layer2KeepError, load_layer2_keep, managed_files_for
+    from ._update_cmd import _read_brief_profile
+
+    try:
+        kept = load_layer2_keep(root)
+    except Layer2KeepError as exc:
+        fail(f"layer2_keep: {exc}; `researchteam update` refuses to run until it is fixed.")
+        return
+    if not kept:
+        ok("layer2_keep: none.")
+        return
+    ok(f"layer2_keep: {', '.join(sorted(kept))}; `update` leaves these managed files unchanged.")
+    managed = set(managed_files_for(_read_brief_profile(root)))
+    unknown = sorted(kept - managed)
+    if unknown:
+        warn(f"layer2_keep lists path(s) outside this profile's managed files: {', '.join(unknown)}.")
 

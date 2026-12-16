@@ -179,10 +179,27 @@ The Markdown forms are used in `CLAUDE.md` because they are invisible when rende
 |------|-------|---------|
 | `INIT_SCAFFOLD_REPLACEMENTS` | `{".github/workflows/agentteams-sync.yml": "agentteams-sync-derived.yml"}` | Destination path → bundled file in `researchteam/scaffold/` copied in at `init`. |
 | `INIT_RENDER_TEMPLATES` | `{"README.md": "README.template.md", "CLAUDE.md": "CLAUDE.template.md"}` | Destination path → template in `researchteam/scaffold/` rendered with `brief.json` token substitution by [`personalize`](personalize.md). |
+| `LAYER2_KEEP_KEY` | `"layer2_keep"` | Key in `brief.json` listing repo-relative layer-2 file paths to keep unchanged across `researchteam update`. |
+
+---
+
+## Exceptions
+
+### `Layer2KeepError(ValueError)`
+
+> *Source: `researchteam/_manifest.py`*
+
+Raised by `load_layer2_keep` when `brief.json` is unreadable/invalid JSON or `layer2_keep` contains malformed, duplicate, absolute, backslash, or traversal entries. `update` and `doctor` treat it fail-closed.
 
 ---
 
 ## Functions
+
+### `load_layer2_keep(root: Path) -> frozenset[str]`
+
+> *Source: `researchteam/_manifest.py`*
+
+Return the validated set of repo-relative layer-2 paths kept locally from `brief.json`'s `layer2_keep` array (missing `brief.json` or absent key returns `frozenset()`). Leading `./` segments are normalized; malformed values raise `Layer2KeepError`.
 
 ### `managed_files_for(profile: str | None) -> list[str]`
 

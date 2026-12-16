@@ -63,13 +63,14 @@ Merge strategies come from `_manifest.MERGE_STRATEGIES` (see [`manifest`](manife
    4. `_merge_bridges(root, dry_run)`.
    5. On the upstream repository only (`_personalize.is_upstream`), `_sync_notes(root, None, yes=True, dry_run)`, which copies its own `.github` Notes blocks into its other surfaces.
    6. `_print_frozen_summary(root, dry_run)`.
-4. **Layer-2 sync.** Gets the profile from `brief.json` (`_read_brief_profile`) and the file list from `managed_files_for(profile)`. `--accept-upstream` paths that are not `above-notes` files are reported and ignored. For each managed file:
+4. **Layer-2 sync.** Gets the profile from `brief.json` (`_read_brief_profile`), validates `layer2_keep` via `load_layer2_keep(root)` (exits non-zero on `Layer2KeepError`), and gets the file list from `managed_files_for(profile)`. `--accept-upstream` paths that are not overridable managed files (or are listed in `layer2_keep`) are reported and ignored. For each managed file:
    - Under a frozen surface: reported as `[frozen]`, skipped.
+   - Listed in `brief.json` `layer2_keep`: reported as `[keep]`, skipped without fetching (also skips the byte-exact `scripts/term-index-core/` set).
    - Fetched with `fetch_raw(UPSTREAM_REPO, ref, rel_path)`. A `RuntimeError` is recorded as a fetch error and the loop continues.
    - **Local file missing:** created (`[dry-run] Would create` under dry run).
-   - **`above-notes`:** `_reconcile_above_notes` builds upstream's head plus the local Notes tail. If the upstream copy has no Notes heading, the file is kept and counted as skipped. Unless the path is in `accept_upstream`, `_above_notes_pristine` checks whether the local head still equals upstream at the pinned commit. A customised or unverifiable file is kept under `--yes` or `--dry-run`, with an `--accept-upstream` hint. Interactively it goes to the prompt, whose default (No) keeps it. If upstream's front matter widens `tools`/`agents`/handoffs (`_grant_widening`), the widening is printed, and under `--yes` (not dry run) the file is kept. Before writing, the previous file is backed up to `tmp/researchteam-backups/<stamp>/<rel_path>`, and under `--yes` the first 50 diff lines are printed.
+   - **`above-notes`:** `_reconcile_above_notes` builds upstream's head plus the local Notes tail. If the upstream copy has no Notes heading, the file is kept and counted as skipped. Unless the path is in `accept_upstream`, `_above_notes_pristine` checks whether the local head still equals upstream at the pinned commit. A customised or unverifiable file is kept under `--yes` or `--dry-run`, with `--accept-upstream` and `layer2_keep` hints. Interactively it goes to the prompt, whose default (No) keeps it. If upstream's front matter widens `tools`/`agents`/handoffs (`_grant_widening`), the widening is printed, and under `--yes` (not dry run) the file is kept. Before writing, the previous file is backed up to `tmp/researchteam-backups/<stamp>/<rel_path>`, and under `--yes` the first 50 diff lines are printed.
    - **`fenced-preserve`:** `_reconcile_fenced` replaces only the managed block (details below). Any warning is printed, and a kept file counts as skipped.
-   - **`overwrite`:** replaced wholesale when it differs.
+   - **`overwrite`:** when local differs from remote, `_is_pristine_at_pin` checks whether local still equals upstream at the pinned commit (unless listed in `accept_upstream`). A locally customised or unverifiable file is kept under `--yes` or `--dry-run` (with `--accept-upstream` and `layer2_keep` hints) and goes to the `[y/N]` prompt interactively; when replaced via `--accept-upstream` or interactive approval, the previous copy is backed up under `tmp/researchteam-backups/`.
    - With a change pending: under dry run prints `Would update`. Interactively it shows up to 50 diff lines and asks `Apply? [y/N]`. Otherwise it writes the file and adds the execute bits to `.sh` files.
 5. **Notes sync.** Unless the profile is `generic`, runs `_sync_notes(root, ref, yes, dry_run)`.
 6. Prints a `Fetch errors:` header (stdout) and each fetch error (stderr), a summary (`N updated, N skipped, N errors`), `_toolchain_hook_note` when the toolchain check exists but is not wired to SessionStart, and `_term_index_hook_note` when a project has a term register and the term-index hooks are not wired.
@@ -78,7 +79,7 @@ Merge strategies come from `_manifest.MERGE_STRATEGIES` (see [`manifest`](manife
 
 Finally `_frozen_end` runs from a `finally`, whether the body succeeded or not.
 
-**Exit behaviour:** exits non-zero on mutually exclusive flags, an invalid `frozen_surfaces`, a refused unfreeze, a missing/unrunnable/unreviewed agentteams, a placeholder brief (real run), a non-zero agentteams exit, a Codex refusal (real run), or a changed frozen path.
+**Exit behaviour:** exits non-zero on mutually exclusive flags, an invalid `frozen_surfaces` or `layer2_keep`, a refused unfreeze, a missing/unrunnable/unreviewed agentteams, a placeholder brief (real run), a non-zero agentteams exit, a Codex refusal (real run), or a changed frozen path.
 
 **Example:**
 
