@@ -1,9 +1,9 @@
 step,agent,action,inputs,outputs,status,notes,depends_on
 1,orchestrator,Release files on chore/release-prep-v1.6.2,main at fbac949,changelog; notes; examples; policy line,done,no code or pin change,
-2,security,Review the release files,diff,verdict,pending,,1
-3,conflict-auditor,Audit the release files,diff,verdict,pending,,1
-4,git-operations,Pull request; green CI; operator's live answer; merge; main CI,branch,merge commit,pending,PS-2,2;3
-5,orchestrator,Tag script for the operator,merge commit,tmp/by-week/2026-W51/tag-researchteam-release-1.6.2.sh,pending,adapted from the v1.6.1 script,4
-6,operator,Fast-forward release/1.6 and sign v1.6.2,script,signed tag,pending,operator only,5
-7,orchestrator,Verify the tag; release page,tag,release page,pending,,6
-8,repo-liaison,Notify infrastructure-management agenticstats and orthodoxllm,release,bus messages,pending,promised on 2026-12-16,7
+2,security,Review the release files,diff,verdict,done,PASS at e3e4fef after one correction,1
+3,conflict-auditor,Audit the release files,diff,verdict,done,PASS after one correction to the upgrade steps,1
+4,git-operations,Pull request; green CI; operator's live answer; merge; main CI,branch,merge commit,done,PR 383 merged a397a40 at e3e4fef; main CI green,2;3
+5,orchestrator,Tag script for the operator,merge commit,tmp/by-week/2026-W51/tag-researchteam-release-1.6.2.sh,done,adapted from the v1.6.1 script,4
+6,operator,Fast-forward release/1.6 and sign v1.6.2,script,signed tag,done,tag object 166ff2ee at a397a40,5
+7,orchestrator,Verify the tag; release page,tag,release page,done,published as Latest,6
+8,repo-liaison,Notify infrastructure-management agenticstats and orthodoxllm,release,bus messages,done,20261216T185019Z-f33d34d6; 20261216T185024Z-d1a445ca; 20261216T185028Z-0d89a00e,7
