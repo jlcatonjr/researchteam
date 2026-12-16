@@ -3,8 +3,8 @@ type: plan
 date: 2026-12-16
 week: 2026-W51
 topic: Layer-2 pristine check compares with released versions when the locked commit does not match
-state: open
-outcome:
+state: closed
+outcome: Merged in PR 379 (1c3a4db) after PR 375 (83b10f7) had merged early; released in v1.6.2.
 supersedes:
 ---
 
