@@ -107,10 +107,14 @@ def source_path(agent: str) -> str:
     return f".github/agents/{agent}.agent.md"
 
 
+def surface_paths(agent: str) -> tuple[tuple[str, str], ...]:
+    """``(repo-relative path, indent)`` of every surface ``agent`` can have."""
+    return ((source_path(agent), ""), (f".claude/agents/{agent}.md", ""), (f".goose/recipes/{agent}.yaml", "  "))
+
+
 def surfaces(root: Path, agent: str) -> list[tuple[Path, str]]:
     """``(file, indent)`` for every surface of ``agent`` present in ``root``."""
-    cands = [(root / source_path(agent), ""), (root / ".claude" / "agents" / f"{agent}.md", ""),
-             (root / ".goose" / "recipes" / f"{agent}.yaml", "  ")]
+    cands = [(root / rel, ind) for rel, ind in surface_paths(agent)]
     return [(p, ind) for p, ind in cands if p.is_file() and inside(root, p)]
 
 

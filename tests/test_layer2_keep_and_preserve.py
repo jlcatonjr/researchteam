@@ -294,14 +294,164 @@ def test_doctor_reports_layer2_keep_ok_unknown_and_fail(tmp_path):
     root = _setup_repo(tmp_path)
     assert run_check(root) == (["layer2_keep: none."], [], [])
 
-    (root / "brief.json").write_text(json.dumps({"layer2_keep": [SIGN_SCRIPT, "nonexistent/file.py"]}))
+    plain = "scripts/bibtex_chicago.py"
+    (root / "brief.json").write_text(json.dumps({"layer2_keep": [SIGN_SCRIPT, plain, "nonexistent/file.py"]}))
     oks, warns, fails = run_check(root)
-    assert any(SIGN_SCRIPT in m for m in oks) and not fails
-    assert any("nonexistent/file.py" in w for w in warns)
+    assert len(oks) == 1 and plain in oks[0] and SIGN_SCRIPT not in oks[0] and not fails
+    assert len(warns) == 2
+    assert SIGN_SCRIPT in warns[0] and "security-relevant" in warns[0] and plain not in warns[0]
+    assert "whole directory" not in warns[0]
+    assert "nonexistent/file.py" in warns[1]
 
     (root / "brief.json").write_text(json.dumps({"layer2_keep": "not-a-list"}))
     oks, warns, fails = run_check(root)
     assert not oks and not warns and len(fails) == 1 and "refuses to run" in fails[0]
+
+
+# Managed files that may be kept without a warning. Every other managed file must be security-relevant.
+NOT_SECURITY_RELEVANT = {
+    "docs/claude-interface-bridge.md",
+    "docs/agentteams-update-policy.md",
+    "docs/agent-infrastructure-authority.md",
+    "docs/researchteam-framework.md",
+    "docs/retrieval-surfaces.md",
+    "docs/on-the-fly-retrieval-profile.md",
+    ".claude/README.md",
+    ".claude/checklists/research-task-preflight.md",
+    ".claude/prompts/research-report.prompt.md",
+    "docs/citation-claim-audit-protocol.md",
+    "docs/literature-library-protocol.md",
+    "docs/news-perspective-protocol.md",
+    "docs/historical-context-protocol.md",
+    "docs/concept-map-protocol.md",
+    "docs/referee-simulation-protocol.md",
+    "scripts/build_literature_library.py",
+    "scripts/query_literature_library.py",
+    "scripts/briefing_library.py",
+    "docs/term-index-protocol.md",
+    "scripts/build_term_index.py",
+    "scripts/query_term_index.py",
+    "docs/survey-toolkit.md",
+    "scripts/survey/survey_schema.py",
+    "scripts/survey/study.schema.json",
+    "scripts/survey/survey_validate.py",
+    "scripts/survey/survey_status.py",
+    "scripts/survey/survey_tables.py",
+    "scripts/survey/survey_attribution.py",
+    "scripts/survey/survey_evidence.py",
+    "scripts/survey/survey_identity.py",
+    "scripts/survey/survey_registry.py",
+    "scripts/survey/survey_rows.py",
+    "scripts/survey/survey_codes.py",
+    "scripts/survey/survey_agreement.py",
+    "scripts/survey/survey_final.py",
+    "scripts/survey/survey_finalize.py",
+    "scripts/survey/survey_rollup.py",
+    "scripts/survey/survey_cells.py",
+    "scripts/survey/survey_changelog.py",
+    "scripts/survey/survey_frame.py",
+    "scripts/survey/survey_passage_registry.py",
+    "scripts/survey/survey_explorer.py",
+    "scripts/survey/survey_corpus.py",
+    "scripts/survey/survey_enumerate.py",
+    "scripts/survey/survey_packets.py",
+    "scripts/survey/survey_quotecheck.py",
+    "scripts/survey/survey_basis.py",
+    "scripts/bibtex_chicago.py",
+    "scripts/survey/survey_sweep.py",
+}
+
+
+def test_every_managed_file_is_classified():
+    """A new managed file fails here until someone decides whether keeping it needs the warning."""
+    managed = set(_manifest.MANAGED_FILES)
+    risky = {p for p in managed if _manifest.is_security_relevant(p)}
+    assert managed - risky == NOT_SECURITY_RELEVANT
+    assert _manifest.SECURITY_RELEVANT_FILES <= managed  # no stale name
+
+
+@pytest.mark.parametrize("bad", ["x\x1b[1A\x1b[2K\r  [ok]", "a\nb", "a\u202eb", "a\x9bb"])
+def test_layer2_keep_refuses_non_printable_entries(tmp_path, bad):
+    root = _setup_repo(tmp_path, brief={"layer2_keep": [SIGN_SCRIPT, bad]})
+    fails: list[str] = []
+    _doctor_cmd._check_layer2_keep(root, pytest.fail, pytest.fail, fails.append)
+    assert len(fails) == 1 and "non-printable" in fails[0] and fails[0].isprintable()
+
+
+@pytest.mark.parametrize(
+    "rel, effective, risky",
+    [
+        (SIGN_SCRIPT, True, True),
+        ("scripts/term-index-core/LICENSE", True, True),
+        (ADVISOR, True, True),
+        (".claude/agents/interpretation-advisor.md", True, True),
+        (".goose/recipes/interpretation-advisor.yaml", True, True),
+        ("scripts/bibtex_chicago.py", True, False),
+        (".claude/agents/topic-scoping-expert.md", False, False),  # its component is not in the brief
+        (".claude/agents/security.md", False, False),  # agentteams' file: the entry does nothing, so no alarm
+    ],
+)
+def test_classify_keep(tmp_path, rel, effective, risky):
+    root = _setup_repo(tmp_path, brief={"components": []})
+    got = _update_cmd._classify_keep(root, None, frozenset({rel}), _manifest.MANAGED_FILES)
+    assert got == ([] if effective else [rel], [rel] if risky else [])
+
+
+def test_classify_keep_ignores_scholarly_files_in_the_generic_profile(tmp_path):
+    root = _setup_repo(tmp_path, brief={"components": []})
+    kept = frozenset({"scripts/check_term_core.py", ".claude/agents/interpretation-advisor.md", SIGN_SCRIPT})
+    ignored, risky = _update_cmd._classify_keep(root, "generic", kept, _manifest.managed_files_for("generic"))
+    assert ignored == sorted(kept - {SIGN_SCRIPT}) and risky == [SIGN_SCRIPT]
+
+
+def test_update_reports_security_relevant_and_ignored_entries(tmp_path, monkeypatch, capsys):
+    core = "scripts/term-index-core/_term_text.py"
+    root = _setup_repo(tmp_path, brief={"components": [], "layer2_keep": [core, "nonexistent/file.py"]})
+    _mock_layer2(monkeypatch, managed=[core], remote_map={}, pinned_map={})
+
+    _update_cmd.run_update(root, ref="v1.6.0", yes=True, dry_run=False, layer2_only=True,
+                           accept_upstream=["other/file.py"])
+
+    out = capsys.readouterr().out
+    [warning] = [ln for ln in out.splitlines() if "[keep] WARNING" in ln]
+    assert core in warning and "holds that whole directory" in warning and "nonexistent" not in warning
+    assert "'nonexistent/file.py' is not a managed file for this profile; ignored." in out
+    assert "--accept-upstream other/file.py: not an overridable managed file; ignored." in out
+
+
+def test_update_does_not_warn_for_an_ordinary_kept_file(tmp_path, monkeypatch, capsys):
+    plain = "scripts/bibtex_chicago.py"
+    root = _setup_repo(tmp_path, brief={"components": [], "layer2_keep": [plain]})
+    _mock_layer2(monkeypatch, managed=[plain], remote_map={}, pinned_map={})
+    _update_cmd.run_update(root, ref="v1.6.0", yes=True, dry_run=False, layer2_only=True)
+    assert "WARNING" not in capsys.readouterr().out
+
+
+def test_notes_sync_leaves_a_kept_surface_copy_alone(tmp_path, monkeypatch, capsys):
+    from researchteam import _notes
+
+    claude = ".claude/agents/interpretation-advisor.md"
+    root = _setup_repo(tmp_path, brief={"components": [], "layer2_keep": [claude]})
+    body = "# Advisor\n\n## Project-Specific Notes\n"
+    _write_local(root, ADVISOR, body)
+    _write_local(root, claude, body)
+    monkeypatch.setattr(_notes, "agents_for", lambda _root: ("interpretation-advisor",))
+    monkeypatch.setattr(_notes, "extract_block", lambda _text: "upstream note\n")
+    monkeypatch.setattr(_update_cmd, "fetch_raw", lambda *a: body)
+    monkeypatch.setattr(_update_cmd, "_notes_customised", lambda *a: None)
+
+    _update_cmd._sync_notes(root, "v1.6.0", yes=True, dry_run=False)
+
+    assert (root / claude).read_text(encoding="utf-8") == body
+    assert "upstream note" in (root / ADVISOR).read_text(encoding="utf-8")
+    assert f"[notes] {claude}: listed in brief.json layer2_keep" in capsys.readouterr().out
+
+
+def test_notes_sync_writes_nothing_when_layer2_keep_is_malformed(tmp_path, monkeypatch, capsys):
+    root = _setup_repo(tmp_path, brief={"components": [], "layer2_keep": "not-a-list"})
+    monkeypatch.setattr(_update_cmd, "fetch_raw", lambda *a: pytest.fail("must not fetch"))
+    _update_cmd._sync_notes(root, "v1.6.0", yes=True, dry_run=False)
+    assert "must be a JSON array, not str; upstream Notes blocks not synced" in capsys.readouterr().out
 
 
 # --- (c) Files compared with released versions, not only the locked commit ---------------------------------
