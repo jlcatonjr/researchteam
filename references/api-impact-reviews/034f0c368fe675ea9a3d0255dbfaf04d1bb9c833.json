@@ -1,0 +1,8 @@
+{
+  "patch_id": "034f0c368fe675ea9a3d0255dbfaf04d1bb9c833",
+  "commit": "de7cbd787010c109de95e4676b39a6b147160983",
+  "subject": "fix(update): preserve customised layer-2 files and support brief.json layer2_keep",
+  "impact": "2 symbols added",
+  "note": "Reviewed 2026-12-15: Layer2KeepError and load_layer2_keep in internal module researchteam/_manifest.py are package-internal helpers for brief.json layer2_keep validation (fail-closed; no breaking public API changes; covered by 19 tests in tests/test_layer2_keep_and_preserve.py and 590/591 existing suite tests).",
+  "recorded_at": "2026-12-16T02:06:33Z"
+}
