@@ -113,6 +113,7 @@ Static data that defines what researchteam owns in a derived repository: the ups
 | `scripts/survey/survey_plan.py` | overwrite |
 | `scripts/survey/survey_plan_launch.py` | overwrite |
 | `scripts/survey/survey_queryplan.py` | overwrite |
+| `scripts/survey/survey_basis.py` | overwrite |
 | `.github/agents/interpretation-advisor.agent.md` | `above-notes` |
 | `.github/agents/references/methodology/_TEMPLATE.methodology.guide.md` | overwrite |
 

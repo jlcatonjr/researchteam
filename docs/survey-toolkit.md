@@ -983,6 +983,7 @@ Bridge commands, each taking a project:
 | `survey-enumerate` | records an enumeration round; reports the stopping rule (needs S0) |
 | `survey-queryplan` | runs an enumeration's query plan over the corpus and records the round (needs S0 to cover and clear the plan); `--verify` re-runs and compares |
 | `survey-packets` | builds blind coding packets for passes A and B (needs S5) |
+| `survey-basis` | counts each evidence-attribute outcome's counted rows by basis and its reported rows by reporter, with each reporter's share of all counted rows; writes nothing unless `--out` |
 | `survey-agreement` | reports agreement between passes A and B |
 | `survey-finalize` | writes final codes, fail-closed (4.2) |
 | `survey-rollup` | rolls final codes up to the author |
@@ -998,7 +999,11 @@ day. It requires gate S0 to be declared, to cover the query plan and to be `CLEA
 (stricter than other gated stages: a `build-only` S0 and a legacy study's undeclared S0 are refused too), and it
 reads the plan's bytes once, checks them against S0's cleared manifest and parses those bytes. Its matching runs in
 a child process under a wall-clock limit held by a separate launcher module, one of the two exemptions the clock test names (the other is `survey_fetch.py`, 13.10)
-(rule 1.5 is otherwise unchanged); a killed run writes nothing. No rule is changed by these notes beyond 4.4's
+(rule 1.5 is otherwise unchanged); a killed run writes nothing. Status, 2026-12-16: `survey-basis` is written to the
+design note `docs/design/survey-basis-tally.design-note.md` and the operator's S10b ruling (every recommended
+option): it tallies evidence-attribute outcomes only, runs the evidence checks first, states a share as of all
+counted rows of the outcome, has no default threshold (`--max-share` is optional) and exits 0 on a warning; no
+sign-off wrapper is shipped. No rule is changed by these notes beyond 4.4's
 status note and 5.4's amendment.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
