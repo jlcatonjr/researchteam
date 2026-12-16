@@ -9,8 +9,8 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 - **`survey-basis`** (S10c, PR #374): counts an outcome's counted evidence rows by basis and lists each reporter of a
   `reported` row with its share of all counted rows. `--max-share` warns about a dominant reporter; there is no default.
-- **`survey-review`** (S10d): builds one self-contained HTML page of a study's open or ruled items from an items file,
-  with the evidence rows and bibliography entries each item points to. The page is a reading aid and records no ruling.
+- **`survey-review`** (S10d, PR #377): builds one self-contained HTML page of a study's open or ruled items from an
+  items file, with the evidence rows and bibliography entries each item points to. The page is a reading aid and records no ruling.
 - **`scripts/bibtex_chicago.py`** is now synced to derived repositories, because `survey-review` reads the bibliography
   with it.
 - Contract version 1 is unchanged.

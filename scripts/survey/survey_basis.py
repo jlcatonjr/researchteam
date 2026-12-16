@@ -33,7 +33,7 @@ from survey_core import (  # noqa: E402
     usage_exit,
 )
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, EXCEPTION_COLUMNS, check_row_files  # noqa: E402
-from survey_final import locate_in_study  # noqa: E402
+from survey_final import locate_given  # noqa: E402
 from survey_finalize import hash_inputs  # noqa: E402
 from survey_provenance import (  # noqa: E402
     MAX_INPUT_BYTES, WriteRefused, check_output_target, make_record, write_all,
@@ -127,10 +127,9 @@ def main(argv=None) -> int:
                       "reporter cannot be read; not defaulted")
     out_rp = None
     if out_arg is not None:
-        out_rp, errors = locate_in_study(study, out_arg, "output")
-        if errors:
-            print_findings(errors)
-            return refuse(f"{out_arg} is outside the study's folder")
+        out_rp, error = locate_given(study, out_arg, "output")
+        if error:
+            return refuse(error)
         if not out_rp.repo_rel.endswith(".json"):
             return refuse(f"{out_rp.repo_rel} is not a .json file; the output is JSON with its provenance field (4.6)")
     data: dict = {}

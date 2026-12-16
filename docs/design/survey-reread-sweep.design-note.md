@@ -1,8 +1,8 @@
 # Command specification: `survey-sweep` (a blind second reading of a subset of rows)
 
-**Status:** draft for the operator's S10b ruling (row S10a of
-`plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`; requester's item 12). Specification only; no code.
-It decides nothing. It changes no rule of contract version 1.
+**Status:** ruled on 2026-12-15 (row S10b of `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`;
+requester's item 12): build as specified, with every recommended option of section 6. Not built yet (row S10e).
+It changes no rule of contract version 1.
 
 Requester's words: "prepare blind inputs for a second reading of a subset of rows and record the readings beside
 the first, as usury did once for its ruling R-9."

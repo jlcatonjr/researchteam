@@ -1008,9 +1008,9 @@ sign-off wrapper is shipped. Status, 2026-12-16: `survey-review` is written to t
 `docs/design/survey-review-page.design-note.md` and the same ruling: the items file is named on the command line and
 is not a `study.json` field; the evidence checks run first; an unresolved pointer is refused; the page is a working
 aid with a provenance record (4.6), not the S8 page, and gates nothing. Each `evidence_match` pattern is a Python
-regular expression, run in a child process under a 30-second limit held by the same launcher module as the query-plan
-runner's, so the clock test names no new exemption; a pattern that passes the limit is refused and nothing is
-written. No rule is changed by these notes beyond 4.4's
+regular expression, run in a child process under a 30-second limit (not ruled; the tool's choice) held by the same
+launcher module as the query-plan runner's, so the clock test names no new exemption; a pattern that passes the limit
+is refused and nothing is written. No rule is changed by these notes beyond 4.4's
 status note and 5.4's amendment.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull

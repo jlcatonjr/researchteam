@@ -192,6 +192,21 @@ def test_out_outside_the_study_folder_is_refused(tmp_path):
     assert tree(root) == before
 
 
+@pytest.mark.parametrize("out, message", [
+    ("a//basis.json", "a//basis.json is not an allowed path"),
+    ("../basis.json", "../basis.json is outside the repository"),
+    ("repo:basis.json", "repo:basis.json is outside the study's folder, or is reached through a symbolic link"),
+    ("link/basis.json", "link/basis.json is outside the study's folder, or is reached through a symbolic link"),
+])
+def test_an_out_path_is_refused_for_what_is_wrong_with_it(tmp_path, out, message):
+    root = repo(tmp_path)
+    (root / STUDY_REL / "link").symlink_to(root / STUDY_REL / "tables")  # a link that stays inside the study
+    before = tree(root)
+    code, printed, _ = basis(root, "--out", out)
+    assert code == 1 and f"REFUSED: {message}\n" in printed
+    assert tree(root) == before
+
+
 # --------------------------------------------------------------------------- other refusals
 def test_a_study_with_no_evidence_attribute_outcome_is_refused(tmp_path):
     def codes_only(spec):

@@ -40,7 +40,7 @@ from survey_core import (  # noqa: E402
     reason, refuse, sha256_bytes, split_flags, usage_exit,
 )
 from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, check_row_files  # noqa: E402
-from survey_final import locate_in_study  # noqa: E402
+from survey_final import locate_given  # noqa: E402
 from survey_finalize import hash_inputs, write_outputs  # noqa: E402
 from survey_provenance import MAX_INPUT_BYTES, make_record, record_bytes  # noqa: E402
 from survey_spec import NONEMPTY, STR, Arr, O, Obj, PathStr, R, Str, check_shape, load_study  # noqa: E402
@@ -90,20 +90,6 @@ def check_items(doc) -> list:
             findings.append(Finding("bibliography-missing", f"/items/{i}/bib", "bib keys are given, and the file "
                                     "names no bibliography"))
     return findings
-
-
-def locate_given(study, declared: str, what: str) -> tuple:
-    """``(ResolvedPath, "")`` or ``(None, refusal)`` for a file given to this command directly, which lies inside the
-    study's folder."""
-    rp, errors = locate_in_study(study, declared, what)
-    if not errors:
-        return rp, ""
-    print_findings(errors)
-    if {f.rule for f in errors} & {"path-absolute", "path-dotdot", "path-outside"}:
-        return None, f"{declared} is outside the repository"
-    if errors[0].rule == f"{what}-place":
-        return None, f"{declared} is outside the study's folder, or is reached through a symbolic link"
-    return None, f"{declared} is not an allowed path"
 
 
 def read_bibliography(data: bytes) -> tuple:

@@ -294,8 +294,9 @@ A pass proves the copy matches the manifest, not that the manifest matches upstr
 
 The specification validator, the gates and the ledger checks of the position-survey contract
 ([`docs/survey-toolkit.md`](https://github.com/jlcatonjr/researchteam/blob/main/docs/survey-toolkit.md), version 1,
-sections 3, 6.1, 6.2 and 7). Standard library only, Python 3.10 to 3.13; no network, no clock. The only child
-process is `survey_verify.py`'s agentteams check (step F).
+sections 3, 6.1, 6.2 and 7). Standard library only, Python 3.10 to 3.13; no network, no clock. The child
+processes are `survey_verify.py`'s agentteams check (step F), the matching children that `survey_plan_launch.py`
+starts for `survey-queryplan` and `survey-review`, and the `git` calls of `check_manifest_archive.py` (run in CI).
 The modules import one another by file name, and each command puts its own folder on `sys.path`, so the bridge runs
 them with `python3 -B -I`.
 
@@ -503,8 +504,8 @@ section 7 and 13.9.
   and whatever the study's status. The plan's bytes are read once, checked against S0's cleared manifest
   (`gate-bytes`), and those bytes are parsed.
 - **The run** happens in a child process (`survey_plan.py --child`) that `survey_plan_launch.py` starts and kills
-  at the wall-clock limit (default 3600 s); a killed run writes nothing. The launcher is the one survey module the
-  clock test exempts.
+  at the wall-clock limit (default 3600 s); a killed run writes nothing. The launcher is one of the two survey modules
+  the clock test exempts (with `survey_fetch.py`).
 - **What it writes**: the run record `<log stem>.<enumeration>.r<round>.query-plan.json` beside the log (canonical
   JSON: the plan's path and hash, the corpus listing and its hash, the fold, counts, skipped works, the candidates
   and the S0 manifest hash; never locus text or a note), then one log row with `method` `query-plan
