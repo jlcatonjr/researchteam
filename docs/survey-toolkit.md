@@ -10,17 +10,17 @@ fixed was changed.
 From here a change to a shape, rule or command is a new version of this contract, not an edit. The survey
 tools of steps A to D (part 1) and F are implemented, first released in researchteam 1.4.0; steps E, G and H
 are not yet (status note of 2026-12-11; no rule is changed by it). Step G's offline parts `survey-enumerate` (rounds
-recorded by hand and `--closed-list`), `survey-packets` and `survey-quotecheck` are implemented, not yet in a release;
+recorded by hand and `--closed-list`), `survey-packets` and `survey-quotecheck` are implemented, first released in 1.5.0;
 the query-plan runner, held by operator ruling on 2026-12-12, was released from that hold the same day by the ruling
-"build both in parallel" after its design note merged, and is implemented as `survey-queryplan`, not yet in a release;
+"build both in parallel" after its design note merged, and is implemented as `survey-queryplan`, first released in 1.5.0;
 the fetcher, `survey-fetch`, which writes fetch receipts, is implemented as
-`docs/design/survey-fetch-receipts.design-note.md` was ruled on 2026-12-12, not yet in a release (13.10) (status note
+`docs/design/survey-fetch-receipts.design-note.md` was ruled on 2026-12-12, first released in 1.5.0 (13.10) (status note
 of 2026-12-12; operator rulings: "Offline parts now; fetch as a design note", the runner held, then "build both in
 parallel"; no rule is changed by it). The bibliography explorer's contract 1.1
 (section 10, step 2) is implemented since 2026-11-20. The contract ships in researchteam 1.3.0 (operator ruling, 2026-11-19); the tools are
 planned for the minor release after it (operator ruling, 2026-11-23).
 
-**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4, 13.6, 13.8, 13.10 and 13.13 (13.13 not yet in a release); 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
+**Version 2: text of 2026-12-11; the survey tools implement 13.1 to 13.4, 13.6, 13.8, 13.10 (first released in 1.5.0) and 13.13 (in 1.6.0); 13.5's refusal is unchanged (status note; no rule changed).** Section 13 records version 2 (operator rulings,
 2026-12-11) as changes against the numbered sections of version 1. Sections 1 to 12 are version 1's text and
 still govern every study whose `schema_version` is `"1"` or `"0"`. Every point of section 13 is ruled
 (2026-12-11); none is marked "PROPOSED" any longer.
@@ -1311,7 +1311,7 @@ S6 signing and must be taken before any study with another missing value uses th
 
 ## 13. Version 2
 
-**Status: text of 2026-12-11. The survey tools implement 13.1 to 13.4, 13.6, 13.8 and 13.10, not yet in a release; 13.5's
+**Status: text of 2026-12-11. The survey tools implement 13.1 to 13.4, 13.6, 13.8 and 13.10, first released in 1.5.0, and 13.13, in 1.6.0; 13.5's
 refusal is unchanged (status note; no rule changed).** Operator rulings of 2026-12-11 (recorded in
 `plans/2026-W50/orthodoxllm-survey-toolkit-completion.plan.md`, fourth and fifth progress entries, and in
 `docs/design/survey-explorer-contract-1.2.design-note.md`, section "Rulings", C7). Each change below is a
