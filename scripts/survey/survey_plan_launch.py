@@ -1,5 +1,5 @@
 """The query-plan runner's launcher (design note P3 B; operator ruling 2026-12-12, "a separate launcher module"): it
-holds the wall-clock limit and nothing else.
+holds the wall-clock limits (of one run, and of several that share an allowance) and nothing else.
 
 It starts ``survey_plan.py --child`` in a child process (``sys.executable -I -B``, an empty environment, this folder
 as its working folder), sends it the checked specification hash and plan bytes on its standard input, and kills it

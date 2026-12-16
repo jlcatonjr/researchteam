@@ -1,5 +1,5 @@
 step,agent,action,inputs,outputs,status,notes,depends_on
 1,primary-producer,Implement issue #376 items 1 to 4 with tests,issue #376,scripts; tests; docs; FILES.sha256; changelog,done,Item 5 left to the survey-sweep build,
-2,security,Review the diff,step 1,verdict,pending,,1
-3,code-hygiene,Review the diff,step 1,verdict,pending,,1
+2,security,Review the diff,step 1,verdict,done,PASS; no conditions,1
+3,code-hygiene,Review the diff,step 1,verdict,done,No bugs; 3 low doc findings,1
 4,pr-manager,Open the pull request; the operator's live answer before any merge,steps 2 3,pull request,pending,,2;3

@@ -11,7 +11,8 @@ to, so that a person can choose and export the choices.
   the file records them; ``evidence`` ids; ``evidence_match`` patterns over ``citation``, ``locator`` and ``note`` of
   every row, whatever its attribute kind, with no cap and the count shown (Q4a).
 - **Patterns** are Python regular expressions, case-sensitive unless they say otherwise (``(?i)``). Each runs in a
-  child process under a wall-clock limit, held by ``survey_plan_launch``; one that passes it is refused.
+  child process under a wall-clock limit, held by ``survey_plan_launch``; one that passes it is refused,
+  and so is a page whose patterns together pass ``TOTAL_LIMIT``.
 - **The page** treats every text as untrusted. This module puts project text in one place only, a JSON data block with
   ``<``, ``>`` and ``&`` escaped; the script shows it with ``textContent``. An evidence ``url`` is a link only when it
   is http or https. A content security policy allows the page's own script and style, by hash, and no request. Fonts
