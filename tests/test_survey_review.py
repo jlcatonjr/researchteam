@@ -525,6 +525,7 @@ def test_the_groups_are_ordered_by_count():
 def test_the_script_says_unfinished_on_the_page_beside_the_choices_and_in_the_export():
     for text in ('(open ? "Unfinished: " : "") + data.title', '(open ? "Unfinished page. " : "")',
                  "open error(s) in its row files", "codes blind",
+                 "Object.entries(open.unread)", " is missing or could not be read, so every row may show ",
                  "open ? { unfinished: true, open_errors: open.count } : {}"):
         assert text in sr.SCRIPT
 
@@ -577,7 +578,8 @@ def test_the_other_commands_have_no_such_option(tmp_path, module, args):
     root = repo(tmp_path)
     add_rows(root, BAD.format(0, "a line"))
     command = __import__(module)
-    assert run(command, "--root", str(root), "tidebell", *args)[0] == 1
+    if module != "survey_sweep":  # its refusal of failing rows: tests/test_survey_sweep.py
+        assert run(command, "--root", str(root), "tidebell", *args)[0] == 1
     assert run(command, "--root", str(root), "tidebell", *args, "--with-errors")[0] == 2
 
 
