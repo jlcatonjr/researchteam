@@ -499,7 +499,8 @@ section 7 and 13.9.
   reaches `re.compile`. No `*` or `+`; `?` and `{m,n}` (n at most 64) on one atom only; character classes with
   ranges; `\w`, `\d`, `\s`, `\b`, `.`; non-capturing groups of alternatives, not nested and not quantified;
   one-atom lookarounds. Caps: 256 characters a pattern, 32 patterns a query, 128 queries, a branch product of at
-  most 4096 a pattern, a locus of at most 1 MiB, and a total of 1 GiB read in one run. Every literal equals its own
+  most 4096 a pattern, a locus of at most 1 MiB, and a total of 4 GiB read in one run
+  (`survey-validate` notes a larger text store). Every literal equals its own
   fold (rule 1.10).
 - **Readings**: rule 1.10's fold, then the re-finder's wider fold as a second reading; hits found only in the wider
   reading are counted apart, per query and per pattern (5.4 as amended, operator ruling 2026-12-12).

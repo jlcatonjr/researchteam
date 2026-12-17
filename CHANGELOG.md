@@ -5,6 +5,12 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### change (survey toolkit: `survey-queryplan` reads up to 4 GiB)
+
+- **The total of text and works files one run may read is 4 GiB**, up from 1 GiB, at a derived repository's request: its
+  store holds 1.5 GiB. Files are read one at a time, so memory does not grow with the total, and the time limit stays.
+- **`survey-validate` notes a store over the limit** when the study has a JSON query plan. It is a note, not an error.
+
 ### feat (survey toolkit: studies checked in `validate`, split packets, an adjudicator's packet)
 
 - **The bridge's `validate` checks survey studies**: `survey_validate = first-study, second-study` in `.researchteam`

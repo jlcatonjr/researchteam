@@ -20,6 +20,7 @@ from survey_core import SurveyUsageError, parse_args, print_findings, safe, usag
 from survey_evidence import EvidenceReport, check_row_files  # noqa: E402
 from survey_gates import GATES, gate_status  # noqa: E402
 from survey_ledger import check_ledger  # noqa: E402
+from survey_plan import corpus_size_note  # noqa: E402
 from survey_spec import load_study  # noqa: E402
 from survey_verify import NotRun  # noqa: E402
 
@@ -39,6 +40,8 @@ def validate(root: Path, project: str) -> tuple:
     for gate in GATES:
         _st, extra = gate_status(study, gate, ledger, NotRun())  # validate reports no gate state
         findings += extra
+    size = corpus_size_note(study)
+    study.notes += [size] if size else []
     rows = check_row_files(study)
     findings += rows.findings
     notes = list(ledger.unavailable)
