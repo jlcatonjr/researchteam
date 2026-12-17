@@ -70,7 +70,7 @@ Merge strategies come from `_manifest.MERGE_STRATEGIES` (see [`manifest`](manife
    - **Local file missing:** created (`[dry-run] Would create` under dry run).
    - **`above-notes`:** `_reconcile_above_notes` builds upstream's head plus the local Notes tail. If the upstream copy has no Notes heading, the file is kept and counted as skipped. Unless the path is in `accept_upstream`, `_above_notes_pristine` checks whether the local head still equals upstream at the pinned commit or at a released version. A customised or unverifiable file is kept under `--yes` or `--dry-run`, with `--accept-upstream` and `layer2_keep` hints. Interactively it goes to the prompt, whose default (No) keeps it. If upstream's front matter widens `tools`/`agents`/handoffs (`_grant_widening`), the widening is printed, and under `--yes` (not dry run) the file is kept. Before writing, the previous file is backed up to `tmp/researchteam-backups/<stamp>/<rel_path>`, and under `--yes` the first 50 diff lines are printed.
    - **`fenced-preserve`:** `_reconcile_fenced` replaces only the managed block (details below). Any warning is printed, and a kept file counts as skipped.
-   - **`overwrite`:** when local differs from remote, `_is_pristine_at_pin` checks whether local still equals upstream at the pinned commit or at a released version (unless listed in `accept_upstream`). A file that matched is updated; when a release matched, that release is printed. A locally customised or unverifiable file is kept under `--yes` or `--dry-run` (with `--accept-upstream` and `layer2_keep` hints) and goes to the `[y/N]` prompt interactively. Every replaced file is first backed up to `tmp/researchteam-backups/<stamp>/<rel_path>` and the path is printed, also after a match at the locked commit: the lock may name a fork's commit under the upstream repository name, or a version newer than the target. Under `--yes` the first 50 diff lines are printed only for an `accept_upstream` path.
+   - **`overwrite`:** when local differs from remote, `_is_pristine` checks whether local still equals upstream at the pinned commit or at a released version (unless listed in `accept_upstream`). A file that matched is updated; when a release matched, that release is printed. A locally customised or unverifiable file is kept under `--yes` or `--dry-run` (with `--accept-upstream` and `layer2_keep` hints) and goes to the `[y/N]` prompt interactively. Every replaced file is first backed up to `tmp/researchteam-backups/<stamp>/<rel_path>` and the path is printed, also after a match at the locked commit: the lock may name a fork's commit under the upstream repository name, or a version newer than the target. Under `--yes` the first 50 diff lines are printed only for an `accept_upstream` path.
    - With a change pending: under dry run prints `Would update`. Interactively it shows up to 50 diff lines and asks `Apply? [y/N]`. Otherwise it writes the file and adds the execute bits to `.sh` files.
 5. **Notes sync.** Unless the profile is `generic`, runs `_sync_notes(root, ref, yes, dry_run)`.
 6. Prints a `Fetch errors:` header (stdout) and each fetch error (stderr), a summary (`N updated, N skipped, N errors`), `_toolchain_hook_note` when the toolchain check exists but is not wired to SessionStart, and `_term_index_hook_note` when a project has a term register and the term-index hooks are not wired.
@@ -197,7 +197,7 @@ Build upstream's part above the Notes heading (`_drift.NOTES_HEADING_RE`) plus t
 - `(None, [])` when nothing changes.
 - Otherwise `(new_content, diff)`, where the diff covers only the part above Notes.
 
-### `_is_pristine_at_pin(root, rel_path, local, ref, remote, *, normalize=None)`
+### `_is_pristine(root, rel_path, local, ref, remote, *, normalize=None)`
 
 Check whether the local file is an unmodified upstream copy. It compares, in this order:
 
@@ -207,6 +207,12 @@ Check whether the local file is an unmodified upstream copy. It compares, in thi
 A 404 at a release means the file did not exist there, and the check goes on to the next. After any other failure it also goes on, but only a match with another release can then give a verdict. After three failed release fetches in one run no further release is fetched.
 
 **Returns:** `tuple[bool | None, str, str | None]` — the verdict, a detail string, and the tag of the release that matched (`None` when the locked commit matched, or nothing did). `True` means un-customised. `False` means that every copy was read and none matches. `None` means it cannot tell: a pin that fails `is_safe_ref`, a lock on another repository, a failed fetch or tag listing, a target that is not a release, or no upstream copy at all. Only `True` lets an unattended update replace the file.
+
+### `_compare_releases(rel_path, ref, remote, same, *, compared_commit)`
+
+Step 2 of `_is_pristine`. `same` is the comparison, and `compared_commit` (the locked commit, when it was read and did not match) is not read again.
+
+**Returns:** `tuple[tuple[str, str] | None, list[str], list[str]]` — `(tag, commit)` of the first release that matches, or `None`; what was read and differs; what could not be told.
 
 ### `_finals_up_to(ref, releases)`
 
@@ -229,7 +235,7 @@ What the check has read in one run, reset by `_run_update_body`: files by commit
 
 ### `_above_notes_pristine(root, rel_path, local, ref, remote)`
 
-`_is_pristine_at_pin` for an `above-notes` file, comparing with `_drift.comparable_body` (the part above Notes). Same return value.
+`_is_pristine` for an `above-notes` file, comparing with `_drift.comparable_body` (the part above Notes). Same return value.
 
 ### `_grant_widening(local, remote)`
 
@@ -360,6 +366,15 @@ It warns (stderr) for each covered framework other than codex that has no native
 | `_front_matter_grants(text)` | `{"tools", "agents", "handoffs"}` to sets of names, read from `key: [..]` lines and indented `agent: x` lines in the leading `---` block. Front matter it cannot parse yields empty sets. |
 | `_new_backup_stamp()` | UTC timestamp with microseconds, used as the backup folder name. |
 | `_backup(root, rel_path, content)` | Writes `content` to `tmp/researchteam-backups/<_BACKUP_STAMP>/<rel_path>` and returns that path. The first copy of a run is kept: a later call for the same path writes nothing. |
+| `_backup_and_report(root, rel_path, content, prefix, what)` | `_backup`, then prints what was replaced and where the previous file is. |
+| `_keep_customised(prefix, rel_path, verdict, *, yes, dry_run, accept_desc, backup_note)` | Acts on an `_is_pristine` verdict. Prints the release that matched, or why the file counts as customised or unverified. Returns `True` when the file must be kept (under `--yes` or `--dry-run`). |
+| `_sync_managed_files(root, ref, managed, kept, *, profile, accept_upstream, yes, dry_run)` | The loop of step 4. Returns `(updated, skipped, errors)`. |
+| `_report_keep_and_accept(root, managed, kept, *, profile, accept_upstream)` | Prints the notes on `layer2_keep` and `--accept-upstream` before the loop. Returns the normalised accepted paths. |
+| `_byte_exact_set_held(group, kept)` | `True`, with a message, when a frozen surface or a keep entry holds the byte-exact set. |
+| `_sync_managed_file(root, rel_path, remote, ref, *, accepted, yes, dry_run)` | One file: create, or reconcile, ask, back up and write. Returns `_UPDATED`, `_SKIPPED` or `_CURRENT`. |
+| `_plan_above_notes`, `_plan_fenced`, `_plan_overwrite` | One function per merge strategy. Each returns `(outcome, content, diff lines)`; `outcome` is `None` when `content` is to be written. |
+| `_approved(rel_path, diff_lines)` | Shows up to 50 diff lines and asks `Apply? [y/N]`. |
+| `_write_managed(path, content)` | Writes the file, creates its folder and adds the execute bits to `.sh` files. |
 | `_read_brief_profile(root)` | `brief.json` `layer2_profile` if it is a string, else `None` (missing or unreadable brief). |
 | `_brief_has_placeholder(root)` | `True` when `brief.json` contains `BRIEF_PLACEHOLDER` (`"<YOUR PROJECT NAME>"`). |
 | `_toolchain_hook_installed(root)` | `True` when a SessionStart hook command in `.claude/settings.json` or `settings.local.json` mentions `TOOLCHAIN_HOOK_SCRIPT`. |
