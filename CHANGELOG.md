@@ -12,8 +12,10 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   nothing is checked. The output says how many were checked and names any study not listed. A repository that already
   runs `validate` in CI needs no workflow change. New module `scripts/survey/survey_ci.py`.
 - **`survey-packets --parts N`** splits a packet that is too large for one prompt.
-- **`survey-packets --adjudicate`** builds the adjudicator's packet: the units on which the passes disagree, with both
-  readings and no coder. `--with-missing` adds the units only one pass has coded.
+- **`survey-packets --adjudicate`** builds the adjudicator's packet: the outcomes on which the passes disagree, with
+  both readings, without the coder, and every evidence row they cite. `--with-missing` adds those only one pass has
+  coded. It shows codes, so it is refused in a folder that holds coding packets, and the reverse.
+- `survey_validate.py`, `survey_status.py` and `survey_ci.py` are now security-relevant for `layer2_keep`.
 
 ### feat (survey toolkit: `survey-new` starts a study)
 

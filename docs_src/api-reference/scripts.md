@@ -567,7 +567,7 @@ file must pass its checks first. `<dir>` is an existing folder inside the study'
 - The packet is JSON Lines, one canonical JSON object per attribution unit that the pass has not yet coded for some
   coded outcome, in code-point order of `unit_id`: `unit_id`, `person_id`, `author_kind`, `work`, `locator`,
   `outcomes` (the keys still to code) and `evidence` (the unit's evidence rows, the 4.1 columns but `unit_id`).
-- It holds no codes row (so no other pass, code, coder, note or rationale, and nothing about which units the other
+- A coding packet holds no codes row (so no other pass, code, coder, note or rationale, and nothing about which units the other
   pass has coded), no adjudication, no rollup and no agreement figure, and no person-level evidence row (4.1).
 - Its name is `packet-<first 16 hex digits of its SHA-256>.jsonl`, so it does not say which pass it is for; passes
   with the same units left get the same file. The record lists gate S5, every file read (the codebooks among them)
@@ -579,7 +579,11 @@ file must pass its checks first. `<dir>` is an existing folder inside the study'
   `passes` gives, for each, the `code`, `basis`, `reporter`, `evidence_ids`, `level` and `note` of pass A and of
   pass B, never the `coder`. A unit and outcome coded in one pass only is counted in the output and left out, since the
   other pass may still be to come; `--with-missing` puts it in, with `null` for the missing pass (4.2). With nothing to
-  adjudicate, nothing is written.
+  adjudicate, nothing is written. Pairs neither pass has coded are counted and never put in.
+- `cited_evidence` holds the rows a shown pass cites that are not the unit's own, person-level rows included.
+- An adjudicator's packet shows codes, so no coder may read it, and its `note` fields may name a coder. Use
+  `--with-missing` only when the other pass is finished. It is refused in a folder that holds a coding packet, and a
+  coding packet in a folder that holds one of these.
 - Rule ids: `packets-gate`, `packets-author-study`, `packets-codebook`, `gate-bytes`, and the row checks' own.
 
 ### The survey check in `validate`
@@ -588,8 +592,9 @@ file must pass its checks first. `<dir>` is an existing folder inside the study'
 `.researchteam` lists the projects to check; without it nothing is checked. Each listed project gets `survey-validate`
 and, when that passes, `survey-status`, whose gate states never fail the check. The last line says how many studies
 were checked, how many failed, and which studies in the repository are not listed. A listed project with no
-specification fails. A key given twice, an empty or repeated entry and a value that is no project name are errors (exit
-2), so that a mistake cannot switch a check off unnoticed. It does not re-find quotations (`survey-quotecheck`) and
+specification fails. A key given twice, an empty or repeated entry, a value that is no project name, any other key that
+begins `survey` and a `.researchteam` that is a broken link are errors (exit 2). A key misspelled in its first letters is
+not recognised; only the last line shows it, by naming the studies not checked. It does not re-find quotations (`survey-quotecheck`) and
 writes nothing.
 
 ### Quote re-finding (step G, offline)

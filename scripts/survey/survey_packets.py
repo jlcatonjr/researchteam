@@ -6,13 +6,13 @@ for one coding pass, or the adjudicator's packet, with a provenance record besid
   Where S5 is ``CLEARED``, each codebook is read and must be exactly the bytes the cleared manifest lists
   (``cleared_bytes``).
 - **Every row and code file must pass its checks first** (rule 1.2), as for ``survey-finalize``.
-- **What a packet holds**, one JSON object per line (JSON Lines; canonical JSON, one LF after each), in code-point
-  order of ``unit_id``, one for each unit of the attribution file that has an outcome this pass has not coded yet:
+- **What a coding packet holds**, one JSON object per line (JSON Lines; canonical JSON, one LF after each), in
+  code-point order of ``unit_id``, one for each unit of the attribution file that has an outcome this pass has not coded yet:
   ``unit_id``, ``person_id``, ``author_kind``, ``work``, ``locator`` (from the attribution file), ``outcomes`` (the
   keys of the coded outcomes, in declared order, that this pass has no row for on that unit) and ``evidence`` (the
   evidence rows whose ``unit_id`` is the unit, in file order, each with the columns of 4.1 but ``unit_id``).
-- **What a packet never holds** (section 8, line 966): any row of the codes file, so neither the other pass, nor any
-  coder's code, note or rationale, nor which units the other pass has coded; any adjudication; the rollup; any
+- **What a coding packet never holds** (section 8, line 966): any row of the codes file, so neither the other pass, nor
+  any coder's code, note or rationale, nor which units the other pass has coded; any adjudication; the rollup; any
   agreement figure; and the person-level evidence rows, whose ``unit_id`` is a person's own id (4.1, lines 323-326).
   The codes file is read only to leave out what this pass has already coded.
 - ``--out`` names an existing folder inside the study's folder, as ``survey-explorer``'s does.
@@ -28,7 +28,12 @@ for one coding pass, or the adjudicator's packet, with a provenance record besid
   for it yet. Each object also has ``passes``: for each such outcome, each pass's ``code``, ``basis``, ``reporter``,
   ``evidence_ids``, ``level`` and ``note``, and never who coded it. A unit that one pass has not coded is counted in
   the output and left out, because that pass may still be to come; ``--with-missing`` puts it in, with ``null`` for
-  the missing pass. A unit both passes agree on is never there: an agreed code is not changed (4.2).
+  the missing pass. So is one that neither pass has coded, and it is never put in. An outcome both passes agree on is
+  never there: an agreed code is not changed (4.2). Units here are counted per outcome.
+- The adjudicator's packet also has ``cited_evidence``: the rows a shown pass cites that are not the unit's own (a code
+  may cite any row of the same author, 4.2), person-level rows included, so nothing cited is missing from it.
+- The adjudicator's packet shows codes, so no coder may read it. It is refused in a folder that holds a coding packet,
+  and a coding packet in a folder that holds one of these; the command also says so when it writes one.
 - It refuses in an author study: a packet's units are the attribution file's (4.3), which an author study has not.
 
 Exit 0 when written (or unchanged, or nothing to code), 1 when refused, 2 on a usage error.
@@ -91,29 +96,37 @@ def evidence_by_unit(evidence: list) -> dict:
 
 def adjudication_objects(spec: dict, attribution: list, evidence: list, codes: list, adjudicated: set,
                          with_missing: bool) -> tuple:
-    """``(objects, waiting)`` (pure): the adjudicator's objects, and how many (unit, outcome) pairs one pass has not
-    coded and have no adjudication. *adjudicated* holds the (unit, outcome) pairs that have one."""
+    """``(objects, waiting, uncoded)`` (pure): the adjudicator's objects, and how many (unit, outcome) pairs with no
+    adjudication only one pass, and neither pass, has coded. *adjudicated* holds the pairs that
+    have one."""
     keys, by_unit = list(coded_outcomes(spec)), evidence_by_unit(evidence)
     readings = {(r["unit_id"], r["outcome"], r["pass"]): {c: r[c] for c in READING_FIELDS} for r in codes
                 if r["pass"] in PASSES}
-    out, waiting = [], 0
+    row = {r["id"]: r for r in evidence}
+    out, waiting, uncoded = [], 0, 0
     for a in sorted(attribution, key=lambda r: r["unit_id"]):
         uid, shown = a["unit_id"], {}
         for k in keys:
             pair = {p: readings.get((uid, k, p)) for p in PASSES}
             made = [r for r in pair.values() if r is not None]
-            if (uid, k) in adjudicated or not made:
+            if (uid, k) in adjudicated:
                 continue
-            if len(made) == 1:
+            if not made:
+                uncoded += 1
+            elif len(made) == 1:
                 waiting += 1
                 if with_missing:
                     shown[k] = pair
             elif made[0]["code"] != made[1]["code"]:
                 shown[k] = pair
         if shown:
+            cited = {i for pair in shown.values() for r in pair.values() if r
+                     for i in r["evidence_ids"].split(";") if i}
             out.append({**{c: a[c] for c in UNIT_FIELDS}, "outcomes": list(shown), "passes": shown,
-                        "evidence": by_unit.get(uid, [])})
-    return out, waiting
+                        "evidence": by_unit.get(uid, []),
+                        "cited_evidence": [{c: row[i][c] for c in EVIDENCE_FIELDS} for i in sorted(cited)
+                                           if row[i]["unit_id"] != uid]})
+    return out, waiting, uncoded
 
 
 def packet_objects(spec: dict, attribution: list, evidence: list, codes: list, pass_: str) -> list:
@@ -229,10 +242,13 @@ def main(argv=None, verifier=None) -> int:
     else:
         who, kind = "adjudicator", "adjudication"
         adjudicated = {(uid, k) for k, adj in report.codes.adjudications.items() for uid in adj}
-        objects, waiting = adjudication_objects(spec, units, rows, codes, adjudicated, "--with-missing" in found)
+        objects, waiting, uncoded = adjudication_objects(spec, units, rows, codes, adjudicated,
+                                                           "--with-missing" in found)
         if waiting:
             print(f"{waiting} unit and outcome pair(s) coded in one pass only: "
                   + ("in the packet" if "--with-missing" in found else "left out; --with-missing puts them in"))
+        if uncoded:
+            print(f"{uncoded} unit and outcome pair(s) not coded in either pass: left out")
     if not objects:
         print(safe(f"{who}: nothing left to {'code' if pass_ else 'adjudicate'}; nothing was written"))
         return 0
@@ -243,6 +259,10 @@ def main(argv=None, verifier=None) -> int:
         if path not in guards:
             inputs.append((path, digest))
             guards[path] = digest
+    other = "adjudication-" if pass_ else "packet-"
+    if any(n.startswith(other) and n.endswith(".jsonl") for n in os.listdir(out_dir.real)):
+        return refuse(f"{out_dir.repo_rel} holds a {other}*.jsonl file; coding packets and adjudicator's packets go in "
+                      "separate folders, because a coder must not see the codes; nothing was written")
     items = []
     for part in slices(objects, parts):
         body = packet_bytes(part)
@@ -254,6 +274,8 @@ def main(argv=None, verifier=None) -> int:
         for (rel, _body, _record), part in zip(items, slices(objects, parts)):
             print(safe(f"{who}: {os.path.basename(rel)}: {len(part)} unit(s) to {'code' if pass_ else 'adjudicate'}; "
                        f"gate {GATE} {gate_record['state']}"))
+        if not pass_:
+            print("warning: an adjudicator's packet shows both passes' codes; keep it where no coder can read it")
     return code
 
 

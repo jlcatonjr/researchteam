@@ -19,8 +19,9 @@ Commands:
   validate      Run repository validator (if available), then each executable
                 in scripts/validate.d/ (repo-owned local checks, in name order),
                 then the term-index core check and the term-index check when
-                scripts/check_term_index.py is present, then survey-validate and
-                survey-status on each study that survey_validate in .researchteam lists
+                scripts/check_term_index.py is present, then survey-validate and,
+                when it passes, survey-status on each study that survey_validate in
+                .researchteam lists
   open-claude-dir Print path to Claude support folder
   plan-path     Print current ISO-week plan directory path
   methodology-check [project]
@@ -133,9 +134,10 @@ Commands:
                 that pass has not coded and their evidence, never another pass, note, adjudication,
                 rollup or agreement figure, and never a person-level row. --parts splits the units
                 over N packets. --adjudicate builds the adjudicator's packet instead
-                (adjudication-<hash>.jsonl): the units on which the passes disagree and that have no
-                adjudication, with both passes' rows but not who coded them; --with-missing adds the
-                units only one pass has coded.
+                (adjudication-<hash>.jsonl): the outcomes on which the passes disagree and that have
+                no adjudication, with both passes' rows but not the coder field; --with-missing adds those
+                only one pass has coded, for when the other pass is finished. It shows codes: keep it in
+                a folder no coder can read (a folder with coding packets is refused).
   survey-basis <project> [--max-share <fraction>] [--out <file>]
                 Count each evidence-attribute outcome's counted rows by basis, and its reported rows by
                 reporter, with each reporter's share of all counted rows of the outcome; the evidence

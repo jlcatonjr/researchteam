@@ -1,8 +1,9 @@
 # Design: survey agents, CI check and new-study template (step H)
 
 **Status:** ruled by the operator on 2026-12-16; the rulings are in section 8 (rows S5a and S5 of
-`plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`). Nothing here is built, and no agent file, workflow
-or `CLAUDE.md` block has changed. Step S5a (the final grants and text) is not cleared.
+`plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`). `survey-new` and the
+commands of sections 3.3 and 5 are built (2026-12-16). No agent file is built, and no workflow or `CLAUDE.md` block
+has changed. Step S5a (the final grants and text) is not cleared.
 
 ## 1. What step H must deliver
 
@@ -27,7 +28,7 @@ Checked on 2026-12-16 against agentteams 1.6.1, the pinned version.
    check by the orchestrator, after each agent returns, that only the expected files changed. Section 3.4 adopts the
    second, which works on every surface.
 4. **Derived repositories already have an opt-in CI workflow,** `researchteam-validate-derived.yml`, which runs the
-   bridge's `validate`. `validate` does not run `survey-validate`.
+   bridge's `validate`. `validate` does not run `survey-validate`. (2026-12-16: it now does, for listed projects.)
 
 5. **agentteams widens an empty grant.** When it renders a Claude agent from a `.github/agents/` source, an empty or
    missing `tools` list becomes `Read, Grep, Glob`, with a warning (`agentteams/frameworks/claude.py`). A coder with no

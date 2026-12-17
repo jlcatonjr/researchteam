@@ -1,6 +1,6 @@
 """The survey step of the bridge's ``validate`` (docs/design/survey-agents-and-template.design-note.md, section 5;
 operator ruling Q4, 2026-12-16): for each project that ``survey_validate`` in ``.researchteam`` lists, run
-``survey-validate`` and print ``survey-status``.
+``survey-validate`` and, when that passes, print ``survey-status``.
 
     survey_validate = first-study, second-study
 
@@ -35,12 +35,14 @@ MARKER = ".researchteam"
 def listed(root: Path) -> list:
     """The projects ``survey_validate`` names, in order. The line is read as researchteam's marker reader reads one (a
     trailing `` #comment`` dropped, one pair of quotes stripped). A key given twice, an empty entry, a repeated one and
-    a value that is no project name are errors, so that a mistake cannot switch a check off unnoticed."""
+    a value that is no project name are errors, and so are any other key that begins ``survey`` (a misspelling) and a
+    marker that is a broken link, so that such a mistake cannot switch the check off. A key misspelled in its first
+    letters is not recognised; the last line of the output still names the studies that were not checked."""
     marker = root / MARKER
-    if not marker.exists():
+    if not os.path.lexists(marker):
         return []
     try:
-        lines = marker.read_text(encoding="utf-8").splitlines()
+        lines = marker.read_text(encoding="utf-8-sig").splitlines()
     except (OSError, UnicodeDecodeError) as exc:
         raise SurveyUsageError(f"{MARKER} cannot be read: {reason(exc)}") from exc
     values = []
@@ -49,7 +51,10 @@ def listed(root: Path) -> list:
         if "=" not in s or s.startswith(("[", "#")):
             continue
         key, _, value = s.partition("=")
-        if key.strip() == KEY:
+        key = key.strip()
+        if key != KEY and key.casefold().startswith("survey"):
+            raise SurveyUsageError(f"{MARKER} sets {q(key)}, which is not a setting; did you mean {KEY}?")
+        if key == KEY:
             value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
             if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
                 value = value[1:-1]

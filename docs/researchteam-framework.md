@@ -86,7 +86,7 @@ every research project (`docs/term-index-protocol.md`). Accepted values are `tru
 decides for itself.
 
 **Survey studies.** `survey_validate = first-study, second-study` in `.researchteam` makes the bridge's `validate` run
-`survey-validate` on each listed project (`docs/survey-toolkit.md`, section 7). An error fails it; an unsigned gate does
+`survey-validate` and, when that passes, `survey-status` on each listed project (`docs/survey-toolkit.md`, section 7). An error fails it; an unsigned gate does
 not. Without the line no study is checked.
 
 **Project identity — generated, not synced:** `README.md` and the title + *Project Purpose* header

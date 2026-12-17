@@ -304,6 +304,8 @@ SECURITY_RELEVANT_FILES = frozenset({
     "scripts/survey/survey_review.py",
     "scripts/survey/survey_review_match.py",
     "scripts/survey/survey_spec.py",
+    "scripts/survey/survey_status.py",
+    "scripts/survey/survey_validate.py",
     "scripts/survey/survey_verify.py",
 })
 

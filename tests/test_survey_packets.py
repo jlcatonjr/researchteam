@@ -222,7 +222,8 @@ def test_the_adjudicator_gets_both_readings_of_a_disagreement_and_no_coder(tmp_p
     [(name, objects)] = _objects(root, "adjudication-").items()
     assert [o["unit_id"] for o in objects] == ["p-002"] and objects[0]["outcomes"] == ["slack_bell"]
     read = {"basis": "reported", "reporter": "harbour clerk", "evidence_ids": "ev-003", "level": "", "note": ""}
-    assert objects[0]["passes"] == {"slack_bell": {"A": {"code": "against", **read}, "B": {"code": "tolerates", **read}}}
+    assert objects[0]["passes"] == {
+        "slack_bell": {"A": {"code": "against", **read}, "B": {"code": "tolerates", **read}}}
     assert [e["id"] for e in objects[0]["evidence"]] == ["ev-003"]
     assert "coder" not in (root / STUDY_REL / OUT / name).read_text("utf-8")
     record = json.loads((root / STUDY_REL / OUT / f"{name}.provenance.json").read_text())
@@ -246,3 +247,55 @@ def test_what_is_adjudicated_is_not_asked_again_and_the_gate_holds(tmp_path):
     assert code == 1 and "[packets-gate]" in out
     code, out, _ = _call(root, "--adjudicate", "--with-missing", verifier=clear(root, "S5"))
     assert code == 0 and "nothing left to adjudicate" in out and _written(root) == []
+
+
+def test_rows_a_pass_cites_beyond_the_unit_are_in_the_adjudicators_packet(tmp_path):
+    root = make_repo(tmp_path)
+    codes = root / STUDY_REL / "rows" / "codes-slack_bell.csv"
+    old = "p-001,warden-01,slack_bell,for,B,"
+    text = codes.read_text("utf-8")
+    assert old in text  # pass B cites ev-001 and the person-level ev-002
+    codes.write_text(text.replace(old, "p-001,warden-01,slack_bell,against,B,"), encoding="utf-8")
+    code, out, _ = _call(root, "--adjudicate", verifier=clear(root, "S5"))
+    assert code == 0 and "keep it where no coder can read it" in out, out
+    [[unit]] = _objects(root, "adjudication-").values()
+    assert unit["unit_id"] == "p-001"
+    assert [e["id"] for e in unit["evidence"]] == ["ev-001"] and [e["id"] for e in unit["cited_evidence"]] == ["ev-002"]
+
+
+def test_only_the_outcome_in_dispute_is_shown():
+    spec = {"outcomes": [{"key": k, "source": {"kind": "codes"}} for k in ("agreed", "disputed", "open")]}
+    unit = dict.fromkeys(pk.UNIT_FIELDS, "u")
+
+    def row(k, p, c):
+        return {"unit_id": "u", "outcome": k, "pass": p, "code": c, "basis": "", "reporter": "", "evidence_ids": "",
+                "level": "", "note": ""}
+    codes = [row("agreed", "A", "x"), row("agreed", "B", "x"), row("disputed", "A", "x"), row("disputed", "B", "y")]
+    objects, waiting, uncoded = pk.adjudication_objects(spec, [unit], [], codes, set(), False)
+    assert [o["outcomes"] for o in objects] == [["disputed"]] and list(objects[0]["passes"]) == ["disputed"]
+    assert (waiting, uncoded) == (0, 1)
+
+
+def test_an_uncoded_study_is_not_reported_as_finished(tmp_path):
+    root = make_repo(tmp_path)
+    uncode(root)
+    code, out, _ = _call(root, "--adjudicate", verifier=clear(root, "S5"))
+    assert code == 0 and "3 unit and outcome pair(s) not coded in either pass" in out and _written(root) == []
+
+
+def test_codes_never_share_a_folder_with_coding_packets_and_too_many_parts_are_refused(tmp_path):
+    root = make_repo(tmp_path)
+    _unadjudicate(root)
+    v = clear(root, "S5")
+    code, out, _ = _call(root, "--adjudicate", "--parts", "2", verifier=v)
+    assert code == 1 and "more than the 1 unit(s)" in out and _written(root) == []
+    assert _call(root, "--adjudicate", verifier=v)[0] == 0
+    before = _written(root)
+    code, out, _ = _call(root, "--pass", "B", verifier=v)
+    assert code == 1 and "separate folders" in out and _written(root) == before
+    for n in before:
+        (root / STUDY_REL / OUT / n).unlink()
+    assert _call(root, "--pass", "B", verifier=v)[0] == 0
+    before = _written(root)
+    code, out, _ = _call(root, "--adjudicate", verifier=v)
+    assert code == 1 and "separate folders" in out and _written(root) == before

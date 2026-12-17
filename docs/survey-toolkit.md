@@ -1040,8 +1040,9 @@ these notes beyond 4.4's status note and 5.4's amendment.)
 request: an unsigned gate is the normal state while work is being prepared. A malformed manifest or
 ledger does fail.
 
-Status, 2026-12-16 (operator ruling; section 5 of the design note above): the bridge's `validate` runs both commands on
-each project that `.researchteam` lists, and fails as this section says:
+Status, 2026-12-16 (operator ruling; section 5 of the design note above): the bridge's `validate` runs
+`survey-validate` and, when that passes, `survey-status` on each project that `.researchteam` lists, and fails as this
+section says:
 
 ```
 survey_validate = first-study, second-study
@@ -1599,10 +1600,15 @@ None is an operator ruling; each is listed so that it can be ruled.
 - `survey-packets --parts`: the units are split in order into slices whose sizes differ by at most one; more parts than
   units is refused.
 - `survey-packets --adjudicate`: needs gate S5, like a coding packet. It shows each pass's code, basis, reporter,
-  evidence ids, level and note, and says which pass is which, but not who coded it. It leaves out a unit and outcome
-  that already has an adjudication.
-- `survey-packets --adjudicate`: a unit that only one pass has coded is counted and left out unless `--with-missing` is
-  given, since the other pass may still be to come.
+  evidence ids, level and note, and says which pass is which, without the `coder` field (a note is free text and may
+  name one). It leaves out a unit and outcome that already has an adjudication.
+- `survey-packets --adjudicate`: a unit and outcome that only one pass has coded is counted and left out unless
+  `--with-missing` is given, since the other pass may still be to come. One that neither has coded is counted only.
+- `survey-packets --adjudicate`: rows a shown pass cites that are not the unit's own are added as `cited_evidence`,
+  person-level rows included; 4.1 keeps those out of a coding packet, and an adjudicator could not check the code
+  without them.
+- An adjudicator's packet shows codes, so it must be kept where no coder can read it. The command says so, and refuses
+  to put it in a folder that holds a coding packet, or the reverse.
 - `survey-quotecheck`: a row in a counted tier with no receipt to read fails the run (`quote-not-found`, exit 1) in
   a `draft` or `active` study (fail closed).
 - `survey-quotecheck`: a receipt re-finds a quotation only when its `found` is `true` and the quotation occurs in

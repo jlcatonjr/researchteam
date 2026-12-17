@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from researchteam._personalize import read_marker
 from survey_support import PROJECT, STUDY_REL, make_repo, tree
 
 _saved = sys.dont_write_bytecode
@@ -66,7 +67,9 @@ def test_an_error_fails_and_every_listed_study_is_still_checked(tmp_path):
 
 @pytest.mark.parametrize("lines", [("survey_validate =",), ("survey_validate = tidebell,",),
                                    ("survey_validate = tidebell, tidebell",), ("survey_validate = ../tidebell",),
-                                   ("survey_validate = tidebell", "survey_validate = other")])
+                                   ("survey_validate = tidebell", "survey_validate = other"),
+                                   ("survey-validate = tidebell",), ("Survey_validate = tidebell",),
+                                   ("survey_validat = tidebell",)])
 def test_a_wrong_value_is_an_error_not_a_check_switched_off(tmp_path, lines):
     root = make_repo(tmp_path)
     _set(root, *lines)
@@ -79,6 +82,38 @@ def test_a_missing_comma_names_a_project_that_is_not_there_and_fails(tmp_path):
     _set(root, f"survey_validate = {PROJECT} other")  # a project's name may hold a space
     code, out, _ = _run(root)
     assert code == 1 and f"1 failed ({PROJECT} other)" in out
+
+
+def test_a_byte_order_mark_does_not_hide_the_setting(tmp_path):
+    root = make_repo(tmp_path)
+    (root / ".researchteam").write_bytes(b"\xef\xbb\xbfsurvey_validate = tidebell\n")
+    code, out, _ = _run(root)
+    assert code == 0 and "1 study(ies) checked" in out
+
+
+def test_a_marker_that_cannot_be_read_is_an_error(tmp_path):
+    root = make_repo(tmp_path)
+    (root / ".researchteam").write_bytes(b"survey_validate = \xff\n")
+    assert _run(root)[0] == 2
+    (root / ".researchteam").unlink()
+    (root / ".researchteam").symlink_to("absent")
+    assert _run(root)[0] == 2
+
+
+def test_a_malformed_ledger_fails_and_a_failing_study_prints_no_gates(tmp_path):
+    root = make_repo(tmp_path)
+    log = next((root / STUDY_REL / "ledger").rglob("*.log.csv"))
+    log.write_text("not,a,log\n")
+    _set(root, f"survey_validate = {PROJECT}")
+    code, out, _ = _run(root)
+    assert code == 1 and "1 failed" in out and ": survey-status" not in out
+
+
+@pytest.mark.parametrize("value", ["tidebell", "'tidebell'", '"tidebell"  # note', "tidebell #note", "a, b"])
+def test_the_line_is_read_as_the_package_reads_the_marker(tmp_path, value):
+    """The grammar is a copy, because the scripts cannot import the package. A key given twice differs on purpose."""
+    _set(tmp_path, f"survey_validate = {value}")
+    assert ", ".join(survey_ci.listed(tmp_path)) == read_marker(tmp_path)["survey_validate"]
 
 
 def _bridge(root):
