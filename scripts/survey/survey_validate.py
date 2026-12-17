@@ -29,7 +29,8 @@ PROG = "survey_validate.py"
 
 def validate(root: Path, project: str) -> tuple:
     """Every check. Returns ``(study, findings, notes, rows)``: notes are the reasons the gates read UNAVAILABLE
-    that are not errors (6.2: what the HALT scan would read); rows is the row-file report."""
+    that are not errors (6.2: what the HALT scan would read); rows is the row-file report. A text store over the
+    query-plan cap adds a note to ``study.notes``."""
     study = load_study(project, root)
     findings = list(study.findings)
     rows = EvidenceReport()

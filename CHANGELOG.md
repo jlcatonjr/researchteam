@@ -8,7 +8,8 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 ### change (survey toolkit: `survey-queryplan` reads up to 4 GiB)
 
 - **The total of text and works files one run may read is 4 GiB**, up from 1 GiB, at a derived repository's request: its
-  store holds 1.5 GiB. Files are read one at a time, so memory does not grow with the total, and the time limit stays.
+  store holds 1.5 GiB. Files are read one at a time, so memory does not grow with the total. The time limit stays
+  3600 seconds; a large store may need `--time-limit`.
 - **`survey-validate` notes a store over the limit** when the study has a JSON query plan. It is a note, not an error.
 
 ### feat (survey toolkit: studies checked in `validate`, split packets, an adjudicator's packet)

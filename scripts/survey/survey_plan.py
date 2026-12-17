@@ -66,7 +66,8 @@ MAX_BRANCH_PRODUCT = 4096
 MAX_LOCUS_BYTES = 1024 * 1024
 #: The total bytes of text and works files one run reads (not ruled; the tool's choice: the note names a total cap
 #: without a value). Files are read and released one at a time, so this bounds a run's time, not its memory; the
-#: wall-clock limit bounds the time too. Raised from 1 GiB on 2026-12-16: a real text store of 1.5 GiB was refused.
+#: wall-clock limit bounds the matching run too, but not survey-enumerate's re-hash (``corpus_listing``).
+#: Raised from 1 GiB on 2026-12-16: a real text store of 1.5 GiB was refused.
 MAX_CORPUS_BYTES = 4 * 1024 * 1024 * 1024
 
 #: A logged query-plan round's ``method``, parsed in full: 64 lower-case hex characters per hash (R2).
@@ -453,8 +454,9 @@ def text_works(study, text_rp) -> tuple:
 
 def corpus_size_note(study) -> Finding | None:
     """For ``survey-validate``: a note when a study with a JSON query plan has a text store over the total cap, so
-    that the author learns it before gate S0 is signed. From file sizes, nothing read; works files are counted where
-    declared, though only some plans read them. A folder or file it cannot look at is the run's to report."""
+    that the author learns it before gate S0 is signed. From file sizes, nothing read; works files are all counted where
+    declared, though a run reads only those beside a text file, and only for some plans. A folder or file it
+    cannot look at is the run's to report."""
     if TEXT_POINTER not in study.paths or \
             not any(e.get("query_plan", "").endswith(".json") for e in study.spec["enumerations"]):
         return None

@@ -589,6 +589,20 @@ def test_survey_validate_notes_a_store_over_the_cap_and_still_passes(tmp_path, m
     assert code == 0 and "note: [query-plan-cap]" in out and "over the 100 one survey-queryplan run" in out
 
 
+def test_the_size_note_counts_works_files_and_needs_a_json_plan(tmp_path, monkeypatch):
+    study = __import__("survey_spec").load_study("lampwick", make_plan_repo(tmp_path))
+    text = sum(p.stat().st_size for p in study.paths[sp.TEXT_POINTER].real.glob("*.jsonl"))
+    monkeypatch.setattr(sp, "MAX_CORPUS_BYTES", text)  # the text alone is not over it
+    assert sp.corpus_size_note(study) is not None
+    works = study.paths.pop(sp.WORKS_POINTER)
+    assert sp.corpus_size_note(study) is None
+    study.paths[sp.WORKS_POINTER] = works
+    for entry in study.spec["enumerations"]:
+        if "query_plan" in entry:
+            entry["query_plan"] = "plan.md"
+    assert sp.corpus_size_note(study) is None
+
+
 def test_a_non_regular_text_file_is_refused(tmp_path):
     root = make_plan_repo(tmp_path)
     os.mkfifo(root / PLAN_STUDY_REL / "corpus/text/pipe-ledger.jsonl")
