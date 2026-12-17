@@ -7,6 +7,9 @@ It changes no rule of contract version 1.
 Requester's words: the page "lists the ruled items of a study with their options and pointers to the record.
 Today usury's builder parses the prose of an audit document; the general form would read a declared item file."
 
+**Extended 2026-12-16:** `--with-errors` writes an unfinished page where the evidence checks fail, under an exception to
+rule 1.2; see `docs/design/survey-review-open-errors.design-note.md`. Everything below holds without that option.
+
 ## 1. Source
 
 Read at OrthodoxLLM `origin/main`, commit `bb50f4f1`, with `git show`, as data:

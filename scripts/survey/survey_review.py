@@ -20,7 +20,7 @@ to, so that a person can choose and export the choices.
 - **Choices** are kept in the browser's ``localStorage`` until exported. Some browsers share it among the pages opened
   from disk, so another local page may be able to read them.
 - **Open errors** (design note ``docs/design/survey-review-open-errors.design-note.md``; operator rulings E1, E2 and
-  E4). A failed row check refuses. With ``--with-errors``, the one exception to rule 1.2, the page is written and
+  E4). A failed row check refuses. With ``--with-errors``, which rule 1.2 excepts, the page is written and
   marked unfinished: the errors by rule, each with its count and first :data:`ERRORS_SHOWN`; the errors of each
   evidence row shown, on its record; two more fields in the export; a browser key of its own. It still refuses where
   evidence rows cannot be read or told apart. Without errors the page is the same with or without the option.
@@ -33,6 +33,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -143,6 +144,19 @@ def find_matches(pattern: str, texts: list, allowance: survey_plan_launch.Allowa
     if "error" in result:
         return None, f"is not a valid regular expression: {result['error']}"
     return (result["matches"], "") if result["matches"] else (None, "matches no evidence row")
+
+
+def unread_files(study, findings: list) -> dict:
+    """``{rule: file}`` for the attribution file and the registry where one is missing or its rows could not be read.
+    Every evidence row then breaks *rule* although nothing may be wrong with the row, so no record is marked with it."""
+    out = {}
+    for pointer, rule in (("/unit/attribution/file", "unit-unknown"), ("/identity/registry", "person-unknown")):
+        rp = study.paths.get(pointer)
+        if rp is not None and any(f.rule == rule for f in findings) and (not os.path.lexists(rp.real) or any(
+                f.file == rp.repo_rel and f.rule in ("attribution-columns", "registry-columns", "cell-nul")
+                for f in findings)):
+            out[rule] = rp.repo_rel
+    return out
 
 
 def error_groups(findings: list) -> list:
@@ -273,7 +287,8 @@ try {
 } catch { /* nothing kept, or nothing usable */ }
 function report(problem) {
   const n = choices.filter((c) => c.choice !== null).length;
-  statusLine.textContent = n + " of " + choices.length + " items have a choice." + (problem || "");
+  statusLine.textContent = (open ? "Unfinished page. " : "") + n + " of " + choices.length
+    + " items have a choice." + (problem || "");
 }
 function keep() {
   try {
@@ -290,9 +305,14 @@ add(document.getElementById("head"), "h1", document.title);
 if (open) {
   const box = add(document.getElementById("head"), "div", undefined, "unfinished");
   box.setAttribute("role", "note");
-  add(box, "p", "Unfinished: this study has " + open.count + " open error(s). Records and choices on this page may "
-    + "rest on rows that are wrong. Missing sources for quotations are not checked here; survey-validate gives the "
-    + "full list.");
+  add(box, "p", "Unfinished: this study has " + open.count + " open error(s) in its row files. "
+    + "Records and choices on this page may rest on rows that are wrong. The sign-off files and missing sources for quotations are not checked "
+    + "here; survey-validate lists more. Error messages may quote codes, so keep this page from anyone who "
+    + "codes blind.");
+  for (const [rule, file] of Object.entries(open.unread)) {
+    add(box, "p", file + " is missing or could not be read, so every row may show " + rule + ". Those errors are not "
+      + "marked on the records below.");
+  }
   for (const group of open.groups) {
     const part = add(box, "details");
     add(part, "summary", group.rule + ": " + group.count);
@@ -468,9 +488,10 @@ def build(root: Path, study, items_arg: str, out_arg: str, with_errors: bool) ->
         return refuse(f"{ev_rel} changed while it was read; nothing was written")
     findings = opened.report.findings
     place = {f"{ev_rel}:{n}": i for i, (n, _r) in enumerate(evidence.rows)}
+    unread = unread_files(study, findings)
     on_row: dict = {}
     for f in findings:
-        if f.where in place:
+        if f.where in place and f.rule not in unread:
             on_row.setdefault(place[f.where], []).append(f"{f.rule}: {f.message}")
     items, shown, problems = resolve(doc["items"], [r for _n, r in evidence.rows], entries, ev_rel, bib_rel, on_row)
     if problems:
@@ -481,14 +502,15 @@ def build(root: Path, study, items_arg: str, out_arg: str, with_errors: bool) ->
         "title": doc["title"], "note": doc["note"], "study": spec["id"], "items_file": items_rel,
         "items_sha256": given[0][1], "storage_key": f"{TOOL}:{name}", "export_name": f"{name}.json", "other": OTHER,
         "columns": SHOWN, "evidence": shown, "items": items,
-        **({"open_errors": {"count": len(findings), "groups": error_groups(findings)}} if findings else {}),
+        **({"open_errors": {"count": len(findings), "groups": error_groups(findings), "unread": unread}}
+           if findings else {}),
     })
     rel = out_rp.repo_rel
     record = record_bytes(make_record(study, rel, TOOL, inputs[:1] + given + inputs[1:], {}, plugins=[],
                                       legacy_exceptions=opened.report.exceptions))
     code = write_outputs(root, study, [(rel, body, record)], {**opened.guards, **dict(given)}, TOOL)
     if code == 0 and findings:
-        print(f"UNFINISHED: the page shows {len(findings)} open error(s); run survey-validate for the full list")
+        print(f"UNFINISHED: the page shows {len(findings)} open error(s); survey-validate lists more")
     return code
 
 

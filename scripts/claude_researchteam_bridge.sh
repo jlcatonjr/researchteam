@@ -150,7 +150,8 @@ Commands:
                 beside it. A pointer that resolves to nothing is refused. Choices stay in the browser
                 and can be exported as JSON: proposals, never rulings. All files lie in the study's folder.
                 A study whose rows fail their checks is refused; --with-errors writes the page marked
-                unfinished instead, with the open errors at the top.
+                unfinished instead, with the open errors at the top. Messages may quote codes: keep that
+                page from anyone who codes blind.
   survey-sweep <project> --prepare <selection file> --input-dir <dir> --key-dir <dir> [--parts N]
   survey-sweep <project> --record <result file> --sweep <sweep file> --input-file <file> --reader <name>
                --readings-dir <dir>

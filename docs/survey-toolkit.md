@@ -39,8 +39,8 @@ order of work; 11 open points; 12 what the freeze changed; 13 version 2. Bucket 
 1. **The specification is the single source.** Every level, cut, tier, rule and file a stage uses is
    named in the study's `study.json`. No tool carries a topic constant.
 2. **Fail closed.** A tool that finds a violation exits non-zero and writes nothing. A stage whose
-   blocking gate is not cleared refuses to run (section 6). (One exception, operator ruling, 2026-12-16:
-   `survey-review --with-errors` may write a page marked unfinished and exit 0. No tool reads that page as input.)
+   blocking gate is not cleared refuses to run (section 6). (Operator ruling, 2026-12-16: as an
+   exception, `survey-review --with-errors` may write a page marked unfinished and exit 0. No tool reads that page.)
 3. **Nothing is inferred.** No tool matches names to link identities, guesses whether a statement is in
    a person's own words, or fills a missing code. A tool may list *candidates*; a link, a basis and a
    code are always written by a named agent or person and are checked, not derived.
@@ -1019,7 +1019,7 @@ tool's choice). The page keeps choices in the browser's `localStorage` until the
 it among pages opened from disk, so another local page may be able to read them. `--with-errors` (design note
 `docs/design/survey-review-open-errors.design-note.md`; ruled 2026-12-16) writes the page although row checks fail,
 marked unfinished, with the count of each rule and its first 20 errors; rows that cannot be read or told apart still
-refuse. Not ruled, the tool's choice: the provenance record does not say that a page is unfinished. Status, 2026-12-16: `survey-sweep` is written to the design note
+refuse. Its error messages may quote codes, so it must be kept from anyone who codes blind. Not ruled, the tool's choice: the provenance record does not say that a page is unfinished. Status, 2026-12-16: `survey-sweep` is written to the design note
 `docs/design/survey-reread-sweep.design-note.md` and the same ruling: a sweep file named on the command line declares
 the classes and confidence levels; a second reading is kept in a file of its own and is never a codes row (4.2); the
 final codes go only into the key, worked out as `survey-finalize` works them out. An input's provenance record leaves
@@ -1038,7 +1038,7 @@ when another study in the repository has it; gates S0, S5 and S6 are declared, a
 author; the stopping rule is `closed-list` in an author study and `exhaustive-corpus` otherwise; a ledger folder the
 command would write into is refused. Status, 2026-12-16: `survey-packets` takes `--parts` and `--adjudicate`, as
 section 3.3 of the same design note says; 13.9 lists the choices they make. No rule is changed by
-these notes beyond 4.4's status note and 5.4's amendment.)
+these notes beyond 4.4's status note, 5.4's amendment and rule 1.2's exception for `survey-review --with-errors`.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
 request: an unsigned gate is the normal state while work is being prepared. A malformed manifest or

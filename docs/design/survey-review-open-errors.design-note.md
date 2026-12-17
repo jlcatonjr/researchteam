@@ -28,13 +28,18 @@ before the errors are gone.
 ## 3. What the page shows
 
 - **Title:** the browser title and the heading begin "Unfinished:".
-- **Banner** above the items, with no control to hide it: "This study has N open errors. Records and choices on this
-  page may rest on rows that are wrong." It adds that missing sources for quotations are not checked here, since the command
-  skips that check today (`citations=False`), and that `survey-validate` gives the full list.
+- **Banner** above the items, with no control to hide it: "this study has N open errors in its row files. Records and
+  choices on this page may rest on rows that are wrong." The word stays in view beside the export button. It adds that missing sources for quotations are not checked here, since the command
+  skips that check today (`citations=False`), and that `survey-validate` lists more (at most 1000 per file).
 - **The errors**, grouped by rule with each rule's count, closed by default. Each group shows its first 20 errors in
   file order and says how many more there are.
 - **On a record:** where an error names the line of an evidence row the page shows, that record carries the error's
   rule and message. A reader then sees which of the records in front of them is in doubt.
+- **A side file that cannot be read.** Where the attribution file or the registry is missing or unreadable, every row
+  breaks `unit-unknown` or `person-unknown`. The banner names the file, and those errors are listed but not marked on
+  records, where they would accuse every row.
+- **Blind coding.** A message can quote a code from the codes or adjudications file, so an unfinished page is kept from
+  anyone who codes or reads blind. The banner says so.
 - **The export** gains `"unfinished": true` and `"open_errors": N`. A finished page's export is unchanged.
 - **Choices** are kept under a different browser key from the finished page's, so that a choice made beside wrong rows
   is not carried over without a word.
