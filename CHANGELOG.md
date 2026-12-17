@@ -5,6 +5,18 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### feat (survey toolkit: studies checked in `validate`, split packets, an adjudicator's packet)
+
+- **The bridge's `validate` checks survey studies**: `survey_validate = first-study, second-study` in `.researchteam`
+  lists them. `survey-validate` errors fail it; gate states are printed and never do. Opt-in: without the setting
+  nothing is checked. The output says how many were checked and names any study not listed. A repository that already
+  runs `validate` in CI needs no workflow change. New module `scripts/survey/survey_ci.py`.
+- **`survey-packets --parts N`** splits a packet that is too large for one prompt.
+- **`survey-packets --adjudicate`** builds the adjudicator's packet: the outcomes on which the passes disagree, with
+  both readings, without the coder, and every evidence row they cite. `--with-missing` adds those only one pass has
+  coded. It shows codes, so it is refused in a folder that holds coding packets, and the reverse.
+- `survey_validate.py`, `survey_status.py` and `survey_ci.py` are now security-relevant for `layer2_keep`.
+
 ### feat (survey toolkit: `survey-new` starts a study)
 
 - **`survey-new <project> --unit passage|work|author --ledger <folder>`** writes a draft `study.json` that

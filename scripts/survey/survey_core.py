@@ -518,6 +518,22 @@ def split_flags(argv: list, value_flags: tuple, switches: tuple, usage: str) -> 
     return args, found
 
 
+def parts_value(found: dict) -> int:
+    """The value of ``--parts`` in *found* (:func:`split_flags`), 1 without it."""
+    value = found.get("--parts", "1")
+    if not re.fullmatch(r"[1-9][0-9]{0,5}", value):
+        raise SurveyUsageError("--parts is a whole number from 1 to 999999")
+    return int(value)
+
+
+def slices(rows: list, parts: int) -> list:
+    """*parts* consecutive slices whose sizes differ by at most one, the longer ones first. The caller has refused
+    more parts than rows."""
+    size, longer = divmod(len(rows), parts)
+    ends = [size * i + min(i, longer) for i in range(parts + 1)]
+    return [rows[a:b] for a, b in zip(ends, ends[1:])]
+
+
 def refuse(msg: str) -> int:
     """Print ``REFUSED: <msg>`` and return exit code 1. Shared by the survey CLI modules."""
     print(safe(f"REFUSED: {msg}"))

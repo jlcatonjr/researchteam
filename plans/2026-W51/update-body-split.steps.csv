@@ -1,0 +1,6 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+1,primary-producer,Split the function and update the API reference,issue #370,researchteam/_update_cmd.py; docs_src,done,_run_update_body is 90 lines; one function per merge strategy,
+2,orchestrator,Compare old and new behaviour over a scenario matrix,step 1,comparison,done,5760 scenarios identical (output; upstream reads; files). The byte-exact set sync itself was stubbed and is not changed,1
+3,security,Review the diff,step 1,verdict,done,PASS; renewed after the hygiene renames,1
+4,code-hygiene,Review the diff and the docs,step 1,verdict,done,No behaviour difference; 4 of 6 low findings fixed. Kept: the shared signature of the three strategy functions and the equivalent .sh check,1
+5,git-operations,Open the PR; merge after the operator's answer,steps 2 to 4,merged PR,pending,,2;3;4

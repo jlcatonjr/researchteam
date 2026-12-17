@@ -52,7 +52,8 @@ from survey_attribution import columns as attribution_columns  # noqa: E402
 from survey_cells import quoted_csv  # noqa: E402
 from survey_core import (  # noqa: E402
     MAX_JSON_BYTES, SurveyUsageError, canonical_json, file_identity, fold_path, inside, load_json_strict, parse_args,
-    q, read_capped, read_contained, reason, resolve_path, safe, sha256_bytes, split_flags, unsafe_chars, usage_exit,
+    parts_value, q, read_capped, read_contained, reason, resolve_path, safe, sha256_bytes, slices, split_flags,
+    unsafe_chars, usage_exit,
 )
 from survey_final import finalise, locate_given, study_units  # noqa: E402
 from survey_finalize import InputRefused, open_rows, require_readable_evidence, require_spec  # noqa: E402
@@ -105,8 +106,7 @@ def parse(argv: list) -> tuple:
         raise SurveyUsageError(USAGE)
     if "--reader" in found and not re.fullmatch(READER, found["--reader"]):
         raise SurveyUsageError(READER_ERROR)
-    if "--parts" in found and not re.fullmatch(r"[1-9][0-9]{0,5}", found["--parts"]):
-        raise SurveyUsageError("--parts is a whole number from 1 to 999999")
+    parts_value(found)
     root, project, _extra = parse_args(rest, PROG)
     return root, project, modes[0], found
 
@@ -267,15 +267,6 @@ def choose(column: str, ids: list, evidence: list, units: dict) -> list:
                   key=lambda r: r["id"])
 
 
-def slices(rows: list, parts: int) -> list:
-    """*parts* consecutive slices whose sizes differ by at most one, the longer ones first."""
-    if parts > len(rows):
-        raise InputRefused(f"--parts {parts} is more than the {len(rows)} evidence row(s) selected")
-    size, longer = divmod(len(rows), parts)
-    ends = [size * i + min(i, longer) for i in range(parts + 1)]
-    return [rows[a:b] for a, b in zip(ends, ends[1:])]
-
-
 def blind_bytes(rows: list, units: dict) -> bytes:
     """The blind input of *rows* (pure). ``work`` is the attribution file's; a person-level row has none."""
     return b"".join(canonical_json({
@@ -334,7 +325,10 @@ def prepare(root: Path, project: str, args: dict) -> int:
 
     blind_inputs = [(path, digest) for path, digest in opened.inputs if path not in first_reading]
     outputs, key, counts = [], [], {}
-    for part in slices(chosen, int(args.get("--parts", "1"))):
+    parts = parts_value(args)
+    if parts > len(chosen):
+        raise InputRefused(f"--parts {parts} is more than the {len(chosen)} evidence row(s) selected")
+    for part in slices(chosen, parts):
         body = blind_bytes(part, units)
         if len(body) > MAX_INPUT_BYTES:
             raise InputRefused(f"a blind input would be larger than {MAX_INPUT_BYTES} bytes; use more --parts")

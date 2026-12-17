@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 from ._manifest import (
@@ -169,7 +170,48 @@ def _finals_up_to(ref: str, releases: dict[str, str]) -> tuple[list[str], str | 
     return [t for t in finals if tag_key(t) <= tag_key(target)], releases[target]
 
 
-def _is_pristine_at_pin(
+def _compare_releases(rel_path: str, ref: str, remote: str, same: Callable[[str], bool], *, compared_commit: str | None,
+                      ) -> tuple[tuple[str, str] | None, list[str], list[str]]:
+    """Compare a file with the final releases no later than ``ref``, newest first (:func:`_finals_up_to`).
+
+    ``same(upstream copy)`` is the comparison. ``compared_commit`` was compared already and did not match, so it is
+    not read again; None when no commit was. Returns ``(match, differs, unknown)``: ``match`` is ``(tag, commit)`` of the first release that
+    matches, or None; then ``differs`` says what was read and does not match, and ``unknown`` what could not be told.
+    """
+    from ._release import ReleaseError
+    try:
+        releases = _UPSTREAM_COPIES.releases()
+        placed = _finals_up_to(ref, releases)
+    except ReleaseError as exc:
+        return None, [], [f"could not list researchteam's releases ({clean(exc)})"]
+    if placed is None:
+        return None, [], [f"the target {clean(ref)!r} is neither {UPSTREAM_BRANCH} nor a release, "
+                          "so no released version was compared"]
+    tags, target_commit = placed
+    compared, failed, reason = False, [], ""
+    for tag in tags:
+        commit = releases[tag]
+        if commit == compared_commit:
+            compared = True
+            continue
+        try:
+            released = (remote if commit == target_commit
+                        else _UPSTREAM_COPIES.read(commit, rel_path, release=True))
+        except FetchNotFound:
+            continue  # the file did not exist in that release
+        except RuntimeError as exc:
+            failed.append(tag)
+            reason = reason or clean(exc)
+            continue
+        if same(released):
+            return (tag, commit), [], []
+        compared = True
+    if failed:
+        return None, [], [f"could not fetch {len(failed)} released version(s), first {failed[0]} ({reason})"]
+    return None, [f"every final release up to {tags[0]}"] if compared else [], []
+
+
+def _is_pristine(
     root: Path,
     rel_path: str,
     local: str,
@@ -189,7 +231,7 @@ def _is_pristine_at_pin(
     installed files. A lock that names another repository (a fork) is not compared, because GitHub serves fork
     commits under the upstream URL; its files are then judged by the releases only.
     """
-    from ._release import ReleaseError, read_lock_pin
+    from ._release import read_lock_pin
     pin, how = pinned_ref(root)
     if not is_safe_ref(pin):
         return None, f"the pinned ref {clean(pin)!r} ({how}) is not a plain commit or name", None
@@ -219,41 +261,12 @@ def _is_pristine_at_pin(
         except RuntimeError as exc:
             unknown.append(f"could not fetch upstream @{pin[:12]} ({clean(exc)})")
 
-    try:
-        releases = _UPSTREAM_COPIES.releases()
-        placed = _finals_up_to(ref, releases)
-    except ReleaseError as exc:
-        placed = None
-        unknown.append(f"could not list researchteam's releases ({clean(exc)})")
-    else:
-        if placed is None:
-            unknown.append(f"the target {clean(ref)!r} is neither {UPSTREAM_BRANCH} nor a release, "
-                           "so no released version was compared")
-    if placed is not None:
-        tags, target_commit = placed
-        compared, failed, reason = False, [], ""
-        for tag in tags:
-            commit = releases[tag]
-            if compared_pin and commit == pin:
-                compared = True
-                continue
-            try:
-                released = (remote if commit == target_commit
-                            else _UPSTREAM_COPIES.read(commit, rel_path, release=True))
-            except FetchNotFound:
-                continue  # the file did not exist in that release
-            except RuntimeError as exc:
-                failed.append(tag)
-                reason = reason or clean(exc)
-                continue
-            if same(released):
-                return True, f"release {tag} @{commit[:12]}", tag
-            compared = True
-        if failed:
-            unknown.append(f"could not fetch {len(failed)} released version(s), first {failed[0]} ({reason})")
-        elif compared:
-            differs.append(f"every final release up to {tags[0]}")
-
+    match, more_differs, more_unknown = _compare_releases(
+        rel_path, ref, remote, same, compared_commit=pin if compared_pin else None)
+    if match:
+        return True, f"release {match[0]} @{match[1][:12]}", match[0]
+    differs += more_differs
+    unknown += more_unknown
     if unknown:
         return None, "; ".join(unknown + ([f"differs from {' and '.join(differs)}"] if differs else [])), None
     if not differs:
@@ -263,24 +276,31 @@ def _is_pristine_at_pin(
 
 def _above_notes_pristine(root: Path, rel_path: str, local: str, ref: str,
                           remote: str) -> tuple[bool | None, str, str | None]:
-    """:func:`_is_pristine_at_pin` for the part above Notes, compared the way ``doctor --drift`` compares
+    """:func:`_is_pristine` for the part above Notes, compared the way ``doctor --drift`` compares
     seeded files.
     """
-    return _is_pristine_at_pin(root, rel_path, local, ref, remote, normalize=comparable_body)
+    return _is_pristine(root, rel_path, local, ref, remote, normalize=comparable_body)
 
 
-def _handle_customised_skip(
+def _keep_customised(
     prefix: str,
     rel_path: str,
-    pristine: bool | None,
-    detail: str,
+    verdict: tuple[bool | None, str, str | None],
     *,
     yes: bool,
     dry_run: bool,
     accept_desc: str,
     backup_note: str,
 ) -> bool:
-    """Report a customised or unverifiable managed file; return True when it must be kept unchanged."""
+    """Act on a :func:`_is_pristine` verdict: True when the file is customised or unverifiable and must be kept.
+
+    Interactively such a file goes on to the prompt, so this says what approving does and returns False.
+    """
+    pristine, detail, release = verdict
+    if release:
+        print(f"  {prefix} {rel_path}: not customised; it matches {detail}")
+    if pristine:
+        return False
     why = (f"customised locally (differs from {detail})" if pristine is False
            else f"not verified as un-customised: {detail}")
     hint = (
@@ -315,6 +335,12 @@ def _backup(root: Path, rel_path: str, content: str) -> Path:
     if not dest.exists():
         dest.write_text(content, encoding="utf-8")
     return dest
+
+
+def _backup_and_report(root: Path, rel_path: str, content: str, prefix: str, what: str) -> None:
+    """:func:`_backup`, then say what was replaced and where the previous file is."""
+    saved = _backup(root, rel_path, content)
+    print(f"  {prefix} {rel_path}: {what}; previous file saved to {saved.relative_to(root)}")
 
 
 _GRANT_KEYS = ("tools", "agents")
@@ -539,182 +565,8 @@ def _run_update_body(
         f"(layer2_profile={profile or 'scholarly'}, {len(managed)} managed files) ..."
     )
 
-    updated: list[str] = []
-    skipped: list[str] = []
-    errors: list[str] = []
-    ignored, risky = _classify_keep(root, profile, kept, managed)
-    for path in ignored:
-        print(f"  [keep] brief.json {LAYER2_KEEP_KEY}: {clean(path)!r} is not a managed file for this profile; ignored.")
-    if risky:
-        print(f"  [keep] WARNING: {_keep_warning(risky)}")
-    acceptable = {
-        p for p in managed
-        if not p.startswith(BYTE_EXACT_PREFIXES) and MERGE_STRATEGIES.get(p, "overwrite") != "fenced-preserve"
-    }
-    accepted = {Path(p).as_posix().removeprefix("./") for p in accept_upstream}
-    for path in sorted(accepted - acceptable):
-        print(f"  [accept-upstream] --accept-upstream {clean(path)}: not an overridable managed file; ignored.")
-    for path in sorted(accepted & kept):
-        print(f"  [keep] --accept-upstream {clean(path)}: listed in brief.json {LAYER2_KEEP_KEY}; "
-              f"remove it from {LAYER2_KEEP_KEY} to sync.")
-
-    byte_set_done = False
-    for rel_path in managed:
-        if _is_frozen(rel_path) and not rel_path.startswith(BYTE_EXACT_PREFIXES):
-            print(f"  [frozen] {rel_path}: under a frozen surface; not synced (left unchanged)")
-            skipped.append(rel_path)
-            continue
-        if rel_path in kept and not rel_path.startswith(BYTE_EXACT_PREFIXES):
-            print(f"  [keep] {rel_path}: listed in brief.json {LAYER2_KEEP_KEY}; not synced (left unchanged)")
-            skipped.append(rel_path)
-            continue
-        if rel_path.startswith(BYTE_EXACT_PREFIXES):
-            if not byte_set_done:  # the whole directory, once, at its first file: all files or none
-                byte_set_done = True
-                group = [p for p in managed if p.startswith(BYTE_EXACT_PREFIXES)]
-                frozen = [p for p in group if _is_frozen(p)]
-                if frozen:
-                    print(f"  [frozen] {', '.join(frozen)}: under a frozen surface; the byte-exact set is not synced")
-                    skipped += group
-                    continue
-                kept_group = [p for p in group if p in kept]
-                if kept_group:
-                    print(f"  [keep] {', '.join(kept_group)}: listed in brief.json {LAYER2_KEEP_KEY}; "
-                          "the byte-exact set is not synced")
-                    skipped += group
-                    continue
-                set_updated, set_skipped, set_errors = _sync_byte_exact_set(root, group, ref, yes=yes, dry_run=dry_run)
-                updated += set_updated
-                skipped += set_skipped
-                errors += set_errors
-            continue
-        local_path = root / rel_path
-        try:
-            remote_content = fetch_raw(UPSTREAM_REPO, ref, rel_path)
-        except RuntimeError as exc:
-            errors.append(str(exc))
-            continue
-
-        if local_path.exists():
-            local_content = local_path.read_text(encoding="utf-8")
-            strategy = MERGE_STRATEGIES.get(rel_path, "overwrite")
-
-            if strategy == "above-notes":
-                write_content, diff_lines = _reconcile_above_notes(rel_path, local_content, remote_content)
-                if write_content is None:
-                    if diff_lines:  # upstream copy has no Notes heading: kept local, warned
-                        skipped.append(rel_path)
-                    continue
-                # The upstream part is upstream's only while the repo has not retargeted it (mathAgents
-                # did). A customised or unverifiable file is never replaced unless explicitly accepted.
-                pristine, detail, release = (True, "", None) if rel_path in accepted else _above_notes_pristine(
-                    root, rel_path, local_content, ref, remote_content)
-                if release:
-                    print(f"  [above-notes] {rel_path}: not customised; it matches {detail}")
-                if not pristine and _handle_customised_skip(
-                    "[above-notes]", rel_path, pristine, detail, yes=yes, dry_run=dry_run,
-                    accept_desc="take upstream's part above Notes anyway",
-                    backup_note="Notes kept, previous file backed up",
-                ):
-                    skipped.append(rel_path)
-                    continue
-                widening = _grant_widening(local_content, remote_content)
-                if widening:
-                    # Constitutional C-3: widening a declared grant is a privileged change. Never apply
-                    # it unattended; interactively the operator sees it in the prompt below.
-                    print(f"  [above-notes] {rel_path}: upstream WIDENS capability grants ({'; '.join(widening)})")
-                    if yes and not dry_run:
-                        print("    kept local unchanged; re-run `researchteam update` interactively "
-                              "(without --yes) to review and accept it.")
-                        skipped.append(rel_path)
-                        continue
-            elif strategy == "fenced-preserve":
-                write_content, diff_lines, warn = _reconcile_fenced(
-                    rel_path, local_content, remote_content, yes
-                )
-                if warn:
-                    print(f"  [fenced-preserve] {rel_path}: {warn}")
-                if write_content is None:
-                    # Already current, or a safe no-op skip (degrade/migration keeps local).
-                    if warn:
-                        skipped.append(rel_path)
-                    continue
-            else:
-                if local_content == remote_content:
-                    continue  # identical — nothing to do
-                pristine, detail, release = (True, "", None) if rel_path in accepted else _is_pristine_at_pin(
-                    root, rel_path, local_content, ref, remote_content
-                )
-                if release:
-                    print(f"  [layer-2] {rel_path}: not customised; it matches {detail}")
-                if not pristine and _handle_customised_skip(
-                    "[layer-2]", rel_path, pristine, detail, yes=yes, dry_run=dry_run,
-                    accept_desc="take upstream's copy anyway",
-                    backup_note="previous file backed up",
-                ):
-                    skipped.append(rel_path)
-                    continue
-                write_content = remote_content
-                diff_lines = list(
-                    difflib.unified_diff(
-                        local_content.splitlines(keepends=True),
-                        remote_content.splitlines(keepends=True),
-                        fromfile=f"local/{rel_path}",
-                        tofile=f"upstream/{rel_path}",
-                    )
-                )
-
-            if dry_run:
-                print(f"  [dry-run] Would update: {rel_path}")
-                updated.append(rel_path)
-                continue
-
-            if not yes:
-                print(f"\n--- {rel_path} ---")
-                preview = diff_lines[:50]
-                print("".join(preview), end="")
-                if len(diff_lines) > 50:
-                    print(f"  ... ({len(diff_lines) - 50} more lines)")
-                answer = input("Apply? [y/N] ").strip().lower()
-                if answer != "y":
-                    skipped.append(rel_path)
-                    print(f"  Skipped {rel_path}")
-                    continue
-
-            if strategy == "above-notes":
-                # The upstream-owned part is replaced, never merged: keep the old file and show what
-                # changed, even unattended (repo rules belong in Notes, which stay as they are).
-                saved = _backup(root, rel_path, local_content)
-                print(f"  [above-notes] {rel_path}: upstream part replaced; previous file saved to "
-                      f"{saved.relative_to(root)}")
-                if yes:
-                    print("".join(diff_lines[:50]), end="")
-            elif strategy == "overwrite":
-                # Every replaced file is saved, a match at the locked commit included: the lock may name a fork's
-                # commit under the upstream repository name, or a version newer than the target (a downgrade).
-                saved = _backup(root, rel_path, local_content)
-                print(f"  [layer-2] {rel_path}: local copy replaced; previous file saved to "
-                      f"{saved.relative_to(root)}")
-                if yes and rel_path in accepted:  # may hold local edits; a matched file is upstream's own text
-                    print("".join(diff_lines[:50]), end="")
-            local_path.parent.mkdir(parents=True, exist_ok=True)
-            local_path.write_text(write_content, encoding="utf-8")
-            if rel_path.endswith(".sh"):  # preserve executability of managed shell scripts
-                local_path.chmod(local_path.stat().st_mode | 0o111)
-            updated.append(rel_path)
-            print(f"  Updated {rel_path}")
-        else:
-            if dry_run:
-                print(f"  [dry-run] Would create: {rel_path}")
-                updated.append(rel_path)
-                continue
-
-            local_path.parent.mkdir(parents=True, exist_ok=True)
-            local_path.write_text(remote_content, encoding="utf-8")
-            if rel_path.endswith(".sh"):  # preserve executability of managed shell scripts
-                local_path.chmod(local_path.stat().st_mode | 0o111)
-            updated.append(rel_path)
-            print(f"  Created {rel_path}")
+    updated, skipped, errors = _sync_managed_files(
+        root, ref, managed, kept, profile=profile, accept_upstream=accept_upstream, yes=yes, dry_run=dry_run)
 
     if not is_generic(profile):
         _sync_notes(root, ref, yes=yes, dry_run=dry_run)
@@ -746,6 +598,212 @@ def _run_update_body(
     _refresh_codex_unless_frozen(root, dry_run=dry_run, codex=codex)
     _merge_bridges(root, dry_run)
     _print_frozen_summary(root, dry_run)
+
+
+def _sync_managed_files(
+    root: Path, ref: str, managed: list[str], kept: frozenset[str], *, profile: str | None,
+    accept_upstream: list[str] | tuple[str, ...], yes: bool, dry_run: bool,
+) -> tuple[list[str], list[str], list[str]]:
+    """Sync every managed file with upstream at ``ref``; returns ``(updated, skipped, errors)``."""
+    updated: list[str] = []
+    skipped: list[str] = []
+    errors: list[str] = []
+    accepted = _report_keep_and_accept(root, managed, kept, profile=profile, accept_upstream=accept_upstream)
+
+    byte_set_done = False
+    for rel_path in managed:
+        if rel_path.startswith(BYTE_EXACT_PREFIXES):
+            if not byte_set_done:  # the whole directory, once, at its first file: all files or none
+                byte_set_done = True
+                group = [p for p in managed if p.startswith(BYTE_EXACT_PREFIXES)]
+                if _byte_exact_set_held(group, kept):
+                    skipped += group
+                    continue
+                set_updated, set_skipped, set_errors = _sync_byte_exact_set(root, group, ref, yes=yes, dry_run=dry_run)
+                updated += set_updated
+                skipped += set_skipped
+                errors += set_errors
+            continue
+        if _is_frozen(rel_path):
+            print(f"  [frozen] {rel_path}: under a frozen surface; not synced (left unchanged)")
+            skipped.append(rel_path)
+            continue
+        if rel_path in kept:
+            print(f"  [keep] {rel_path}: listed in brief.json {LAYER2_KEEP_KEY}; not synced (left unchanged)")
+            skipped.append(rel_path)
+            continue
+        try:
+            remote_content = fetch_raw(UPSTREAM_REPO, ref, rel_path)
+        except RuntimeError as exc:
+            errors.append(str(exc))
+            continue
+        outcome = _sync_managed_file(root, rel_path, remote_content, ref,
+                                     accepted=rel_path in accepted, yes=yes, dry_run=dry_run)
+        if outcome == _UPDATED:
+            updated.append(rel_path)
+        elif outcome == _SKIPPED:
+            skipped.append(rel_path)
+    return updated, skipped, errors
+
+
+def _report_keep_and_accept(root: Path, managed: list[str], kept: frozenset[str], *, profile: str | None,
+                            accept_upstream: list[str] | tuple[str, ...]) -> set[str]:
+    """Print what the keep list and ``--accept-upstream`` will not do; returns the normalised accepted paths."""
+    ignored, risky = _classify_keep(root, profile, kept, managed)
+    for path in ignored:
+        print(f"  [keep] brief.json {LAYER2_KEEP_KEY}: {clean(path)!r} is not a managed file for this profile; ignored.")
+    if risky:
+        print(f"  [keep] WARNING: {_keep_warning(risky)}")
+    acceptable = {
+        p for p in managed
+        if not p.startswith(BYTE_EXACT_PREFIXES) and MERGE_STRATEGIES.get(p, "overwrite") != "fenced-preserve"
+    }
+    accepted = {Path(p).as_posix().removeprefix("./") for p in accept_upstream}
+    for path in sorted(accepted - acceptable):
+        print(f"  [accept-upstream] --accept-upstream {clean(path)}: not an overridable managed file; ignored.")
+    for path in sorted(accepted & kept):
+        print(f"  [keep] --accept-upstream {clean(path)}: listed in brief.json {LAYER2_KEEP_KEY}; "
+              f"remove it from {LAYER2_KEEP_KEY} to sync.")
+    return accepted
+
+
+def _byte_exact_set_held(group: list[str], kept: frozenset[str]) -> bool:
+    """Whether a frozen surface or a keep entry holds the byte-exact set; one held file holds them all."""
+    frozen = [p for p in group if _is_frozen(p)]
+    if frozen:
+        print(f"  [frozen] {', '.join(frozen)}: under a frozen surface; the byte-exact set is not synced")
+        return True
+    kept_group = [p for p in group if p in kept]
+    if kept_group:
+        print(f"  [keep] {', '.join(kept_group)}: listed in brief.json {LAYER2_KEEP_KEY}; "
+              "the byte-exact set is not synced")
+        return True
+    return False
+
+
+# What happened to one managed file. Current files need nothing and are not counted.
+_UPDATED, _SKIPPED, _CURRENT = "updated", "skipped", "current"
+
+
+def _sync_managed_file(root: Path, rel_path: str, remote: str, ref: str, *, accepted: bool, yes: bool,
+                       dry_run: bool) -> str:
+    """Bring one managed file to upstream's copy ``remote``; returns ``_UPDATED``, ``_SKIPPED`` or ``_CURRENT``."""
+    local_path = root / rel_path
+    if not local_path.exists():
+        if dry_run:
+            print(f"  [dry-run] Would create: {rel_path}")
+            return _UPDATED
+        _write_managed(local_path, remote)
+        print(f"  Created {rel_path}")
+        return _UPDATED
+
+    local = local_path.read_text(encoding="utf-8")
+    strategy = MERGE_STRATEGIES.get(rel_path, "overwrite")
+    plan = {"above-notes": _plan_above_notes, "fenced-preserve": _plan_fenced}.get(strategy, _plan_overwrite)
+    outcome, content, diff_lines = plan(
+        root, rel_path, local, remote, ref, accepted=accepted, yes=yes, dry_run=dry_run)
+    if outcome is not None:
+        return outcome
+
+    if dry_run:
+        print(f"  [dry-run] Would update: {rel_path}")
+        return _UPDATED
+    if not yes and not _approved(rel_path, diff_lines):
+        return _SKIPPED
+
+    if strategy == "above-notes":
+        # The upstream-owned part is replaced, never merged: keep the old file and show what
+        # changed, even unattended (repo rules belong in Notes, which stay as they are).
+        _backup_and_report(root, rel_path, local, "[above-notes]", "upstream part replaced")
+        if yes:
+            print("".join(diff_lines[:50]), end="")
+    elif strategy == "overwrite":
+        # Every replaced file is saved, a match at the locked commit included: the lock may name a fork's
+        # commit under the upstream repository name, or a version newer than the target (a downgrade).
+        _backup_and_report(root, rel_path, local, "[layer-2]", "local copy replaced")
+        if yes and accepted:  # may hold local edits; a matched file is upstream's own text
+            print("".join(diff_lines[:50]), end="")
+    _write_managed(local_path, content)
+    print(f"  Updated {rel_path}")
+    return _UPDATED
+
+
+# The three strategies. Each returns ``(outcome, content, diff lines)``: an outcome (``_SKIPPED`` or ``_CURRENT``)
+# when nothing is to be written, else None with the new content.
+_Reconciled = tuple[str | None, str, list[str]]
+
+
+def _plan_above_notes(root: Path, rel_path: str, local: str, remote: str, ref: str, *, accepted: bool, yes: bool,
+                     dry_run: bool) -> _Reconciled:
+    """``above-notes``: upstream's part above the Notes, the repo's Notes below it."""
+    content, diff_lines = _reconcile_above_notes(rel_path, local, remote)
+    if content is None:  # diff lines mean the upstream copy has no Notes heading: kept local, warned
+        return (_SKIPPED if diff_lines else _CURRENT), "", []
+    # The upstream part is upstream's only while the repo has not retargeted it (mathAgents
+    # did). A customised or unverifiable file is never replaced unless explicitly accepted.
+    if not accepted and _keep_customised(
+        "[above-notes]", rel_path, _above_notes_pristine(root, rel_path, local, ref, remote), yes=yes, dry_run=dry_run,
+        accept_desc="take upstream's part above Notes anyway",
+        backup_note="Notes kept, previous file backed up",
+    ):
+        return _SKIPPED, "", []
+    widening = _grant_widening(local, remote)
+    if widening:
+        # Constitutional C-3: widening a declared grant is a privileged change. Never apply
+        # it unattended; interactively the operator sees it in the prompt.
+        print(f"  [above-notes] {rel_path}: upstream WIDENS capability grants ({'; '.join(widening)})")
+        if yes and not dry_run:
+            print("    kept local unchanged; re-run `researchteam update` interactively "
+                  "(without --yes) to review and accept it.")
+            return _SKIPPED, "", []
+    return None, content, diff_lines
+
+
+def _plan_fenced(root: Path, rel_path: str, local: str, remote: str, ref: str, *, accepted: bool, yes: bool,
+                dry_run: bool) -> _Reconciled:
+    """``fenced-preserve``: upstream's managed block, the repo's lines around it."""
+    content, diff_lines, warn = _reconcile_fenced(rel_path, local, remote, yes)
+    if warn:
+        print(f"  [fenced-preserve] {rel_path}: {warn}")
+    if content is None:  # already current; with a warning, a safe no-op (degrade or migration) that keeps local
+        return (_SKIPPED if warn else _CURRENT), "", []
+    return None, content, diff_lines
+
+
+def _plan_overwrite(root: Path, rel_path: str, local: str, remote: str, ref: str, *, accepted: bool, yes: bool,
+                   dry_run: bool) -> _Reconciled:
+    """``overwrite``: upstream's copy, unless the repo customised the file."""
+    if local == remote:
+        return _CURRENT, "", []
+    if not accepted and _keep_customised(
+        "[layer-2]", rel_path, _is_pristine(root, rel_path, local, ref, remote), yes=yes, dry_run=dry_run,
+        accept_desc="take upstream's copy anyway",
+        backup_note="previous file backed up",
+    ):
+        return _SKIPPED, "", []
+    return None, remote, list(difflib.unified_diff(
+        local.splitlines(keepends=True), remote.splitlines(keepends=True),
+        fromfile=f"local/{rel_path}", tofile=f"upstream/{rel_path}"))
+
+
+def _approved(rel_path: str, diff_lines: list[str]) -> bool:
+    """Show the first 50 diff lines and ask; anything but ``y`` is no."""
+    print(f"\n--- {rel_path} ---")
+    print("".join(diff_lines[:50]), end="")
+    if len(diff_lines) > 50:
+        print(f"  ... ({len(diff_lines) - 50} more lines)")
+    if input("Apply? [y/N] ").strip().lower() == "y":
+        return True
+    print(f"  Skipped {rel_path}")
+    return False
+
+
+def _write_managed(path: Path, content: str) -> None:
+    """Write a managed file, creating its folder; shell scripts stay executable."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    if path.name.endswith(".sh"):
+        path.chmod(path.stat().st_mode | 0o111)
 
 
 def _sync_byte_exact_set(root: Path, rels: list[str], ref: str, *, yes: bool,

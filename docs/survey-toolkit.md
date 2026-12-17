@@ -984,7 +984,7 @@ Bridge commands, each taking a project:
 | `survey-rows` | checks a batch of evidence rows and merges it into the evidence file, renewing the registry's record or refusing where it could not (4.1, 4.4) |
 | `survey-enumerate` | records an enumeration round; reports the stopping rule (needs S0) |
 | `survey-queryplan` | runs an enumeration's query plan over the corpus and records the round (needs S0 to cover and clear the plan); `--verify` re-runs and compares |
-| `survey-packets` | builds blind coding packets for passes A and B (needs S5) |
+| `survey-packets` | builds blind coding packets for passes A and B, or with `--adjudicate` the adjudicator's packet; `--parts` splits a packet (needs S5) |
 | `survey-basis` | counts each evidence-attribute outcome's counted rows by basis and its reported rows by reporter, with each reporter's share of all counted rows; writes nothing unless `--out` |
 | `survey-review <items file>` | writes an HTML page of the items file's items, with their options and the evidence and bibliography records they point to; records no ruling |
 | `survey-sweep` | a blind second reading of chosen evidence rows: `--prepare` writes the blind inputs and, in another folder, the key; `--record` writes one reader's readings to a file of their own; `--compare` sets them beside the final codes; writes no row file |
@@ -1032,12 +1032,25 @@ written to section 6 of the design note `docs/design/survey-agents-and-template.
 ledger folder without errors. Not ruled, the tool's choices: the study id is the project's name as a slug, refused
 when another study in the repository has it; gates S0, S5 and S6 are declared, all `blocking`, and S8 is left to the
 author; the stopping rule is `closed-list` in an author study and `exhaustive-corpus` otherwise; a ledger folder the
-command would write into is refused. No rule is changed by
+command would write into is refused. Status, 2026-12-16: `survey-packets` takes `--parts` and `--adjudicate`, as
+section 3.3 of the same design note says; 13.9 lists the choices they make. No rule is changed by
 these notes beyond 4.4's status note and 5.4's amendment.)
 
 **CI.** `survey-validate` fails the build on any error. Gate state is *reported* and never fails a pull
 request: an unsigned gate is the normal state while work is being prepared. A malformed manifest or
 ledger does fail.
+
+Status, 2026-12-16 (operator ruling; section 5 of the design note above): the bridge's `validate` runs
+`survey-validate` and, when that passes, `survey-status` on each project that `.researchteam` lists, and fails as this
+section says:
+
+```
+survey_validate = first-study, second-study
+```
+
+The setting is opt-in. Without it nothing is checked, and the output says so and names the studies it finds. The
+specification is `Projects/<project>/study.json`. It does not run `survey-quotecheck`. A study whose evidence is in a
+plug-in format always fails `survey-validate`, so it cannot be listed yet.
 
 ## 8. Agents
 
@@ -1584,6 +1597,18 @@ None is an operator ruling; each is listed so that it can be ruled.
 - `survey-packets`: `--out` must name a folder that already exists.
 - `survey-packets`: a pass with nothing left to code writes nothing and exits 0.
 - `survey-packets`: an author study is refused.
+- `survey-packets --parts`: the units are split in order into slices whose sizes differ by at most one; more parts than
+  units is refused.
+- `survey-packets --adjudicate`: needs gate S5, like a coding packet. It shows each pass's code, basis, reporter,
+  evidence ids, level and note, and says which pass is which, without the `coder` field (a note is free text and may
+  name one). It leaves out a unit and outcome that already has an adjudication.
+- `survey-packets --adjudicate`: a unit and outcome that only one pass has coded is counted and left out unless
+  `--with-missing` is given, since the other pass may still be to come. One that neither has coded is counted only.
+- `survey-packets --adjudicate`: rows a shown pass cites that are not the unit's own are added as `cited_evidence`,
+  person-level rows included; 4.1 keeps those out of a coding packet, and an adjudicator could not check the code
+  without them.
+- An adjudicator's packet shows codes, so it must be kept where no coder can read it. The command says so, and refuses
+  to put it in a folder that holds a coding packet, or the reverse.
 - `survey-quotecheck`: a row in a counted tier with no receipt to read fails the run (`quote-not-found`, exit 1) in
   a `draft` or `active` study (fail closed).
 - `survey-quotecheck`: a receipt re-finds a quotation only when its `found` is `true` and the quotation occurs in
