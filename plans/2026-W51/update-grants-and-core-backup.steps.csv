@@ -1,0 +1,5 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+1,primary-producer,Implement the four items with tests and docs,issue #370,researchteam/_update_cmd.py; tests; docs; changelog,done,,
+2,security,Review the diff,step 1,verdict,done,Four rounds; three found ways past the grant check and each became a test,1
+3,code-hygiene,Review the diff and the docs,step 1,verdict,done,First version only; no bugs; doc and dry-run findings fixed; `*` counts as a superset,1
+4,git-operations,Open the PR after #392 merges; merge after the operator's answer,steps 2 and 3,merged PR,pending,,2;3
