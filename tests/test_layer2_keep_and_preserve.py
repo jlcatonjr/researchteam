@@ -334,8 +334,6 @@ NOT_SECURITY_RELEVANT = {
     "docs/survey-toolkit.md",
     "scripts/survey/survey_schema.py",
     "scripts/survey/study.schema.json",
-    "scripts/survey/survey_validate.py",
-    "scripts/survey/survey_status.py",
     "scripts/survey/survey_tables.py",
     "scripts/survey/survey_attribution.py",
     "scripts/survey/survey_evidence.py",
