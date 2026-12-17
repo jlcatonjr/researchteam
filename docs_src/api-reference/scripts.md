@@ -309,6 +309,7 @@ them with `python3 -B -I`.
 | `survey_schema.py`, `study.schema.json` | The JSON Schema (2020-12) of `study.json`, generated from the rule table; `--check` exits 1 when the tracked file differs |
 | `survey_validate.py`, `survey_status.py`, `survey_manifest.py` | The three commands |
 | `survey_new.py` | The `survey-new` command: a draft specification that validates as written (design note `docs/design/survey-agents-and-template.design-note.md`, section 6) |
+| `survey_ci.py` | The survey step of the bridge's `validate`: `survey-validate` and `survey-status` on each project that `survey_validate` in `.researchteam` lists |
 | `survey_tables.py` | Step B. The shared CSV reader of section 4, the bucket-table checks and bucketer (4.8), and the year and period rule |
 | `survey_attribution.py` | Step B. The attribution file's checks (4.3) |
 | `survey_provenance.py` | Step B part 2. The provenance record of 4.6 (`make_record`, `gate_entries`, `check_record_shape`, `check_current`, which also treats a recorded-absent input that is now there as stale), where an output may go (`check_output_target`: only inside the study's own folder, never a declared or covered file or inside a declared folder, not in the ledger folder, and never under `.git`, `.github` or a team location) and the one way outputs are written (`write_all`: every target checked, temporary files in the same folders, mode 0644, every target checked again, then `os.replace` in order, or, with `exclusive`, a hard link that never replaces a file; on Linux and macOS relative to a descriptor on the checked folder) |
@@ -334,7 +335,7 @@ them with `python3 -B -I`.
 | `survey_review.py` | The `survey-review` command: a self-contained HTML page of the items in a declared items file, with their options and the evidence rows and bibliography entries they point to (design note `docs/design/survey-review-page.design-note.md`); reads the bibliography with `scripts/bibtex_chicago.py` |
 | `survey_review_match.py` | The child process `survey-review` runs one `evidence_match` pattern in, started and killed at the limit by `survey_plan_launch.py` |
 | `survey_sweep.py` | The `survey-sweep` command: blind inputs and a key for a second reading of chosen evidence rows, the recording of each reader's results, and their comparison with the final codes (design note `docs/design/survey-reread-sweep.design-note.md`) |
-| `survey_packets.py` | Step G. The `survey-packets` command: blind coding packets for passes A and B (section 8) |
+| `survey_packets.py` | Step G. The `survey-packets` command: blind coding packets for passes A and B (section 8), and the adjudicator's packet |
 | `survey_quotecheck.py` | Step G. The `survey-quotecheck` command: quote re-finding at the locus or against the fetch receipt (5.4), with rule 1.10's fold and the wider comparison of 5.4's paragraph of 2026-12-12; offline only |
 | `survey_fetch.py` | Step G. The `survey-fetch` command: writes fetch receipts (4.4, 13.10) under @security's conditions SN-1 to SN-14; the only survey module that imports `http.client`, `socket`, `ssl` or `urllib`, and one of the two that read the clock (rule 1.5's named exemptions, with `survey_plan_launch.py`); `--network` opt-in, a cleared gate S0, and `--scan` for the check before commit |
 | `survey_verify.py` | Step F: sign-off verification through agentteams, reached only as a child process (`sys.executable -I -c` with one fixed snippet, an allowlisted environment and an empty `HOME`); it imports no agentteams code |
@@ -557,7 +558,8 @@ result.
 
 ### Coding packets (step G)
 
-`survey-packets <project> --pass A|B --out <dir>` builds a blind coding packet for one pass (section 7; section 8:
+`survey-packets <project> (--pass A|B | --adjudicate [--with-missing]) --out <dir> [--parts N]` builds a blind coding
+packet for one pass, or the adjudicator's packet (section 7; section 8:
 a coder never sees the other pass, the other coder's notes or the rollup). Gate S5 must let the stage run (6.1);
 where it is `CLEARED`, each codebook must be the bytes its cleared manifest lists (`gate-bytes`). Every row and code
 file must pass its checks first. `<dir>` is an existing folder inside the study's folder.
@@ -565,12 +567,35 @@ file must pass its checks first. `<dir>` is an existing folder inside the study'
 - The packet is JSON Lines, one canonical JSON object per attribution unit that the pass has not yet coded for some
   coded outcome, in code-point order of `unit_id`: `unit_id`, `person_id`, `author_kind`, `work`, `locator`,
   `outcomes` (the keys still to code) and `evidence` (the unit's evidence rows, the 4.1 columns but `unit_id`).
-- It holds no codes row (so no other pass, code, coder, note or rationale, and nothing about which units the other
+- A coding packet holds no codes row (so no other pass, code, coder, note or rationale, and nothing about which units the other
   pass has coded), no adjudication, no rollup and no agreement figure, and no person-level evidence row (4.1).
 - Its name is `packet-<first 16 hex digits of its SHA-256>.jsonl`, so it does not say which pass it is for; passes
   with the same units left get the same file. The record lists gate S5, every file read (the codebooks among them)
   and the legacy exceptions. A pass with nothing left writes nothing. Refused in an author study.
+- `--parts N` writes N packets, each with its record: consecutive slices of the same units, whose sizes differ by at
+  most one. More parts than units is refused.
+- `--adjudicate` builds `adjudication-<hash>.jsonl` under the same gate and checks, for the units on which passes A and
+  B give an outcome different codes and that have no adjudication for it yet. `outcomes` lists those outcomes, and
+  `passes` gives, for each, the `code`, `basis`, `reporter`, `evidence_ids`, `level` and `note` of pass A and of
+  pass B, never the `coder`. A unit and outcome coded in one pass only is counted in the output and left out, since the
+  other pass may still be to come; `--with-missing` puts it in, with `null` for the missing pass (4.2). With nothing to
+  adjudicate, nothing is written. Pairs neither pass has coded are counted and never put in.
+- `cited_evidence` holds the rows a shown pass cites that are not the unit's own, person-level rows included.
+- An adjudicator's packet shows codes, so no coder may read it, and its `note` fields may name a coder. Use
+  `--with-missing` only when the other pass is finished. It is refused in a folder that holds a coding packet, and a
+  coding packet in a folder that holds one of these.
 - Rule ids: `packets-gate`, `packets-author-study`, `packets-codebook`, `gate-bytes`, and the row checks' own.
+
+### The survey check in `validate`
+
+`survey_ci.py [--root DIR]` is run by the bridge's `validate`. `survey_validate = first-study, second-study` in
+`.researchteam` lists the projects to check; without it nothing is checked. Each listed project gets `survey-validate`
+and, when that passes, `survey-status`, whose gate states never fail the check. The last line says how many studies
+were checked, how many failed, and which studies in the repository are not listed. A listed project with no
+specification fails. A key given twice, an empty or repeated entry, a value that is no project name, any other key that
+begins `survey` and a `.researchteam` that is a broken link are errors (exit 2). A key misspelled in its first letters is
+not recognised; only the last line shows it, by naming the studies not checked. It does not re-find quotations (`survey-quotecheck`) and
+writes nothing.
 
 ### Quote re-finding (step G, offline)
 
@@ -781,6 +806,7 @@ this gate. `survey_schema.py` without `--check` writes `study.schema.json`.
 | Script | 0 | 1 | 2 |
 |--------|---|---|---|
 | `survey_new.py` | Written and well-formed | Refused; what it wrote is removed, and anything it could not remove is named | Usage error, no `.git` at the root |
+| `survey_ci.py` | Every listed study passes, or none is listed | A listed study fails | Usage error, or a wrong `survey_validate` value |
 | `survey_validate.py` | Well-formed | Any error | Usage error, no project, no `.git` at the root |
 | `survey_status.py` | Printed, whatever the states (including `UNAVAILABLE` for a reason the HALT scan cannot be made) | The specification, a manifest file or the ledger is malformed | As above |
 | `survey_manifest.py` | Written, or unchanged | Refused | As above, or an unknown gate |
