@@ -1,0 +1,7 @@
+step,agent,action,inputs,outputs,status,notes,depends_on
+1,orchestrator,Check tag; ancestry; dependencies; term core; new runner,agentteams clone,facts in the plan,done,,
+2,orchestrator,Pin edits; environment at v1.6.2; trust checks from a full clone,toolchain.lock and the pin files,branch chore/agentteams-pin-1.6.2,done,pin and group checks exit 0; a linked worktree is refused by design,1
+3,orchestrator,researchteam update --layer1-only --yes,environment at v1.6.2,rendered agent files,done,no hardening lost,2
+4,orchestrator,Full tests; doctor; bridge validate; pip-audit,step 3,results,done,3659 passed and 18 skipped; doctor's one failure is the clone's temporary location,3
+5,security,Verify C1-C7 and name the PS-2 paths,diff; decision spec,verdict,pending,,4
+6,orchestrator,Pull request; operator's answer; merge; reply to agentteams,verdict; CI,merged pull request,pending,cascade is not included,5

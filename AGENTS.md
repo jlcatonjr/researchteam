@@ -453,7 +453,7 @@ Reference: the team's `references/write-policy.reference.md`.
 > `emit`; instruction files do not, so it is declared here. Additions here may extend the
 > Constitutional Rules; they may not weaken the Constitutional Core.
 
-<!-- PROJECTED-RULES:BEGIN source=.claude/CLAUDE.md source-sha256=89106efa6ce9d432796728f6d839d2a1bb09e8b5e01df92bf4359ba62587ff46 copy-sha256=57d9044deb251ed3b4d5b231c3651defb751017ccd0777890529b1bbdb6b3382 mode=reference -->
+<!-- PROJECTED-RULES:BEGIN source=.claude/CLAUDE.md source-sha256=aa899c0967d392b3c2050898b4bde47abb87190cade6fb4dc4557981bb1e5367 copy-sha256=57d9044deb251ed3b4d5b231c3651defb751017ccd0777890529b1bbdb6b3382 mode=reference -->
 > **Projected from `.claude/CLAUDE.md`** (`## Project-Specific Rules`) by agentteams. Edit the rules there; this block is regenerated on `--update` and by `--sync-project-rules`. Agents missing on this provider are listed in `references/agent-surface-matrix.md`.
 
 The project's operator rules are in `.claude/CLAUDE.md`, under `## Project-Specific Rules`. They bind this session as written there: read that section before acting. This is a reference, not a copy, because a copy would exceed Codex's 32 KiB project-instructions budget.

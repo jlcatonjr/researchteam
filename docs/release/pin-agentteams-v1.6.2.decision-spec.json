@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-16",
+  "date": "2026-12-16",
+  "requesting_agent": "security",
+  "author": "operator",
+  "key_id": "opr-2026-11",
+  "action_reviewed": "pin-agentteams-v1.6.2",
+  "verdict": "CONDITIONAL PASS",
+  "scope": "pin-agentteams-v1.6.2",
+  "conditions": "Pin = peeled commit of the signed tag v1.6.2 (tag object 3a484625b858a815ab1af2864f28ec27ec8a5716, peeled 21057856f39659d695796934f620607662bd166e), replacing v1.6.1 (d1d0d79c83139232e701316877b1ee180cf97a69) within the approved 1.6 line (release-line-agentteams-1.6). Requested by agentteams (thread 2026-W51-researchteam-coord-bus-remediation-cascade, bus 20261216T234547Z-1ba59fcb); the operator chose to prepare the pin in this session's picker. Adopted inside the 14-day cooldown under the first-party toolchain group exemption (.agentteams/toolchain-group.json, scope s10-cooldown). Conditions: C1 agentteams --verify-toolchain-pin toolchain.lock with the release key returns 0; C2 known-vulnerability search (OSV/GHSA, pip check, pip-audit); C3 latest-stable rule; C4 decisions log and toolchain-group file verify under agentteams 1.6.2 from a full clone; C5 v1.6.1 commits not in v1.6.2 are accounted for; C6 this decision spec; C7 CI green on the PR head.",
+  "conditions_verified": "Agent session, 2026-12-16. Trust checks were run in a full clone, because they refuse a linked worktree. C1: the tag signature is good with the release key SHA256:IPdnLwlFdHNhr7QGKVWU40BOKyYzv2u8qxP/qxnzTNM, tag object 3a484625b858a815ab1af2864f28ec27ec8a5716 peels to 21057856f39659d695796934f620607662bd166e, and agentteams --verify-toolchain-pin toolchain.lock exits 0. C2: OSV query for agentteams 1.6.2 returns {}; pip check is clean; pip-audit: no known vulnerabilities in the PyPI packages of the environment (researchteam and agentteams are not on PyPI and were not covered by it); pyproject.toml of agentteams changes only the version from 1.6.1. C3: v1.6.2 is the newest stable signed tag; no GitHub release page was published for it when checked, and the releases list marked v1.6.1 as Latest. C4: agentteams --verify-toolchain-group exits 0 (sequence 5) under 1.6.2. C5: v1.6.1 is an ancestor of v1.6.2 and git cherry lists nothing missing; the three term-index core files are byte-identical and their check exits 0. C6: this file. Tests: full pytest suite 3659 passed, 18 skipped; bridge validate passes; researchteam doctor reports one failure, that agentteams is installed from a temporary path, which is the clone's location and not the change. C7: PENDING until CI is green on the pull request's head.",
+  "evidence": "Scope: toolchain.lock, pyproject.toml (update and research extras), .github/agentteams-autosync-ref, scripts/term-index-core/PINNED.json, docs/term-index-protocol.md, tests/test_term_core_pin.py, CHANGELOG.md; generated agent files re-rendered under 1.6.2 (.github/agents, .claude/agents, .goose/recipes, .codex/agents) and the projected project rules in .github/copilot-instructions.md, AGENTS.md and .goosehints.",
+  "derives_from": "release-policy-1.0; release-line-agentteams-1.6; s10-first-party-releases-2026-11",
+  "effect_grants": "",
+  "effect_targets": "toolchain.lock; pyproject.toml; .github/agentteams-autosync-ref; scripts/term-index-core/PINNED.json",
+  "effect_relaxes": "",
+  "effect_destructive": "false",
+  "effect_cross_repo": "false",
+  "effect_bulk": "false"
+}

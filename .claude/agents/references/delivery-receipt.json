@@ -1,11 +1,11 @@
 {
   "artifact_type": "delivery-receipt",
   "receipt_schema_version": "1.0",
-  "delivered_at": "2026-12-16T04:24:16Z",
+  "delivered_at": "2026-12-17T03:58:13Z",
   "project_name": "ResearchTeam",
   "framework": "claude",
-  "manifest_fingerprint": "b6ed7e7e4ff88e14",
+  "manifest_fingerprint": "b2c796b5a248b8f4",
   "fingerprint_algo_version": 2,
   "output_dir": ".claude/agents",
-  "agentteams_version": "1.6.1"
+  "agentteams_version": "1.6.2"
 }

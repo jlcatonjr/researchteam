@@ -5,6 +5,19 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### chore (agentteams 1.6.2, and agent files re-rendered under it)
+
+- **agentteams 1.6.2.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, `scripts/term-index-core/PINNED.json`, `docs/term-index-protocol.md` and
+  `tests/test_term_core_pin.py` move from `v1.6.1` (`d1d0d79c`) to signed tag `v1.6.2` (tag object `3a484625`, peeled
+  commit `21057856`). The three copied term-index core files are byte-identical. Unsigned review spec:
+  `docs/release/pin-agentteams-v1.6.2.decision-spec.json`.
+- **Re-render.** The orchestrator's workflows gain a message-bus check at the start and the end of a session, and
+  `@repo-liaison` sends requests over the bus where it is active. The rule on security-relevant `layer2_keep` entries
+  now also reaches the instruction files of the other providers.
+- 1.6.2 also adds a runner that can start a headless agent for a waiting bus message. It is off unless
+  `--fallback-runner` is given, and researchteam does not give it.
+
 ### feat (survey toolkit: studies checked in `validate`, split packets, an adjudicator's packet)
 
 - **The bridge's `validate` checks survey studies**: `survey_validate = first-study, second-study` in `.researchteam`
