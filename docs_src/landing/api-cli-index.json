@@ -1,0 +1,2013 @@
+{
+  "name": "researchteam",
+  "version": "1.6.2",
+  "description": "Agent-based research workflow framework with auto-updating infrastructure",
+  "license": "MIT",
+  "repo_url": "https://github.com/jlcatonjr/researchteam",
+  "site_url": "https://jlcatonjr.github.io/researchteam/",
+  "companion_url": "https://jlcatonjr.github.io/agentteams/",
+  "stats": {
+    "api_modules": 18,
+    "cli_commands": 9,
+    "bridge_commands": 39,
+    "total_symbols": 222
+  },
+  "modules": [
+    {
+      "module": "researchteam CLI",
+      "slug": "cli-reference",
+      "group": "CLI Reference",
+      "role": "Supported researchteam console commands (researchteam/cli.py).",
+      "doc_href": "./cli-reference/",
+      "source_path": "researchteam/cli.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py",
+      "symbols": [
+        {
+          "name": "researchteam init",
+          "signature": "researchteam init [name] [--ref REF] [--remote URL] [--vulnscan-level off|scan] [--adopt]",
+          "kind": "cli-cmd",
+          "summary": "Implementation: init.",
+          "doc_href": "./cli-reference/#init",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "researchteam update",
+          "signature": "researchteam update [--yes] [--dry-run] [--layer2-only | --layer1-only] [--ref REF]",
+          "kind": "cli-cmd",
+          "summary": "When toolchain.lock release-locks researchteam but its tag does not verify, update refuses (fail closed; it never falls back to main). Pass --ref to choose a ref deliberately.",
+          "doc_href": "./cli-reference/#update",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "researchteam personalize",
+          "signature": "researchteam personalize [--force]",
+          "kind": "cli-cmd",
+          "summary": "Refuses in the upstream repository (is_upstream = true in .researchteam). Implementation: personalize.",
+          "doc_href": "./cli-reference/#personalize",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "researchteam materialize",
+          "signature": "researchteam materialize [--yes] [--dry-run] [--copilot-only] [--adopt-orphans]",
+          "kind": "cli-cmd",
+          "summary": "Plain update merges with --shrink-policy preserve and will not re-brand enriched agent bodies; use materialize after a domain or identity change in brief.json. Implementation: update (run_materialize).",
+          "doc_href": "./cli-reference/#materialize",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "researchteam workflow-sync",
+          "signature": "researchteam workflow-sync [--workflow autosync|validate] [--yes] [--dry-run]",
+          "kind": "cli-cmd",
+          "summary": "Rewrites a workflow from the installed researchteam's scaffold and keeps this repository's own top-level on: block. It prints a diff and asks before writing. With no answer on standard input (a script, a pipe, CI) it writes nothing, says so and exits 1; pass -",
+          "doc_href": "./cli-reference/#workflow-sync",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "researchteam status",
+          "signature": "researchteam status",
+          "kind": "cli-cmd",
+          "summary": "Prints the CLI version and the contents of the .researchteam marker, or a note that none was found.",
+          "doc_href": "./cli-reference/#status",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "researchteam doctor",
+          "signature": "researchteam doctor [--drift]",
+          "kind": "cli-cmd",
+          "summary": "Implementation: doctor.",
+          "doc_href": "./cli-reference/#doctor",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "researchteam referee",
+          "signature": "researchteam referee lookup [--journal NAME] [--issn ISSN]... [--publisher NAME] [--field NAME]",
+          "kind": "cli-cmd",
+          "summary": "The template catalog and run checks of the Referee Simulation Protocol. The rules are in the catalog contract, researchteam/referee/catalog/CONTRACT.md.",
+          "doc_href": "./cli-reference/#referee",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "researchteam --version",
+          "signature": "researchteam --version",
+          "kind": "cli-cmd",
+          "summary": "Prints researchteam <version>. The version comes from git tags via setuptools-scm.",
+          "doc_href": "./cli-reference/#version",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        }
+      ]
+    },
+    {
+      "module": "Bridge CLI",
+      "slug": "bridge-reference",
+      "group": "Bridge Reference",
+      "role": "In-repo research checks, term-index, survey toolkit, and library commands (scripts/claude_researchteam_bridge.sh).",
+      "doc_href": "./bridge-reference/",
+      "source_path": "scripts/claude_researchteam_bridge.sh",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh",
+      "symbols": [
+        {
+          "name": "help",
+          "signature": "bash scripts/claude_researchteam_bridge.sh help",
+          "kind": "bridge-cmd",
+          "summary": "Show the command list",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "status",
+          "signature": "bash scripts/claude_researchteam_bridge.sh status",
+          "kind": "bridge-cmd",
+          "summary": "Show git status and the current branch",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "validate",
+          "signature": "bash scripts/claude_researchteam_bridge.sh validate",
+          "kind": "bridge-cmd",
+          "summary": "Run scripts/validate_agentteams_update.sh (with VALIDATION_SKIP_SCOPE=1, so general edits outside the update allowlist pass), then every executable file directly in scripts/validate.d/ in name order, then, when the term-index scripts are present, the term-inde",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "plan-path",
+          "signature": "bash scripts/claude_researchteam_bridge.sh plan-path",
+          "kind": "bridge-cmd",
+          "summary": "Print the absolute path of the current ISO-week plan directory, <repo>/tmp/by-week/YYYY-Www",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "open-claude-dir",
+          "signature": "bash scripts/claude_researchteam_bridge.sh open-claude-dir",
+          "kind": "bridge-cmd",
+          "summary": "Print the path to .claude/",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "citation-audit",
+          "signature": "bash scripts/claude_researchteam_bridge.sh citation-audit [project] [--bib PATH]",
+          "kind": "bridge-cmd",
+          "summary": "The 2-fold citation & claim integrity detector (scripts/check_citation_integrity.sh): bibliography / URL structural integrity plus an in-text citation-backing signal. A DEFECT (duplicate key, missing title or author/editor, no link, reference without URL, no .",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "history-check",
+          "signature": "bash scripts/claude_researchteam_bridge.sh history-check [project]",
+          "kind": "bridge-cmd",
+          "summary": "The historical-context detector (scripts/check_historical_context.sh): every interpretive map needs a ## Historical setting register whose rows give a date and a basis. Structural only",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "methodology-check",
+          "signature": "bash scripts/claude_researchteam_bridge.sh methodology-check [project]",
+          "kind": "bridge-cmd",
+          "summary": "The interpretation-advisor methodology-coverage detector (scripts/check_methodology_coverage.sh). Exits 1 when a project lacks an interpretive map or a guide it references (warn-only with METHODOLOGY_COVERAGE_ADVISORY=1)",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "term-init",
+          "signature": "bash scripts/claude_researchteam_bridge.sh term-init <project>",
+          "kind": "bridge-cmd",
+          "summary": "Write a starter register (scripts/build_term_index.py init). Never overwrites one",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "term-build",
+          "signature": "bash scripts/claude_researchteam_bridge.sh term-build [project]",
+          "kind": "bridge-cmd",
+          "summary": "(Re)build the index and glossary (scripts/build_term_index.py build). No argument rebuilds every project that has a register",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "term-check",
+          "signature": "bash scripts/claude_researchteam_bridge.sh term-check [project]",
+          "kind": "bridge-cmd",
+          "summary": "The gate (scripts/check_term_index.py): a DEFECT exits 1. Read-only",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "term-query",
+          "signature": "bash scripts/claude_researchteam_bridge.sh term-query <project> \"<label, variant or id>\"",
+          "kind": "bridge-cmd",
+          "summary": "List where a registered term occurs (scripts/query_term_index.py)",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "term-core-check",
+          "signature": "bash scripts/claude_researchteam_bridge.sh term-core-check",
+          "kind": "bridge-cmd",
+          "summary": "Check the pinned agentteams term-index core (scripts/check_term_core.py) against scripts/term-index-core/PINNED.json, offline. term-build, term-check and term-query run the same check before they do anything",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-new",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-new <project> --unit passage\\|work\\|author --ledger <folder>",
+          "kind": "bridge-cmd",
+          "summary": "Start a study: write a draft Projects/<project>/study.json (contract version 2) that survey-validate passes as written, and the folders it names. <folder> is an existing sign-off ledger, as a path from the repository's root; it is checked, and nothing in it is",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-validate",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-validate <project>",
+          "kind": "bridge-cmd",
+          "summary": "Check the specification (every check of section 3, and the path rule), the ledger folder's structure (6.2) and the gates' manifest files. Writes nothing. Exit 1 on any error",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-status",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-status <project>",
+          "kind": "bridge-cmd",
+          "summary": "Print each gate's manifest hash, state, enforce and mode, and any reason the gates read UNAVAILABLE. A gate reads CLEARED only where agentteams 1.3.0 or later verifies its sign-off, and UNAVAILABLE without a usable agentteams. Exit 0 whatever the states; 1 onl",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-manifest",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-manifest <project> <gate>",
+          "kind": "bridge-cmd",
+          "summary": "Write the gate's manifest into the ledger folder's references/, beside the log, and print the scope and action the operator signs. Signs nothing and writes no ledger row",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-rows",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-rows <project> <batch>",
+          "kind": "bridge-cmd",
+          "summary": "Check a batch of evidence rows (a regular file inside the study's folder, with the evidence columns) together with the evidence file it joins, and append it in batch order, then renew the registry's provenance record, last. Refused, writing nothing, unless eve",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-agreement",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-agreement <project>",
+          "kind": "bridge-cmd",
+          "summary": "Report, per coded outcome in declared order, raw agreement, Cohen's κ and Gwet's AC1 between passes A and B over the units with both passes (<outcome>: n=… raw=… kappa=… AC1=…, three decimals, or undefined), and the units with one pass only. Writes nothing; re",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-finalize",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-finalize <project> --out <path>",
+          "kind": "bridge-cmd",
+          "summary": "Write the final codes of every coded outcome to <path> (inside the study's folder, not a file the study declares or a gate covers), with a provenance record listing gate S5. Agreed passes give pass A's row marked agreed (agreed; evidence differed where the pas",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-rollup",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-rollup <project> <final file> --out <path>",
+          "kind": "bridge-cmd",
+          "summary": "Roll the final codes of a current survey-finalize output up to the author (counted, not excluded units; NA codes and the missing value skipped; each outcome's rule), one row per author and unit.rollup_by values, with a provenance record listing gate S5. A pass",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-frame",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-frame <project> <final file> --out <frame> --passages <path> [--change-id <id> --date <date> --reason <text> --results-seen yes\\|no]",
+          "kind": "bridge-cmd",
+          "summary": "Write the frame of a passage or work study and its passage list (4.7) from a current survey-finalize output, and, where the study declares not-on-question, the dropped list at the frame's path with .csv replaced by .dropped.csv (header only when nothing is dro",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-explorer",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-explorer <project> <final file> --rollup <rollup file> --out <dir>",
+          "kind": "bridge-cmd",
+          "summary": "Project a passage or work study to the bibliography explorer's input tables at explorer contract 1.1 (section 9): evidence.csv (one row per survey row, unit_id dropped, downgraded_from appended to audit), persons.csv (the registry's persons, their author_kind ",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-enumerate",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-enumerate <project> <enumeration id> [--date <date> (--candidates <file> (--method <text> [--queries <text>] \\| --closed-list)) [--note <text>]]",
+          "kind": "bridge-cmd",
+          "summary": "Without --date, print the enumeration's stopping rule as its log's rows give it; writes nothing. With --date, record one round in the enumeration's log (4.4), every cell quoted, the tool computing round, candidates, new, new_share and new_ids; it needs gate S0",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-queryplan",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-queryplan <project> <enumeration id> (--date <date> [--note <text>] \\| --verify) [--time-limit <seconds>]",
+          "kind": "bridge-cmd",
+          "summary": "Run the enumeration's JSON query plan (format version 1: a checked regular-expression subset, any pattern matches, rule 1.10's fold plus the re-finder's wider fold counted apart) over the local text store, in a child process under a wall-clock limit, and recor",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-packets",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-packets <project> (--pass A\\|B \\| --adjudicate [--with-missing]) --out <dir> [--parts N]",
+          "kind": "bridge-cmd",
+          "summary": "Build a blind coding packet for one pass (needs gate S5, 6.1) into <dir>, an existing folder inside the study's folder: packet-<hash>.jsonl, one JSON object per attribution unit the pass has not coded yet, with the unit's evidence rows, and a provenance record",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-basis",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-basis <project> [--max-share <fraction>] [--out <file>]",
+          "kind": "bridge-cmd",
+          "summary": "For each outcome whose source is an evidence attribute, count its counted rows by basis and its reported rows by reporter, with each reporter's share of all counted rows of the outcome. The evidence checks run first and any finding refuses. With --max-share (0",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-review",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-review <project> <items file> --out <file.html>",
+          "kind": "bridge-cmd",
+          "summary": "Write one self-contained HTML page of the items in the JSON items file: each with its problem, options (\"Other\" added), and the records it points to (bibliography entries by key, evidence rows by id, and every row a pattern matches, with the count). Both files",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-sweep",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-sweep <project> --prepare <selection file> --input-dir <dir> --key-dir <dir> [--parts N]",
+          "kind": "bridge-cmd",
+          "summary": "A blind second reading of chosen evidence rows, in three steps. --prepare takes a CSV of unit_id or evidence_id values and writes sweep-<hash>.jsonl (N slices with --parts), with no code, coder, adjudication or evidence note, and a key with the final codes in ",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-quotecheck",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-quotecheck <project>",
+          "kind": "bridge-cmd",
+          "summary": "Re-find each quotation of the evidence file: at its text-store locus (<work slug>#p<N> in corpus.text), or in the context of its fetch receipt already in evidence.receipts. Rule 1.10's fold first, then the wider fold of contract 5.4 (long s, æ, œ, the ligature",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-fetch",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-fetch <project> [--network] [--limit N]",
+          "kind": "bridge-cmd",
+          "summary": "Write the fetch receipt (contract 4.4) of each evidence row that cites one and has none. Without --network a dry run that writes nothing. With it: a version 2 study's fetch_hosts allow-list, gate S0 CLEARED, https/443 only, checked global addresses, same-host ",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "survey-registry",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-registry <project> [--candidates]",
+          "kind": "bridge-cmd",
+          "summary": "Build the identity registry (identity.registry) from the evidence and attribution files, applying the recorded overrides, and write its provenance record beside it, last. With --candidates, list possible matches (same-id, exact, similar) for a person to decide",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "library-build",
+          "signature": "bash scripts/claude_researchteam_bridge.sh library-build <project>",
+          "kind": "bridge-cmd",
+          "summary": "(Re)build the library (scripts/build_literature_library.py)",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "library-query",
+          "signature": "bash scripts/claude_researchteam_bridge.sh library-query <project> \"<terms>\"",
+          "kind": "bridge-cmd",
+          "summary": "Lexical-similarity candidates (scripts/query_literature_library.py)",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "library-check",
+          "signature": "bash scripts/claude_researchteam_bridge.sh library-check <project>",
+          "kind": "bridge-cmd",
+          "summary": "Integrity gate (scripts/check_literature_library_integrity.sh): a DEFECT exits 1; no library yet (NEEDS-BUILD) exits 0",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "briefing-ingest",
+          "signature": "bash scripts/claude_researchteam_bridge.sh briefing-ingest <store> <briefing.json>",
+          "kind": "bridge-cmd",
+          "summary": "Add one topic's dated external claims to a gitignored briefing library (scripts/briefing_library.py); refuses a tracked store",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "briefing-check",
+          "signature": "bash scripts/claude_researchteam_bridge.sh briefing-check <store>",
+          "kind": "bridge-cmd",
+          "summary": "Briefing-library gate: TRACKED, SCHEMA, STALE or CEILING exits 1; EXPIRED is advisory",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "briefing-query",
+          "signature": "bash scripts/claude_researchteam_bridge.sh briefing-query <store> \"<terms>\"",
+          "kind": "bridge-cmd",
+          "summary": "Lexical candidates among unexpired briefing claims (navigation only)",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        },
+        {
+          "name": "code-query",
+          "signature": "bash scripts/claude_researchteam_bridge.sh code-query \"<terms>\" [--code-kind K] [--code-query-k N]",
+          "kind": "bridge-cmd",
+          "summary": "K is local, api, doc or all. Ranked candidates for \"where is this function / which API does this script call\", via agentteams --query-code … --description brief.json --output .github/agents. Needs the optional agentteams extra on PATH (exits 1 without it; exit",
+          "doc_href": "./bridge-reference/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/claude_researchteam_bridge.sh"
+        }
+      ]
+    },
+    {
+      "module": "researchteam.cli",
+      "slug": "cli",
+      "group": "Commands",
+      "role": "Argument parsing, repo-root discovery, ref resolution; dispatches to the modules below",
+      "doc_href": "./api-reference/cli/",
+      "source_path": "researchteam/cli.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py",
+      "symbols": [
+        {
+          "name": "main",
+          "signature": "main()",
+          "kind": "function",
+          "summary": "Parse sys.argv and dispatch one subcommand. Before parsing, it calls sys.stdout.reconfigure(line_buffering=True) (ignoring AttributeError/ValueError) so stdout and stderr interleave in order in CI logs.",
+          "doc_href": "./api-reference/cli/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "_find_repo_root",
+          "signature": "_find_repo_root(require_marker=False)",
+          "kind": "function",
+          "summary": "Walk up from the current working directory (the directory itself, then each parent) and record the first directory holding a .researchteam marker and the first holding a .git entry. The walk stops once both are found.",
+          "doc_href": "./api-reference/cli/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "_release_locked_ref",
+          "signature": "_release_locked_ref(root)",
+          "kind": "function",
+          "summary": "Return the commit of the verified researchteam tag when toolchain.lock release-locks researchteam, so layer 2 syncs from that tag instead of main. Delegates to _release.locked_layer2_ref(root, UPSTREAM_REPO).",
+          "doc_href": "./api-reference/cli/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "_check_commit_ref",
+          "signature": "_check_commit_ref(ref)",
+          "kind": "function",
+          "summary": "For update: when the resolved ref is a 7–40 hex commit and is not the verified release-locked commit, ask _fetch.commit_is_reviewed whether it is on researchteam's main or a release/ branch. False exits with [researchteam] refusing commit <sha>: it is not on m",
+          "doc_href": "./api-reference/cli/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "_read_marker_ref",
+          "signature": "_read_marker_ref(root)",
+          "kind": "function",
+          "summary": "Read the upstream ref recorded in .researchteam.",
+          "doc_href": "./api-reference/cli/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "_cmd_status",
+          "signature": "_cmd_status()",
+          "kind": "function",
+          "summary": "Implementation of researchteam status. Finds the root with _find_repo_root(require_marker=False), prints researchteam <version>, then either the marker path and its full (stripped) contents, or No .researchteam marker found (upstream repo or uninitialized).",
+          "doc_href": "./api-reference/cli/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._update_cmd",
+      "slug": "update",
+      "group": "Commands",
+      "role": "researchteam update and researchteam materialize: layer-2 sync, agentteams render on every surface, Codex, bridges",
+      "doc_href": "./api-reference/update/",
+      "source_path": "researchteam/_update_cmd.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py",
+      "symbols": [
+        {
+          "name": "run_update",
+          "signature": "run_update(root, ref, yes, dry_run, layer2_only, layer1_only=False, accept_upstream=(), codex=True)",
+          "kind": "function",
+          "summary": "researchteam update. Runs _run_update_body inside _guarded (the frozen-surfaces guard). Before the body runs, codex goes through _codex_allowed, which forces it to False (and says so) when frozen_surfaces lists codex.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "run_materialize",
+          "signature": "run_materialize(root, yes, dry_run, copilot_only=False, adopt_orphans=False, codex=True, discard_user_regions=False)",
+          "kind": "function",
+          "summary": "researchteam materialize. Runs _run_materialize_body inside _guarded, with codex filtered through _codex_allowed.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_guarded",
+          "signature": "_guarded(root, dry_run, body)",
+          "kind": "function",
+          "summary": "Calls _frozen_begin(root), runs body(frozen), and always calls _frozen_end(..., succeeded=<body returned normally>) from a finally.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_frozen_begin",
+          "signature": "_frozen_begin(root)",
+          "kind": "function",
+          "summary": "Validates brief.json frozen_surfaces via _frozen.load. A FrozenSurfacesError exits with Nothing was changed. A surface counts as dropped when it is in _frozen.recorded(root) | _frozen.at_head(root) but no longer frozen. For each dropped surface it calls _froze",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_frozen_end",
+          "signature": "_frozen_end(root, state, *, dry_run, succeeded)",
+          "kind": "function",
+          "summary": "Clears _FROZEN and computes _frozen.changed_since. If a frozen AGENTS.md changed, for example because an unfrozen Goose or Codex render wrote it, the saved bytes are written back and it re-checks. If any frozen path still differs it exits with FAILED CLOSED an",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_codex_allowed",
+          "signature": "_codex_allowed(frozen, codex)",
+          "kind": "function",
+          "summary": "Returns False, printing frozen_surfaces lists codex: same as --no-codex., when \"codex\" is frozen and codex is True. Otherwise returns codex.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_is_frozen",
+          "signature": "_is_frozen(rel)",
+          "kind": "function",
+          "summary": "True when _FROZEN is non-empty and _frozen.is_frozen_path(rel, _FROZEN).",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_reconcile_fenced",
+          "signature": "_reconcile_fenced(rel_path, local_content, remote_content, yes)",
+          "kind": "function",
+          "summary": "Reconcile a fenced-preserve file without deleting lines that exist only in the derived repo.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_split_fence",
+          "signature": "_split_fence(text)",
+          "kind": "function",
+          "summary": "Split text around the first FENCE_CORE_BEGIN line and the next FENCE_CORE_END line. A marker line is matched when the stripped line contains the core string, so both # >>> … and <!-- >>> … --> work.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_reconcile_above_notes",
+          "signature": "_reconcile_above_notes(rel_path, local, remote)",
+          "kind": "function",
+          "summary": "Build upstream's part above the Notes heading (_drift.NOTES_HEADING_RE) plus the local heading and tail. If the local file has no Notes heading, upstream's tail is adopted.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_is_pristine",
+          "signature": "_is_pristine(root, rel_path, local, ref, remote, *, normalize=None)",
+          "kind": "function",
+          "summary": "Check whether the local file is an unmodified upstream copy. It compares, in this order:",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_compare_releases",
+          "signature": "_compare_releases(rel_path, ref, remote, same, *, compared_commit)",
+          "kind": "function",
+          "summary": "Step 2 of _is_pristine. same is the comparison, and compared_commit (the locked commit, when it was read and did not match) is not read again.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_finals_up_to",
+          "signature": "_finals_up_to(ref, releases)",
+          "kind": "function",
+          "summary": "The releases a file may be compared with. One rule: a release counts when its version is not higher than the target's version.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_UpstreamCopies",
+          "signature": "_UpstreamCopies",
+          "kind": "function",
+          "summary": "What the check has read in one run, reset by _run_update_body: files by commit and path, and the release list, which is looked up at most once and only when step 2 is reached. Failures are remembered too.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_above_notes_pristine",
+          "signature": "_above_notes_pristine(root, rel_path, local, ref, remote)",
+          "kind": "function",
+          "summary": "_is_pristine for an above-notes file, comparing with _drift.comparable_body (the part above Notes). Same return value.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_grant_widening",
+          "signature": "_grant_widening(local, remote)",
+          "kind": "function",
+          "summary": "List what upstream's front matter may grant beyond the local copy (C-3). It fails closed: every difference counts, except in _INERT_KEYS (while the value is one plain line) and names taken off one of _GRANT_KEYS. Front matter that readers may take differently,",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_sync_notes",
+          "signature": "_sync_notes(root, ref, yes, dry_run)",
+          "kind": "function",
+          "summary": "Write each upstream researchteam:notes block into every surface file its agent has in this repo (_notes.agents_for, _notes.surfaces). With ref=None it reads this repo's own .github copies; otherwise it fetches from upstream at ref.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_notes_customised",
+          "signature": "_notes_customised(root, rel, ref, source)",
+          "kind": "function",
+          "summary": "Return why the Notes block for rel must not be synced, or None. Only above-notes files inside root are judged. A file matching source is un-customised. Otherwise _above_notes_pristine decides, and an unverifiable file counts as customised.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_run_agentteams",
+          "signature": "_run_agentteams(root, yes, dry_run, overwrite=False, framework=None, adopt_orphans=False, discard_user_regions=False)",
+          "kind": "function",
+          "summary": "Run one agentteams render.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_preflight_agentteams",
+          "signature": "_preflight_agentteams()",
+          "kind": "function",
+          "summary": "Resolve the agentteams launcher (_resolve_agentteams) and check it before use. A launcher already in _VERIFIED_LAUNCHERS is returned at once. It exits with an actionable message in three cases:",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_resolve_agentteams",
+          "signature": "_resolve_agentteams()",
+          "kind": "function",
+          "summary": "Build the descriptor passed to agentteams as a union of the two descriptor files, so neither loses data.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_resolve_descriptor",
+          "signature": "_resolve_descriptor(root)",
+          "kind": "function",
+          "summary": "Build the descriptor passed to agentteams as a union of the two descriptor files, so neither loses data.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_reconcile_manifest_back",
+          "signature": "_reconcile_manifest_back(root)",
+          "kind": "function",
+          "summary": "RT-5 write-back: copy every brief.json key except selected_archetypes / governance_agents onto _build-description.json, and write it (indent 2) only when something changed. It does nothing when either file is missing or unreadable. A write error is printed to ",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_render_native_surfaces",
+          "signature": "_render_native_surfaces(root, *, yes, dry_run, overwrite, adopt_orphans=False, discard_user_regions=False, label=\"update\")",
+          "kind": "function",
+          "summary": "Render each non-frozen surface returned by _native_surfaces with _run_agentteams(framework=fw). When there are any, it first prints _warn_scan_divergence. On a SystemExit it prints which surfaces were rendered and which were not attempted, then re-raises. With",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_native_surfaces",
+          "signature": "_native_surfaces(root)",
+          "kind": "function",
+          "summary": "Exits unless agentteams --help output contains --discard-user-regions (agentteams P5a, f113f5d or later). An older agentteams would drop user-editable regions on --overwrite.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_require_p5a",
+          "signature": "_require_p5a(exe)",
+          "kind": "function",
+          "summary": "Exits unless agentteams --help output contains --discard-user-regions (agentteams P5a, f113f5d or later). An older agentteams would drop user-editable regions on --overwrite.",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_sync_byte_exact_set",
+          "signature": "_sync_byte_exact_set(root, rels, ref, *, yes, dry_run)",
+          "kind": "function",
+          "summary": "Layer-2 sync of the managed files under BYTE_EXACT_PREFIXES (the pinned term-index core) as one set: all files or none. Each file is fetched with fetch_raw_bytes and never decoded. Nothing is written when a fetch fails, when any component of a target path unde",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        },
+        {
+          "name": "_merge_bridges",
+          "signature": "_merge_bridges(root, dry_run)",
+          "kind": "function",
+          "summary": "Refresh each recorded copilot-vscode bridge (_drift.bridge_frameworks) with agentteams --bridge-from .github/agents --framework <fw> --output . --bridge-merge. It skips frameworks in these cases:",
+          "doc_href": "./api-reference/update/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_update_cmd.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._init_cmd",
+      "slug": "init",
+      "group": "Commands",
+      "role": "researchteam init: scaffold a project from the upstream tarball",
+      "doc_href": "./api-reference/init/",
+      "source_path": "researchteam/_init_cmd.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_init_cmd.py",
+      "symbols": [
+        {
+          "name": "ArchiveError",
+          "signature": "ArchiveError",
+          "kind": "exception",
+          "summary": "Subclass of Exception. An upstream archive init will not extract: unreadable, a member path that could escape the target, or not exactly one top-level directory. Raised by _validate_archive; run_init turns it into exit 1 before anything is created.",
+          "doc_href": "./api-reference/init/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_init_cmd.py"
+        },
+        {
+          "name": "run_init",
+          "signature": "run_init(name: str | None, ref: str, remote_url: str | None, vulnscan_level: str | None = None, adopt: bool = False) -> None",
+          "kind": "function",
+          "summary": "Scaffold a new project. The CLI calls it as run_init(args.name, args.ref, args.remote); the CLI default for ref is UPSTREAM_BRANCH (\"main\").",
+          "doc_href": "./api-reference/init/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_init_cmd.py"
+        },
+        {
+          "name": "_populate",
+          "signature": "_populate(target: Path, tarball: bytes, members: set[str], links: list[str], ref: str, remote_url: str | None, vulnscan_level: str | None = None) -> None",
+          "kind": "function",
+          "summary": "Write the checked archive into target, then the scaffold files, brief.json, the marker, the identity files and the git repository: sub-steps 6.1–6.8 of run_init above. members and links are the first two values returned by _validate_archive; ref is the value r",
+          "doc_href": "./api-reference/init/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_init_cmd.py"
+        },
+        {
+          "name": "warn_links",
+          "signature": "warn_links(links: list[str]) -> None",
+          "kind": "function",
+          "summary": "Print [researchteam] Warning: skipped N link member(s) in the archive: … to stderr, naming at most five, when links is non-empty. Shared by _populate and _adopt.populate_adopt; link members are never extracted.",
+          "doc_href": "./api-reference/init/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_init_cmd.py"
+        },
+        {
+          "name": "_validate_archive",
+          "signature": "_validate_archive(tarball: bytes) -> tuple[set[str], list[str], str]",
+          "kind": "function",
+          "summary": "Check the whole archive before anything is written.",
+          "doc_href": "./api-reference/init/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_init_cmd.py"
+        },
+        {
+          "name": "_extract",
+          "signature": "_extract(tarball: bytes, target: Path, members: set[str], adopt=None) -> None",
+          "kind": "function",
+          "summary": "Write the members _validate_archive accepted into target. Members whose name is not in members are not written. Each destination is target / _rel(name), resolved; it must lie inside the resolved target, or OSError(\"archive member '<name>' resolves outside <roo",
+          "doc_href": "./api-reference/init/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_init_cmd.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._adopt",
+      "slug": "adopt",
+      "group": "Commands",
+      "role": "researchteam init --adopt: scaffold around an existing directory without overwriting a file",
+      "doc_href": "./api-reference/adopt/",
+      "source_path": "researchteam/_adopt.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_adopt.py",
+      "symbols": [
+        {
+          "name": "AdoptError",
+          "signature": "AdoptError",
+          "kind": "exception",
+          "summary": "Subclass of Exception. A condition under which adopt refuses before writing anything. run_adopt prints Error: <message> and Nothing was written. to stderr, then exits 1.",
+          "doc_href": "./api-reference/adopt/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_adopt.py"
+        },
+        {
+          "name": "AdoptReport",
+          "signature": "AdoptReport",
+          "kind": "class",
+          "summary": "What adopt did, recorded in these attributes:",
+          "doc_href": "./api-reference/adopt/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_adopt.py"
+        },
+        {
+          "name": "run_adopt",
+          "signature": "run_adopt(target: Path, tarball: bytes, members: set[str], links: list[str], ref: str, remote_url: str | None, vulnscan_level: str | None) -> None",
+          "kind": "function",
+          "summary": "run_init's adopt branch. It calls populate_adopt with a new AdoptReport, then prints the report.",
+          "doc_href": "./api-reference/adopt/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_adopt.py"
+        },
+        {
+          "name": "populate_adopt",
+          "signature": "populate_adopt(target: Path, tarball: bytes, members: set[str], links: list[str], ref: str, remote_url: str | None, vulnscan_level: str | None, report: AdoptReport) -> None",
+          "kind": "function",
+          "summary": "1. Run preflight. 2. Extract with _init_cmd._extract(..., adopt=report), so each file goes through adopt_write. Then write each INIT_SCAFFOLD_REPLACEMENTS file the same way. 3. Seed brief.json (_init_cmd._seed_brief) only if the file is absent; even an existin",
+          "doc_href": "./api-reference/adopt/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_adopt.py"
+        },
+        {
+          "name": "preflight",
+          "signature": "preflight(target: Path) -> dict",
+          "kind": "function",
+          "summary": "Return the existing brief.json as a dict, or {} when there is none. It raises AdoptError in four cases:",
+          "doc_href": "./api-reference/adopt/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_adopt.py"
+        },
+        {
+          "name": "adopt_write",
+          "signature": "adopt_write(target: Path, rel: str, content: bytes, report: AdoptReport, mode: int = 0) -> None",
+          "kind": "function",
+          "summary": "Write one scaffold file in adopt mode. The first matching case applies: 1. A conflict if _blocked. 2. An append for an existing unfenced ADOPT_APPEND_FENCED file. 3. Kept if the file exists. 4. Otherwise, created with O_EXCL | O_NOFOLLOW, mode 0o755 when mode ",
+          "doc_href": "./api-reference/adopt/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_adopt.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._workflow_sync",
+      "slug": "workflow-sync",
+      "group": "Commands",
+      "role": "researchteam workflow-sync: update a workflow (autosync, or the opt-in validate workflow) from its scaffold, keeping the repository's on: block",
+      "doc_href": "./api-reference/workflow-sync/",
+      "source_path": "researchteam/_workflow_sync.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_workflow_sync.py",
+      "symbols": [
+        {
+          "name": "Workflow",
+          "signature": "Workflow",
+          "kind": "class",
+          "summary": "A NamedTuple for one known workflow: path (in the repository), scaffold (the packaged file) and when_absent (the sentence printed when the workflow does not exist yet).",
+          "doc_href": "./api-reference/workflow-sync/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_workflow_sync.py"
+        },
+        {
+          "name": "WorkflowSyncError",
+          "signature": "WorkflowSyncError",
+          "kind": "exception",
+          "summary": "A condition under which workflow-sync refuses before writing anything.",
+          "doc_href": "./api-reference/workflow-sync/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_workflow_sync.py"
+        },
+        {
+          "name": "on_block",
+          "signature": "on_block(text)",
+          "kind": "function",
+          "summary": "Returns the (start, end) line indexes of the top-level on: block: from the on: line to the next top-level key, leaving out the blank lines and column-0 comments just before that key. Raises WorkflowSyncError unless there is exactly one block-style on: key (on:",
+          "doc_href": "./api-reference/workflow-sync/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_workflow_sync.py"
+        },
+        {
+          "name": "merge",
+          "signature": "merge(scaffold, existing)",
+          "kind": "function",
+          "summary": "The scaffold with its on: block replaced by the existing workflow's on: block. Idempotent.",
+          "doc_href": "./api-reference/workflow-sync/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_workflow_sync.py"
+        },
+        {
+          "name": "load_scaffold",
+          "signature": "load_scaffold(name=SCAFFOLD)",
+          "kind": "function",
+          "summary": "The packaged scaffold text for name, read through importlib.resources, so it matches the installed researchteam.",
+          "doc_href": "./api-reference/workflow-sync/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_workflow_sync.py"
+        },
+        {
+          "name": "plan",
+          "signature": "plan(root, scaffold=None, which=\"autosync\")",
+          "kind": "function",
+          "summary": "Returns (current, proposed) for the workflow which in the repository at root; current is None when no workflow exists. Raises WorkflowSyncError for a symlinked path, a non-regular file, a non-UTF-8 file or an unusable on: block, and, for validate, for an on: b",
+          "doc_href": "./api-reference/workflow-sync/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_workflow_sync.py"
+        },
+        {
+          "name": "run_workflow_sync",
+          "signature": "run_workflow_sync(root, yes=False, dry_run=False, which=\"autosync\")",
+          "kind": "function",
+          "summary": "The command: plan, print the diff, confirm (unless yes), write. Returns 0 on success or when there is nothing to do, 1 when it refuses, the operator declines, or the write fails.",
+          "doc_href": "./api-reference/workflow-sync/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_workflow_sync.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._personalize",
+      "slug": "personalize",
+      "group": "Commands",
+      "role": "researchteam personalize: render README.md / CLAUDE.md header from brief.json",
+      "doc_href": "./api-reference/personalize/",
+      "source_path": "researchteam/_personalize.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_personalize.py",
+      "symbols": [
+        {
+          "name": "run_personalize",
+          "signature": "run_personalize(root: Path, force: bool = False, quiet: bool = False) -> list[str]",
+          "kind": "function",
+          "summary": "Render every entry of INIT_RENDER_TEMPLATES (README.md from README.template.md, CLAUDE.md from CLAUDE.template.md) into root. The CLI calls it as run_personalize(root, force=args.force, quiet=False); init calls it with force=True.",
+          "doc_href": "./api-reference/personalize/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_personalize.py"
+        },
+        {
+          "name": "read_marker",
+          "signature": "read_marker(root: Path) -> dict[str, str]",
+          "kind": "function",
+          "summary": "Parse root/.researchteam into a flat key → value dict. It is the one reader of the marker's ref, layer1 and is_upstream keys (used by cli, _update_cmd and _drift as well as this module). Each line is stripped; lines containing = that do not start with [ or # a",
+          "doc_href": "./api-reference/personalize/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_personalize.py"
+        },
+        {
+          "name": "is_upstream",
+          "signature": "is_upstream(root: Path) -> bool",
+          "kind": "function",
+          "summary": "True when read_marker(root)[\"is_upstream\"], lower-cased, equals \"true\". Because read_marker strips quotes and trailing comments, is_upstream = \"true\" and is_upstream = true # framework repo both count as true. A missing key or any other value returns False.",
+          "doc_href": "./api-reference/personalize/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_personalize.py"
+        },
+        {
+          "name": "_generation_status",
+          "signature": "_generation_status(region: str) -> bool | None",
+          "kind": "function",
+          "summary": "Classify a file or header region. Finds the first line containing GEN_MARKER_PREFIX, removes every marker line from the region, and compares the SHA-256 of the remainder with the digest in the marker.",
+          "doc_href": "./api-reference/personalize/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_personalize.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._doctor_cmd",
+      "slug": "doctor",
+      "group": "Commands",
+      "role": "researchteam doctor: toolchain health and drift report",
+      "doc_href": "./api-reference/doctor/",
+      "source_path": "researchteam/_doctor_cmd.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_doctor_cmd.py",
+      "symbols": [
+        {
+          "name": "run_doctor",
+          "signature": "run_doctor(root: Path, drift: bool = False) -> None",
+          "kind": "function",
+          "summary": "Run every check and print a report. The CLI calls it as run_doctor(root, drift=args.drift), where root is found without requiring a .researchteam marker.",
+          "doc_href": "./api-reference/doctor/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_doctor_cmd.py"
+        },
+        {
+          "name": "_check_toolchain",
+          "signature": "_check_toolchain(root: Path, ok, warn) -> None",
+          "kind": "function",
+          "summary": "Check 5 above. Advisory only: it never reports FAIL, so a missing or stale pin does not fail doctor. See scripts.md for the script's output.",
+          "doc_href": "./api-reference/doctor/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_doctor_cmd.py"
+        },
+        {
+          "name": "_check_bridges",
+          "signature": "_check_bridges(root: Path, ok, warn, fail=None) -> None",
+          "kind": "function",
+          "summary": "Check 9 above. When fail is None, the leftover-bridge-agent finding is reported through warn instead.",
+          "doc_href": "./api-reference/doctor/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_doctor_cmd.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._frozen",
+      "slug": "frozen",
+      "group": "Safety and drift",
+      "role": "Declared frozen surfaces (frozen_surfaces in brief.json): never written, proven unchanged after a run",
+      "doc_href": "./api-reference/frozen/",
+      "source_path": "researchteam/_frozen.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py",
+      "symbols": [
+        {
+          "name": "brief.json",
+          "signature": "brief.json",
+          "kind": "function",
+          "summary": "The frozen set researchteam last honoured, written by record (ids sorted, comma-separated). recorded accepts commas or spaces as separators:",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": ".researchteam",
+          "signature": ".researchteam",
+          "kind": "function",
+          "summary": "The frozen set researchteam last honoured, written by record (ids sorted, comma-separated). recorded accepts commas or spaces as separators:",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": "FrozenSurfacesError",
+          "signature": "FrozenSurfacesError",
+          "kind": "exception",
+          "summary": "Subclass of ValueError. A frozen_surfaces value researchteam cannot honour exactly; the run refuses.",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": "load",
+          "signature": "load(root)",
+          "kind": "function",
+          "summary": "The validated frozen set from brief.json.",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": "owned_paths",
+          "signature": "owned_paths(frozen)",
+          "kind": "function",
+          "summary": "Every path a frozen set owns, sorted, with AGENTS.md appended when any of AGENTS_MD_OWNERS is listed.",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": "is_frozen_path",
+          "signature": "is_frozen_path(rel, frozen)",
+          "kind": "function",
+          "summary": "Whether a repository-relative path belongs to a frozen surface. A leading ./ is stripped. A directory entry matches the directory itself and anything under it; a file entry matches only exactly.",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": "snapshot",
+          "signature": "snapshot(root, frozen)",
+          "kind": "function",
+          "summary": "SHA-256 of every file under the frozen paths. Owned directories are walked recursively, and symlinks found while walking them are skipped; an owned file entry that is itself a symlink is hashed through its target. A file path that does not exist is recorded wi",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": "changed_since",
+          "signature": "changed_since(root, frozen, before)",
+          "kind": "function",
+          "summary": "Frozen files added, removed or modified since snapshot returned before.",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": "recorded",
+          "signature": "recorded(root)",
+          "kind": "function",
+          "summary": "The frozen set researchteam last honoured, from the frozen_surfaces line of .researchteam. Ids not in SURFACE_IDS are dropped silently (unlike load, which refuses them).",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": "at_head",
+          "signature": "at_head(root)",
+          "kind": "function",
+          "summary": "The union of the frozen sets that brief.json and .researchteam declare at git HEAD, read with git show HEAD:<file> (hooks disabled, 20-second timeout). Used so that removing a surface from both files in the working tree still counts as an unfreeze. Unknown ids",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": "record",
+          "signature": "record(root, frozen)",
+          "kind": "function",
+          "summary": "Write the honoured frozen set to .researchteam, only when it differs from recorded(root). An existing frozen_surfaces line is replaced (with an empty line when frozen is empty, and each \\n\\n\\n then replaced by \\n\\n); otherwise the line is appended. The marker ",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        },
+        {
+          "name": "verify_unfreeze",
+          "signature": "verify_unfreeze(root, surface, launcher)",
+          "kind": "function",
+          "summary": "Ask the pinned agentteams, under its own interpreter, whether unfreeze-<surface> is authorised. The check runs <interpreter> -I -c <script> <root>/.github/agents unfreeze-<surface> with cwd=\"/\" and a 60-second timeout, and reads a JSON line {\"ok\": ..., \"why\": ",
+          "doc_href": "./api-reference/frozen/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._drift",
+      "slug": "drift",
+      "group": "Safety and drift",
+      "role": "Frozen fences, seeded-file drift and bridge drift that update would otherwise leave silent",
+      "doc_href": "./api-reference/drift/",
+      "source_path": "researchteam/_drift.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py",
+      "symbols": [
+        {
+          "name": "is_safe_ref",
+          "signature": "is_safe_ref(ref)",
+          "kind": "function",
+          "summary": "Whether ref may go into a GitHub URL. init checks --ref with it, and the CLI's update dispatch checks the resolved upstream ref.",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "clean",
+          "signature": "clean(text)",
+          "kind": "function",
+          "summary": "Make text from reports and repo files safe to print by removing control characters: C0 except tab and newline (\\x00-\\x08, \\x0b-\\x1f), DEL and C1 (\\x7f-\\x9f). Removing the ESC byte stops ANSI escape sequences from acting; their printable remainder (for example ",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "report_path",
+          "signature": "report_path(root, framework=None)",
+          "kind": "function",
+          "summary": "Where one surface's shrink review report goes.",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "prepare_report",
+          "signature": "prepare_report(root, framework=None)",
+          "kind": "function",
+          "summary": "Move this surface's previous report aside and return the path for the next one. agentteams writes the report only when it froze something, so a stale report from an earlier run would otherwise survive a run that froze nothing. Both the .json and .md reports ar",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "finish_report",
+          "signature": "finish_report(root, framework, succeeded)",
+          "kind": "function",
+          "summary": "Resolve the reports moved aside by prepare_report. After a successful run the kept copies are deleted. After a failed run (for example, agentteams refusing a shrink grant) the kept copies are restored; where there was no earlier report, any partial new report ",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "load_frozen",
+          "signature": "load_frozen(root)",
+          "kind": "function",
+          "summary": "Every frozen section from the latest reports, across all surfaces (tmp/agentteams-shrink-report.json). The surface is taken from the file name; the unsuffixed report is copilot-vscode. Unreadable or non-list reports are skipped.",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "load_intentional",
+          "signature": "load_intentional(root)",
+          "kind": "function",
+          "summary": "The repo's deliberate pins from INTENTIONAL_FILE.",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "record_first_seen",
+          "signature": "record_first_seen(root, items, today=None)",
+          "kind": "function",
+          "summary": "Update the first-seen state for the current frozen set and return it. A section keeps its first-seen date while it stays frozen; one that thawed is dropped, so a later re-freeze starts a new age. The state file is always rewritten, including when items is empt",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "first_seen",
+          "signature": "first_seen(root)",
+          "kind": "function",
+          "summary": "Read the first-seen state.",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "frozen_summary",
+          "signature": "frozen_summary(root)",
+          "kind": "function",
+          "summary": "One line for update's summary, built from the latest report of every surface (not only the surfaces this run rendered). Records first-seen dates as a side effect.",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "age_days",
+          "signature": "age_days(since, today=None)",
+          "kind": "function",
+          "summary": "Days between an ISO date and today.",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "comparable_body",
+          "signature": "comparable_body(text)",
+          "kind": "function",
+          "summary": "A seeded file's upstream-owned part: everything before its ## Project-Specific Notes heading (matched with NOTES_HEADING_RE), with trailing whitespace stripped. Without the heading, the whole text with trailing whitespace stripped.",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "pinned_ref",
+          "signature": "pinned_ref(root)",
+          "kind": "function",
+          "summary": "The researchteam commit to compare seeded files against: the researchteam pin in toolchain.lock, else the ref key in the .researchteam marker (read with _personalize.read_marker), else main. An unreadable marker (OSError) or an empty ref value counts as no mar",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "bridge_frameworks",
+          "signature": "bridge_frameworks(root)",
+          "kind": "function",
+          "summary": "Frameworks with a copilot-vscode bridge recorded under references/bridges/, from directory names of the form copilot-vscode-to-<framework>.",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "parse_bridge_report",
+          "signature": "parse_bridge_report(text)",
+          "kind": "function",
+          "summary": "Parse a bridge-check.report.md: the value after Result: and the - items under ## Changed Source Files.",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "write_policy_frameworks",
+          "signature": "write_policy_frameworks(root)",
+          "kind": "function",
+          "summary": "Frameworks under write_policy: orchestrator-only. A copilot-vscode bridge or Codex projection into one of these would re-create agents that keep dispatch/write tools and undo the narrowing on every update, so neither may run there. Reads brief.json, falling ba",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        },
+        {
+          "name": "bridge_outputs",
+          "signature": "bridge_outputs(root, framework)",
+          "kind": "function",
+          "summary": "The agent files a copilot-vscode-to-framework bridge wrote. For claude: .claude/agents/.md files containing a line bridge: copilot-vscode-to-claude. For goose: .goose/recipes/.yaml files carrying the matching line, or named bridge-. Shared bridge infrastructur",
+          "doc_href": "./api-reference/drift/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_drift.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._notes",
+      "slug": "notes",
+      "group": "Safety and drift",
+      "role": "Upstream-authored researchteam:notes blocks synced into agents' Project-Specific Notes",
+      "doc_href": "./api-reference/notes/",
+      "source_path": "researchteam/_notes.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py",
+      "symbols": [
+        {
+          "name": "brief.json",
+          "signature": "brief.json",
+          "kind": "function",
+          "summary": "A listed agent gets no block on any surface; its files are left exactly as they are:",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        },
+        {
+          "name": "NotesError",
+          "signature": "NotesError",
+          "kind": "exception",
+          "summary": "Subclass of ValueError. A file or block that cannot be reconciled safely; the caller keeps the file as it is.",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        },
+        {
+          "name": "component_slugs",
+          "signature": "component_slugs(root)",
+          "kind": "function",
+          "summary": "The components[].slug set of the repo's brief.json. Components that are not objects or have no string slug are skipped.",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        },
+        {
+          "name": "agents_for",
+          "signature": "agents_for(root)",
+          "kind": "function",
+          "summary": "The NOTES_AGENTS whose block belongs in this repo: every non-expert, and each expert whose component slug (the agent name minus -expert) the brief defines. Without a readable brief or a components list, all of NOTES_AGENTS (surfaces still limits the sync to fi",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        },
+        {
+          "name": "excluded",
+          "signature": "excluded(root)",
+          "kind": "function",
+          "summary": "Read brief.json's \"researchteam_notes\": {\"exclude\": [...]}.",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        },
+        {
+          "name": "source_path",
+          "signature": "source_path(agent)",
+          "kind": "function",
+          "summary": "Where the upstream block lives, and where a derived repo's copilot surface keeps it.",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        },
+        {
+          "name": "surface_paths",
+          "signature": "surface_paths(agent)",
+          "kind": "function",
+          "summary": "(repo-relative path, indent) of every surface agent can have, whether or not the file exists.",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        },
+        {
+          "name": "surfaces",
+          "signature": "surfaces(root, agent)",
+          "kind": "function",
+          "summary": "Every surface file of agent present in the repo, with the indent the block uses there. Candidates are .github/agents/<agent>.agent.md (indent \"\"), .claude/agents/<agent>.md (indent \"\") and .goose/recipes/<agent>.yaml (indent \" \"). A file is included only if it",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        },
+        {
+          "name": "inside",
+          "signature": "inside(root, path)",
+          "kind": "function",
+          "summary": "Whether path, with symlinks resolved, stays inside root. Used so nothing is written through a link that points out of the repository.",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        },
+        {
+          "name": "extract_block",
+          "signature": "extract_block(text)",
+          "kind": "function",
+          "summary": "The block's inner text, unindented, from an upstream .github agent file.",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        },
+        {
+          "name": "apply_block",
+          "signature": "apply_block(text, inner, indent=\"\")",
+          "kind": "function",
+          "summary": "Put inner into text's Notes block at indent. If a block already exists it is replaced. Otherwise (first adoption) the function removes outside-block units the block now carries — a ### subsection whose heading matches one in inner, or a top-level bullet item (",
+          "doc_href": "./api-reference/notes/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_notes.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._release",
+      "slug": "release",
+      "group": "Safety and drift",
+      "role": "Signed release-tag verification and release-line pins in toolchain.lock",
+      "doc_href": "./api-reference/release/",
+      "source_path": "researchteam/_release.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py",
+      "symbols": [
+        {
+          "name": "ReleaseError",
+          "signature": "ReleaseError",
+          "kind": "exception",
+          "summary": "Subclass of RuntimeError. A tag that is not a verified release, or a release line that cannot be read.",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "tag_key",
+          "signature": "tag_key(tag)",
+          "kind": "function",
+          "summary": "Sort key for release tags: patch order, with a final release sorting after every RC of the same version.",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "release_line",
+          "signature": "release_line(tag)",
+          "kind": "function",
+          "summary": "The vX.Y release line of a tag.",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "allowed_signers_path",
+          "signature": "allowed_signers_path()",
+          "kind": "function",
+          "summary": "The allowed_signers file to verify against: AGENTTEAMS_ALLOWED_SIGNERS if set and non-empty, else DEFAULT_ALLOWED_SIGNERS, with ~ expanded.",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "release_signers",
+          "signature": "release_signers(path, dest)",
+          "kind": "function",
+          "summary": "Copy into dest only the allowed_signers lines whose key is a release key, so the file the environment names is never trusted beyond the pinned fingerprints. Blank and # comment lines are skipped. For each line, the first ssh-, ecdsa- or sk- key is fingerprinte",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "remote_tags",
+          "signature": "remote_tags(repo)",
+          "kind": "function",
+          "summary": "The release tags on https://github.com/<repo>, from git ls-remote --tags ... refs/tags/v. Peeled ^{} entries and names that do not match TAG_RE are skipped.",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "remote_release_commits",
+          "signature": "remote_release_commits(repo)",
+          "kind": "function",
+          "summary": "The commit each annotated release tag on https://github.com/<repo> peels to, from the same ls-remote call as remote_tags. A lightweight tag has no peeled entry and is left out, because a release tag is annotated. Signatures are not checked (verify_tag does tha",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "is_prerelease",
+          "signature": "is_prerelease(tag)",
+          "kind": "function",
+          "summary": "Whether a tag is a release candidate.",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "newest_on_line",
+          "signature": "newest_on_line(repo, current, include_prerelease=None)",
+          "kind": "function",
+          "summary": "The newest release tag on current's vX.Y line that sorts after current. The candidate is not verified here; call verify_tag before moving a pin to it.",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "verify_tag",
+          "signature": "verify_tag(repo, tag)",
+          "kind": "function",
+          "summary": "Verify a signed release tag and return its tag object and peeled commit. Checks 1–3 run before anything is fetched; the tag is then fetched into a temporary bare repository, shallow (the tag object and the commit it names, never the repository's history; a fai",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "read_lock_pin",
+          "signature": "read_lock_pin(root, name)",
+          "kind": "function",
+          "summary": "Read one tool's pin from <root>/toolchain.lock. When a line appears more than once, the last one wins.",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        },
+        {
+          "name": "locked_layer2_ref",
+          "signature": "locked_layer2_ref(root, upstream_repo)",
+          "kind": "function",
+          "summary": "The researchteam commit to sync Layer 2 from when toolchain.lock release-locks researchteam. The caller fails closed on ReleaseError.",
+          "doc_href": "./api-reference/release/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_release.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._agentteams_provenance",
+      "slug": "agentteams-provenance",
+      "group": "Safety and drift",
+      "role": "Refuses to render with an unreviewed agentteams install",
+      "doc_href": "./api-reference/agentteams-provenance/",
+      "source_path": "researchteam/_agentteams_provenance.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_agentteams_provenance.py",
+      "symbols": [
+        {
+          "name": "launcher_interpreter",
+          "signature": "launcher_interpreter(exe)",
+          "kind": "function",
+          "summary": "The interpreter a launcher script runs under, read from its first lines. Three forms are understood:",
+          "doc_href": "./api-reference/agentteams-provenance/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_agentteams_provenance.py"
+        },
+        {
+          "name": "is_canonical_repo",
+          "signature": "is_canonical_repo(url)",
+          "kind": "function",
+          "summary": "Whether a VCS URL names github.com/jlcatonjr/agentteams. An scp-like URL (git@github.com:owner/repo) is split at the first :, taking the host after @; any other URL is parsed with urlparse (scheme ignored). A URL with a port other than none, 443 or 22 (or a ma",
+          "doc_href": "./api-reference/agentteams-provenance/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_agentteams_provenance.py"
+        },
+        {
+          "name": "inner",
+          "signature": "inner(exe)",
+          "kind": "function",
+          "summary": "Classify the agentteams install and, for an editable install or bare source tree, check the checkout (see Classification). Intended to run under the launcher's own interpreter, via check or python _agentteams_provenance.py --inner <launcher>. Module locations ",
+          "doc_href": "./api-reference/agentteams-provenance/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_agentteams_provenance.py"
+        },
+        {
+          "name": "check",
+          "signature": "check(exe)",
+          "kind": "function",
+          "summary": "Classify the install behind the agentteams launcher exe. Finds the launcher's interpreter with launcher_interpreter, then runs <interpreter> <this file> --inner <exe> with PYTHONDONTWRITEBYTECODE=1. The child is deliberately not run with -I: a real launcher ru",
+          "doc_href": "./api-reference/agentteams-provenance/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_agentteams_provenance.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._term_core_upstream",
+      "slug": "term-core-upstream",
+      "group": "Safety and drift",
+      "role": "Compares the pinned term-index core with the signed agentteams tag it names (network, opt-in)",
+      "doc_href": "./api-reference/term-core-upstream/",
+      "source_path": "researchteam/_term_core_upstream.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_term_core_upstream.py",
+      "symbols": [
+        {
+          "name": "parse_pinned",
+          "signature": "parse_pinned(raw: bytes) -> dict",
+          "kind": "function",
+          "summary": "The validated PINNED.json, parsed independently of scripts/check_term_core.py: exactly the five keys, the format, an owner/name repository, a vX.Y.Z tag, a 40-hex commit, and entries whose local_path is a plain file name directly under CORE_PREFIX (.py for fil",
+          "doc_href": "./api-reference/term-core-upstream/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_term_core_upstream.py"
+        },
+        {
+          "name": "sha256_mismatch",
+          "signature": "sha256_mismatch(entry: dict, data: bytes) -> str | None",
+          "kind": "function",
+          "summary": "None when data has the entry's sha256, otherwise the sha256 it has. The same few lines as check_term_core.digest_mismatch, duplicated on purpose so this package never depends on the repository's script.",
+          "doc_href": "./api-reference/term-core-upstream/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_term_core_upstream.py"
+        },
+        {
+          "name": "link_on_path",
+          "signature": "link_on_path(root: Path, rel: str) -> bool",
+          "kind": "function",
+          "summary": "Whether any component of root/rel below root is a symbolic link, or the parent resolves outside root.",
+          "doc_href": "./api-reference/term-core-upstream/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_term_core_upstream.py"
+        },
+        {
+          "name": "local_mismatches",
+          "signature": "local_mismatches(root: Path) -> tuple[dict | None, list[str]]",
+          "kind": "function",
+          "summary": "The manifest (or None when it is missing, behind a link or malformed) and the problem lines for the copy at root: a listed file missing, behind a link or with another sha256, or an unlisted code file. update runs it after syncing the core.",
+          "doc_href": "./api-reference/term-core-upstream/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_term_core_upstream.py"
+        },
+        {
+          "name": "compare",
+          "signature": "compare(root: Path, *, allow_lock_difference: bool = False) -> tuple[int, list[str]]",
+          "kind": "function",
+          "summary": "Runs the steps above for the repository at root. Returns the exit code and the report lines (the offline check's lines, then [term-core-upstream] ... lines).",
+          "doc_href": "./api-reference/term-core-upstream/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_term_core_upstream.py"
+        },
+        {
+          "name": "blob_mismatches",
+          "signature": "blob_mismatches(manifest: dict, read_blob) -> list[str]",
+          "kind": "function",
+          "summary": "One report line for every listed file (modules and data files) whose upstream blob is absent (read_blob returned None) or hashes differently from the manifest. read_blob(upstream_path) returns the file's bytes at the pinned commit.",
+          "doc_href": "./api-reference/term-core-upstream/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_term_core_upstream.py"
+        },
+        {
+          "name": "main",
+          "signature": "main(argv: list[str] | None = None) -> int",
+          "kind": "function",
+          "summary": "The command line above. Prints the report lines and returns the exit code.",
+          "doc_href": "./api-reference/term-core-upstream/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_term_core_upstream.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._manifest",
+      "slug": "manifest",
+      "group": "Data and transport",
+      "role": "Upstream repo, managed-file sets per layer2_profile, merge strategies, fence markers",
+      "doc_href": "./api-reference/manifest/",
+      "source_path": "researchteam/_manifest.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_manifest.py",
+      "symbols": [
+        {
+          "name": "init",
+          "signature": "init",
+          "kind": "constant",
+          "summary": "INIT_SKIP_PREFIXES (list[str]) — paths excluded when extracting the template. An entry matches the exact path (trailing / removed) or anything below it.",
+          "doc_href": "./api-reference/manifest/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_manifest.py"
+        },
+        {
+          "name": "Layer2KeepError",
+          "signature": "Layer2KeepError(ValueError)",
+          "kind": "exception",
+          "summary": "Raised by load_layer2_keep when brief.json is unreadable/invalid JSON or layer2_keep contains malformed, duplicate, absolute, backslash, traversal, or non-printable entries. update and doctor treat it fail-closed.",
+          "doc_href": "./api-reference/manifest/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_manifest.py"
+        },
+        {
+          "name": "is_security_relevant",
+          "signature": "is_security_relevant(rel_path: str) -> bool",
+          "kind": "function",
+          "summary": "Whether holding rel_path in layer2_keep could hold back a security fix (SECURITY_RELEVANT_FILES or SECURITY_RELEVANT_PREFIXES).",
+          "doc_href": "./api-reference/manifest/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_manifest.py"
+        },
+        {
+          "name": "is_generic",
+          "signature": "is_generic(profile: str | None) -> bool",
+          "kind": "function",
+          "summary": "Whether layer2_profile names the generic profile; anything else, or none, is scholarly.",
+          "doc_href": "./api-reference/manifest/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_manifest.py"
+        },
+        {
+          "name": "load_layer2_keep",
+          "signature": "load_layer2_keep(root: Path) -> frozenset[str]",
+          "kind": "function",
+          "summary": "Return the validated set of repo-relative layer-2 paths kept locally from brief.json's layer2_keep array (missing brief.json or absent key returns frozenset()). Leading ./ segments are normalized; malformed values raise Layer2KeepError.",
+          "doc_href": "./api-reference/manifest/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_manifest.py"
+        },
+        {
+          "name": "managed_files_for",
+          "signature": "managed_files_for(profile: str | None) -> list[str]",
+          "kind": "function",
+          "summary": "Return the layer-2 managed-file set for a brief's layer2_profile. update reads the profile from brief.json (a missing brief, invalid JSON, an absent field or a non-string value give None; a brief that is not a JSON object raises) and syncs the returned list, e",
+          "doc_href": "./api-reference/manifest/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_manifest.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._fetch",
+      "slug": "fetch",
+      "group": "Data and transport",
+      "role": "Stdlib-only GitHub raw-file and tarball fetches",
+      "doc_href": "./api-reference/fetch/",
+      "source_path": "researchteam/_fetch.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_fetch.py",
+      "symbols": [
+        {
+          "name": "fetch_raw",
+          "signature": "fetch_raw(repo: str, ref: str, path: str) -> str",
+          "kind": "function",
+          "summary": "Fetch one file from {GITHUB_RAW_BASE}/{repo}/{ref}/{path} with a 20-second timeout and decode it as UTF-8. A URLError or timeout is retried once after FETCH_BACKOFF_SECONDS; an HTTP error is not.",
+          "doc_href": "./api-reference/fetch/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_fetch.py"
+        },
+        {
+          "name": "fetch_raw_bytes",
+          "signature": "fetch_raw_bytes(repo: str, ref: str, path: str) -> bytes",
+          "kind": "function",
+          "summary": "The same request as fetch_raw, returning the exact bytes served, undecoded. fetch_raw is this followed by a UTF-8 decode. update uses it for the managed files under BYTE_EXACT_PREFIXES (the pinned term-index core), whose sha256 must survive the sync. Raises th",
+          "doc_href": "./api-reference/fetch/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_fetch.py"
+        },
+        {
+          "name": "fetch_tarball",
+          "signature": "fetch_tarball(repo: str, ref: str) -> bytes",
+          "kind": "function",
+          "summary": "Download a gzip archive of ref, trying these URLs in order, each with a 60-second timeout:",
+          "doc_href": "./api-reference/fetch/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_fetch.py"
+        },
+        {
+          "name": "commit_is_reviewed",
+          "signature": "commit_is_reviewed(repo: str, sha: str) -> bool | None",
+          "kind": "function",
+          "summary": "Whether sha is in the history of repo's main or a release/ branch. GitHub serves every commit in a repository's fork network under the parent's URLs, so a commit fetched as github.com/<repo>/archive/<sha> or installed as git+https://github.com/<repo>@<sha> may",
+          "doc_href": "./api-reference/fetch/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_fetch.py"
+        }
+      ]
+    },
+    {
+      "module": "scripts/*",
+      "slug": "scripts",
+      "group": "Scripts",
+      "role": "check_toolchain.py, build_literature_library.py, query_literature_library.py, sign_security_decision.py",
+      "doc_href": "./api-reference/scripts/",
+      "source_path": "scripts/check_toolchain.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/check_toolchain.py",
+      "symbols": [
+        {
+          "name": "check_toolchain.py",
+          "signature": "python3 scripts/check_toolchain.py",
+          "kind": "script",
+          "summary": "Checks whether the installed researchteam and agentteams are the commits pinned in toolchain.lock, and optionally whether upstream main has moved past the pin. It prints short [toolchain] … lines. Used by the SessionStart hook in .claude/settings.toolchain.exa",
+          "doc_href": "./api-reference/scripts/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/check_toolchain.py"
+        },
+        {
+          "name": "toolchain.lock",
+          "signature": "toolchain.lock",
+          "kind": "function",
+          "summary": "One pin per line. Only whole-line # comments are allowed: an inline # after a value becomes part of that value. The agentteams.tag line below is optional; its presence makes the agentteams pin release-locked.",
+          "doc_href": "./api-reference/scripts/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/check_toolchain.py"
+        },
+        {
+          "name": "build_literature_library.py",
+          "signature": "python3 scripts/build_literature_library.py",
+          "kind": "script",
+          "summary": "Builds a per-project literature library from the project's bibliography. One record is kept per BibTeX entry, and the indexed text of each record (title, relevance summary, abstract) is turned into raw term counts by a standard-library tokenizer. It does no ne",
+          "doc_href": "./api-reference/scripts/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/build_literature_library.py"
+        },
+        {
+          "name": "query_literature_library.py",
+          "signature": "python3 scripts/query_literature_library.py",
+          "kind": "script",
+          "summary": "Ranks the records of a library built by build_literature_library.py against a free-text query. It loads term-vectors.jsonl, computes IDF over the library as ln((1 + N) / (1 + df)) + 1, weights and L2-normalizes the record and query vectors, and sorts by cosine",
+          "doc_href": "./api-reference/scripts/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/query_literature_library.py"
+        },
+        {
+          "name": "briefing_library.py",
+          "signature": "python3 scripts/briefing_library.py",
+          "kind": "script",
+          "summary": "Keeps dated external claims (a briefing) in a gitignored briefing library that uses the literature library's layout, tokenizer and ceiling. Records are short-lived and always UNVERIFIED: they are navigation, never a citation or evidence. Rules: docs/literature",
+          "doc_href": "./api-reference/scripts/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/briefing_library.py"
+        },
+        {
+          "name": "sign_security_decision.py",
+          "signature": "python3 scripts/sign_security_decision.py",
+          "kind": "script",
+          "summary": "Operator-only. Appends an HMAC-signed PASS row to the agentteams security decisions log, then asks the agentteams gate to verify it. With enforce_decision_signing: true (the scaffold default), agentteams refuses unsigned clearances, so this is how a person aut",
+          "doc_href": "./api-reference/scripts/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/scripts/sign_security_decision.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam.referee",
+      "slug": "referee",
+      "group": "Commands",
+      "role": "Referee template catalog and run checks for the Referee Simulation Protocol.",
+      "doc_href": "./api-reference/referee/",
+      "source_path": "researchteam/referee/core.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py",
+      "symbols": [
+        {
+          "name": "Store",
+          "signature": "Store(root, kind, label)",
+          "kind": "class",
+          "summary": "One place templates are read from. root holds the layer folders; kind is \"user\" or \"bundled\".",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "stores",
+          "signature": "stores(env, home) -> list[Store]",
+          "kind": "function",
+          "summary": "Every store in reading order: RESEARCHTEAM_TEMPLATE_PATH, the user config's template_path, the default user store, the bundled catalog.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "bundled_root",
+          "signature": "bundled_root() -> Path",
+          "kind": "function",
+          "summary": "The bundled catalog inside the installed package.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "user_config",
+          "signature": "user_config(home) -> dict",
+          "kind": "function",
+          "summary": "The user config and its freshness window (default 90 days).",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "inside_git_worktree",
+          "signature": "inside_git_worktree(path) -> Path \\| None",
+          "kind": "function",
+          "summary": "The worktree that contains path, if any. A user store may not be inside one.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "validate_record",
+          "signature": "validate_record(record) -> list[str]",
+          "kind": "function",
+          "summary": "Every way a template record breaks contract section 3.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "load_template",
+          "signature": "load_template(store, folder) -> Template",
+          "kind": "function",
+          "summary": "Reads a template and checks its files against its record. Problems are listed, not raised.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "templates_in",
+          "signature": "templates_in(store) -> list[Template]",
+          "kind": "function",
+          "summary": "Every template of a store.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "content_hash",
+          "signature": "content_hash(record, folder) -> str",
+          "kind": "function",
+          "summary": "One hash for \"the same template\": the record without version and files, plus the files on disk.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "lookup",
+          "signature": "lookup(query, all_stores, today, window_days) -> dict",
+          "kind": "function",
+          "summary": "Contract section 4: the state of each layer and the exit code.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "register",
+          "signature": "register(source, store, *, today, answer, diff_sha256, new_id, from_terminal) -> Written \\| Pending",
+          "kind": "function",
+          "summary": "The single write path (contract section 6). Returns Pending with the differences and their hash when an existing template differs and no valid answer was given.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "record_collision_ruling",
+          "signature": "record_collision_ruling(all_stores, name, winner, *, today, from_terminal) -> dict",
+          "kind": "function",
+          "summary": "Records which store lookup uses for a template two stores hold differently.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "read_rulings",
+          "signature": "read_rulings(store)",
+          "kind": "function",
+          "summary": "The store's rulings.jsonl.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "instance_names",
+          "signature": "instance_names(layer, files) -> list[str]",
+          "kind": "function",
+          "summary": "Files whose names mark them as one run's material.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "symlinks_in",
+          "signature": "symlinks_in(folder) -> list[str]",
+          "kind": "function",
+          "summary": "Symbolic links under a folder. Templates, stores and run folders hold real files only.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "RefereeError",
+          "signature": "RefereeError",
+          "kind": "exception",
+          "summary": "A refusal. _cmd prints it and exits 2.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "run_folder",
+          "signature": "run_folder(raw) -> Path",
+          "kind": "function",
+          "summary": "The run folder as an absolute path.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "refuse_tracked_run_folder",
+          "signature": "refuse_tracked_run_folder(folder, is_ignored) -> None",
+          "kind": "function",
+          "summary": "Refuses a run folder inside a repository unless git ignores it.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "attest",
+          "signature": "attest(folder, manuscript, status, statement, today) -> Path",
+          "kind": "function",
+          "summary": "Writes attestation.json, once. The status and statement are the requester's.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "check_attestation",
+          "signature": "check_attestation(folder) -> list[str]",
+          "kind": "function",
+          "summary": "Why a run may not start; empty when the standing check holds.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "write_hashes",
+          "signature": "write_hashes(folder) -> Path",
+          "kind": "function",
+          "summary": "Fix the inputs once; list those changed, removed or added since.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "prompt_sections",
+          "signature": "prompt_sections(text) -> dict",
+          "kind": "function",
+          "summary": "A launch prompt from the hashed prompts file, byte for byte, after the standing check and the hash check.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "read_deny_list",
+          "signature": "read_deny_list(store) -> list[str]",
+          "kind": "function",
+          "summary": "The user's deny list. Raises when it is missing or empty.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "sanitising_findings",
+          "signature": "sanitising_findings(template, deny_terms) -> tuple[list[str], list[str]]",
+          "kind": "function",
+          "summary": "The mechanical check of contract section 8: findings that fail the template, and notes that do not. A deny term is reported by its place in the list, never printed.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "harvest",
+          "signature": "harvest(all_stores) -> dict",
+          "kind": "function",
+          "summary": "Every user-store template not bundled at the same content, with its check. Reads only.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "add_parser",
+          "signature": "add_parser(sub) -> None",
+          "kind": "function",
+          "summary": "Adds referee and its subcommands to the CLI's parser.",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        },
+        {
+          "name": "main",
+          "signature": "main(args) -> int",
+          "kind": "function",
+          "summary": "Dispatches a parsed referee command and returns the exit code (contract section 10).",
+          "doc_href": "./api-reference/referee/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/referee/core.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam._frozen_snapshot",
+      "slug": "frozen-snapshot",
+      "group": "Safety and drift",
+      "role": "Frozen AGENTS.md snapshot verification and restoration checks.",
+      "doc_href": "./api-reference/frozen-snapshot/",
+      "source_path": "researchteam/_frozen_snapshot.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen_snapshot.py",
+      "symbols": [
+        {
+          "name": "DIRNAME",
+          "signature": "DIRNAME",
+          "kind": "constant",
+          "summary": "\"researchteam\" | Folder under the git directory.",
+          "doc_href": "./api-reference/frozen-snapshot/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen_snapshot.py"
+        },
+        {
+          "name": "FILENAME",
+          "signature": "FILENAME",
+          "kind": "constant",
+          "summary": "\"frozen-agents-md.json\" | The snapshot file.",
+          "doc_href": "./api-reference/frozen-snapshot/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen_snapshot.py"
+        },
+        {
+          "name": "HEARTBEAT_S",
+          "signature": "HEARTBEAT_S",
+          "kind": "constant",
+          "summary": "1.0 | How often the running render touches the snapshot (os.utime, which moves its ctime).",
+          "doc_href": "./api-reference/frozen-snapshot/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen_snapshot.py"
+        },
+        {
+          "name": "SLACK_NS",
+          "signature": "SLACK_NS",
+          "kind": "constant",
+          "summary": "2 HEARTBEAT_S in ns | How long after the last heartbeat a write still counts as the killed run's.",
+          "doc_href": "./api-reference/frozen-snapshot/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen_snapshot.py"
+        },
+        {
+          "name": "MAX_SNAPSHOT_BYTES",
+          "signature": "MAX_SNAPSHOT_BYTES",
+          "kind": "constant",
+          "summary": "64 MiB | A larger snapshot is refused unread.",
+          "doc_href": "./api-reference/frozen-snapshot/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen_snapshot.py"
+        },
+        {
+          "name": "FORMAT",
+          "signature": "FORMAT",
+          "kind": "constant",
+          "summary": "1 | Snapshot format version (an older snapshot's unused pid field is ignored).",
+          "doc_href": "./api-reference/frozen-snapshot/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen_snapshot.py"
+        },
+        {
+          "name": "HEARTBEAT_THREAD",
+          "signature": "HEARTBEAT_THREAD",
+          "kind": "constant",
+          "summary": "\"researchteam-frozen-heartbeat\" | The heartbeat thread's name.",
+          "doc_href": "./api-reference/frozen-snapshot/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen_snapshot.py"
+        },
+        {
+          "name": "SHOWN",
+          "signature": "SHOWN",
+          "kind": "constant",
+          "summary": "\"<git-dir>/researchteam/frozen-agents-md.json\" | The snapshot path as messages show it (never absolute).",
+          "doc_href": "./api-reference/frozen-snapshot/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_frozen_snapshot.py"
+        }
+      ]
+    }
+  ]
+}
