@@ -1,8 +1,8 @@
 # Design: a review page that shows the open errors
 
-**Status:** proposed, 2026-12-16. The operator allowed the option that day in the picker ("a new option builds the page
-and lists the open errors at the top, marked as unfinished. The default stays as it is"). The choices in section 5 are
-not ruled. Nothing is built. Plan row: S5r of
+**Status:** ruled by the operator on 2026-12-16; nothing is built. The operator allowed the option that day in the picker ("a new option builds the page
+and lists the open errors at the top, marked as unfinished. The default stays as it is"), and ruled E1, E2 and E4 of
+section 5 as recommended. E3 was not asked; the recommended answer is the design's choice. Plan row: S5r of
 `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`. It extends
 `docs/design/survey-review-page.design-note.md`, whose refusal on a failed check stays the default.
 
