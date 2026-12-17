@@ -85,6 +85,10 @@ every research project (`docs/term-index-protocol.md`). Accepted values are `tru
 `false`/`no`/`off`/`0`. `scripts/check_term_index.py` reads it. Upstream sets it; a derived repository
 decides for itself.
 
+**Survey studies.** `survey_validate = first-study, second-study` in `.researchteam` makes the bridge's `validate` run
+`survey-validate` on each listed project (`docs/survey-toolkit.md`, section 7). An error fails it; an unsigned gate does
+not. Without the line no study is checked.
+
 **Project identity — generated, not synced:** `README.md` and the title + *Project Purpose* header
 of `CLAUDE.md` are generated from `brief.json` and are **not** part of layer-2 sync. `update` will
 never re-impose the framework's identity on them. Re-render them with `researchteam personalize`.

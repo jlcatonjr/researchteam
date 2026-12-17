@@ -120,6 +120,7 @@ Static data that defines what researchteam owns in a derived repository: the ups
 | `scripts/bibtex_chicago.py` | overwrite |
 | `scripts/survey/survey_sweep.py` | overwrite |
 | `scripts/survey/survey_new.py` | overwrite |
+| `scripts/survey/survey_ci.py` | overwrite |
 | `.github/agents/interpretation-advisor.agent.md` | `above-notes` |
 | `.github/agents/references/methodology/_TEMPLATE.methodology.guide.md` | overwrite |
 

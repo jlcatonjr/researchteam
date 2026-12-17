@@ -96,9 +96,10 @@ Each pass therefore starts in a fresh context, and its raw reply is saved beside
 - **Sources.** The toolkit keeps no cache of web pages, so a page read today may differ when the quotation is checked
   again. `survey-fetch` receipts stay the record.
 - **Large studies.** `survey-packets` writes one file for all remaining units, which may not fit in one prompt. The
-  build adds a way to split it.
+  build adds a way to split it. (Built 2026-12-16: `--parts N`.)
 - **Codebook.** A packet does not hold the codebook, so the orchestrator passes both.
 - **Adjudication.** No command builds an adjudicator's packet. The build adds one or the role waits.
+  (Built 2026-12-16: `survey-packets --adjudicate`.)
 - **Author studies.** `survey-packets` refuses them, so the coders serve passage and work studies only.
 
 ### 3.4 Controls that apply to every role
@@ -124,7 +125,7 @@ Each pass therefore starts in a fresh context, and its raw reply is saved beside
   decline, since the limit is deliberate. They ship first without the grant and work only
   from texts already in the repository. The grant is added once S5w has settled 3.6 and a route exists. The orchestrator
   does not fetch pages for them: it has a shell, and ruling Q3 does not cover it.
-- (2026-12-16: the request to agentteams bounced on the bus; plan row S5u.)
+- (2026-12-16: the request to agentteams bounced on the bus and is now its issue #808; plan row S5u.)
 - The roster (`.github/agents/_build-description.json`) is not shipped. The build has to add the entries in a derived
   repository, and how it does so is part of the S5a review. Until then a derived orchestrator may not list the roles.
 - The same review settles how the orchestrator's file gets the text that Q2(a) and section 3.4 need.
@@ -172,7 +173,7 @@ The grant covers fetching a known address, not a search engine.
 - **CI.** The bridge's `validate` runs `survey-validate` on each project listed for it, whose specification is
   `Projects/<project>/study.json`. It prints how many studies it checked, so that checking none is visible. Errors
   fail the build. It also runs `survey-status` to print gate states, which never fail it (section 7 of the contract).
-  No workflow file changes. It does not re-find quotations; `survey-quotecheck` stays a separate step.
+  No workflow file changes. (Built 2026-12-16: `survey_validate` in `.researchteam`.) It does not re-find quotations; `survey-quotecheck` stays a separate step.
 
 ## 6. The new-study template
 

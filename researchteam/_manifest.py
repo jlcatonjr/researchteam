@@ -149,6 +149,8 @@ SCHOLARLY_MANAGED_FILES = [
     "scripts/survey/survey_sweep.py",
     # survey-new (design step H, ruled 2026-12-16): a draft specification that validates as written.
     "scripts/survey/survey_new.py",
+    # The survey step of the bridge's validate (design section 5, ruled 2026-12-16).
+    "scripts/survey/survey_ci.py",
     # The S0 manifest archive's append-only check, run in CI (contract 13.12, plan row S2qb).
     "scripts/survey/check_manifest_archive.py",
     # OrthodoxLLM Item 1: formerly seeded at init only; now synced.
@@ -289,6 +291,7 @@ SECURITY_RELEVANT_FILES = frozenset({
     "scripts/check_methodology_coverage.sh",
     "scripts/check_literature_library_integrity.sh",
     "scripts/survey/check_manifest_archive.py",
+    "scripts/survey/survey_ci.py",
     "scripts/survey/survey_core.py",
     "scripts/survey/survey_fetch.py",
     "scripts/survey/survey_gates.py",

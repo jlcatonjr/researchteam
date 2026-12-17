@@ -3,8 +3,8 @@ type: plan
 date: 2026-12-16
 week: 2026-W51
 topic: survey-new, the new-study template (row S5t of the survey toolkit completion plan)
-state: open
-outcome:
+state: closed
+outcome: merged as a10510e (PR #389) on 2026-12-16
 supersedes:
 ---
 

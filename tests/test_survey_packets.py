@@ -167,9 +167,82 @@ def test_an_output_outside_the_study_is_refused(tmp_path):
 
 
 @pytest.mark.parametrize("args", [["--pass", "C", "--out", "x"], ["--pass", "A"], ["--out", "x"],
-                                  ["--pass", "A", "--pass", "B", "--out", "x"]])
+                                  ["--pass", "A", "--pass", "B", "--out", "x"],
+                                  ["--pass", "A", "--out", "x", "--parts", "0"],
+                                  ["--pass", "A", "--adjudicate", "--out", "x"], ["--adjudicate"],
+                                  ["--pass", "A", "--with-missing", "--out", "x"]])
 def test_usage_errors_exit_2(tmp_path, args):
     root = make_repo(tmp_path)
     o, e = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
         assert pk.main(["--root", str(root), "tidebell", *args]) == 2
+
+
+# --------------------------------------------------------------------------- parts, and the adjudicator's packet
+def _call(root, *args, verifier=None):
+    (root / STUDY_REL / OUT).mkdir(exist_ok=True)
+    o, e = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
+        code = pk.main(["--root", str(root), "tidebell", "--out", OUT, *args], verifier=verifier)
+    return code, o.getvalue(), e.getvalue()
+
+
+def _objects(root, prefix):
+    return {n: [json.loads(line) for line in (root / STUDY_REL / OUT / n).read_text("utf-8").splitlines()]
+            for n in _written(root) if n.startswith(prefix) and n.endswith(".jsonl")}
+
+
+def _unadjudicate(root):
+    adj = root / STUDY_REL / "rows" / "adjudications-slack_bell.csv"
+    adj.write_text(adj.read_text("utf-8").splitlines()[0] + "\n", encoding="utf-8")
+
+
+def test_parts_split_the_same_units_and_more_parts_than_units_is_refused(tmp_path):
+    root = make_repo(tmp_path)
+    uncode(root)
+    v = clear(root, "S5")
+    code, out, _ = _call(root, "--pass", "A", "--parts", "4", verifier=v)
+    assert code == 1 and "more than the 3 unit(s)" in out and _written(root) == []
+    code, out, _ = _call(root, "--pass", "A", "--parts", "2", verifier=v)
+    assert code == 0, out
+    split = _objects(root, "packet-")
+    assert sorted([o["unit_id"] for o in part] for part in split.values()) == [["p-001", "p-002"], ["p-003"]]
+    assert all(NAME.fullmatch(n) and f"{n}.provenance.json" in _written(root) for n in split)
+    assert _call(root, "--pass", "A", verifier=v)[0] == 0
+    whole = [p for n, p in _objects(root, "packet-").items() if n not in split]
+    assert whole == [sorted((o for p in split.values() for o in p), key=lambda o: o["unit_id"])]
+
+
+def test_the_adjudicator_gets_both_readings_of_a_disagreement_and_no_coder(tmp_path):
+    root = make_repo(tmp_path)
+    _unadjudicate(root)  # p-001 agreed, p-002 differs, p-003 has pass A only
+    v = clear(root, "S5")
+    code, out, _ = _call(root, "--adjudicate", verifier=v)
+    assert code == 0 and "1 unit and outcome pair(s) coded in one pass only: left out" in out, out
+    [(name, objects)] = _objects(root, "adjudication-").items()
+    assert [o["unit_id"] for o in objects] == ["p-002"] and objects[0]["outcomes"] == ["slack_bell"]
+    read = {"basis": "reported", "reporter": "harbour clerk", "evidence_ids": "ev-003", "level": "", "note": ""}
+    assert objects[0]["passes"] == {"slack_bell": {"A": {"code": "against", **read}, "B": {"code": "tolerates", **read}}}
+    assert [e["id"] for e in objects[0]["evidence"]] == ["ev-003"]
+    assert "coder" not in (root / STUDY_REL / OUT / name).read_text("utf-8")
+    record = json.loads((root / STUDY_REL / OUT / f"{name}.provenance.json").read_text())
+    assert set(record["gates"]) == {"S5"}
+
+
+def test_with_missing_adds_the_units_one_pass_has_not_coded(tmp_path):
+    root = make_repo(tmp_path)
+    _unadjudicate(root)
+    code, out, _ = _call(root, "--adjudicate", "--with-missing", "--parts", "2", verifier=clear(root, "S5"))
+    assert code == 0 and "in the packet" in out, out
+    by_unit = {o["unit_id"]: o for p in _objects(root, "adjudication-").values() for o in p}
+    assert set(by_unit) == {"p-002", "p-003"}
+    pair = by_unit["p-003"]["passes"]["slack_bell"]
+    assert pair["B"] is None and pair["A"]["code"] == "NA"
+
+
+def test_what_is_adjudicated_is_not_asked_again_and_the_gate_holds(tmp_path):
+    root = make_repo(tmp_path)
+    code, out, _ = _call(root, "--adjudicate", verifier=fake_verifier())
+    assert code == 1 and "[packets-gate]" in out
+    code, out, _ = _call(root, "--adjudicate", "--with-missing", verifier=clear(root, "S5"))
+    assert code == 0 and "nothing left to adjudicate" in out and _written(root) == []
