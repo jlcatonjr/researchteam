@@ -1,8 +1,8 @@
 # Design: a review page that shows the open errors
 
-**Status:** ruled by the operator on 2026-12-16; nothing is built. The operator allowed the option that day in the picker ("a new option builds the page
-and lists the open errors at the top, marked as unfinished. The default stays as it is"), and ruled E1, E2 and E4 of
-section 5 as recommended. E3 was not asked; the recommended answer is the design's choice. Plan row: S5r of
+**Status:** ruled by the operator on 2026-12-16, and built (`--with-errors`). The operator allowed the option that day
+in the picker ("a new option builds the page and lists the open errors at the top, marked as unfinished. The default
+stays as it is"), and ruled E1, E2 and E4 of section 5 as recommended. E3 was not asked; the recommended answer is the design's choice. Plan row: S5r of
 `plans/2026-W50/orthodoxllm-survey-toolkit-completion.steps.csv`. It extends
 `docs/design/survey-review-page.design-note.md`, whose refusal on a failed check stays the default.
 
@@ -29,7 +29,7 @@ before the errors are gone.
 
 - **Title:** the browser title and the heading begin "Unfinished:".
 - **Banner** above the items, with no control to hide it: "This study has N open errors. Records and choices on this
-  page may rest on rows that are wrong." It adds that a fetched-receipt error is not counted here, since the command
+  page may rest on rows that are wrong." It adds that missing sources for quotations are not checked here, since the command
   skips that check today (`citations=False`), and that `survey-validate` gives the full list.
 - **The errors**, grouped by rule with each rule's count, closed by default. Each group shows its first 20 errors in
   file order and says how many more there are.
@@ -71,7 +71,7 @@ needs a new file name. And the page's bytes depend only on the files read, so th
 
 ## 6. The build
 
-- `scripts/survey/survey_finalize.py`: `open_rows` gains a way to return the report instead of refusing, off by default,
+- `scripts/survey/survey_finalize.py`: `open_rows` can return the report instead of refusing, off by default,
   so `survey-basis` and `survey-sweep`, which share it, refuse as before. `survey-finalize` does not use it.
 - `scripts/survey/survey_review.py`: the option, the banner, the marks on records, the export fields.
 - The contract: the exception to rule 1.2, and the status note on `survey-review`. Also the bridge help, the references and the changelog.

@@ -5,6 +5,12 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### feat (survey toolkit: a review page for a study that still has errors)
+
+- **`survey-review --with-errors`** writes the page although row checks fail, marked unfinished, with the open errors at
+  the top and on the records they concern. Without the option nothing changes: a failed check refuses. It is the one
+  exception to contract rule 1.2 (operator ruling).
+
 ### feat (survey toolkit: studies checked in `validate`, split packets, an adjudicator's packet)
 
 - **The bridge's `validate` checks survey studies**: `survey_validate = first-study, second-study` in `.researchteam`

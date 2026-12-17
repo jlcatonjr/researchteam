@@ -39,7 +39,8 @@ order of work; 11 open points; 12 what the freeze changed; 13 version 2. Bucket 
 1. **The specification is the single source.** Every level, cut, tier, rule and file a stage uses is
    named in the study's `study.json`. No tool carries a topic constant.
 2. **Fail closed.** A tool that finds a violation exits non-zero and writes nothing. A stage whose
-   blocking gate is not cleared refuses to run (section 6).
+   blocking gate is not cleared refuses to run (section 6). (One exception, operator ruling, 2026-12-16:
+   `survey-review --with-errors` may write a page marked unfinished and exit 0. No tool reads that page as input.)
 3. **Nothing is inferred.** No tool matches names to link identities, guesses whether a statement is in
    a person's own words, or fills a missing code. A tool may list *candidates*; a link, a basis and a
    code are always written by a named agent or person and are checked, not derived.
@@ -986,7 +987,7 @@ Bridge commands, each taking a project:
 | `survey-queryplan` | runs an enumeration's query plan over the corpus and records the round (needs S0 to cover and clear the plan); `--verify` re-runs and compares |
 | `survey-packets` | builds blind coding packets for passes A and B, or with `--adjudicate` the adjudicator's packet; `--parts` splits a packet (needs S5) |
 | `survey-basis` | counts each evidence-attribute outcome's counted rows by basis and its reported rows by reporter, with each reporter's share of all counted rows; writes nothing unless `--out` |
-| `survey-review <items file>` | writes an HTML page of the items file's items, with their options and the evidence and bibliography records they point to; records no ruling |
+| `survey-review <items file>` | writes an HTML page of the items file's items, with their options and the evidence and bibliography records they point to; records no ruling; `--with-errors` shows a study's open errors on an unfinished page |
 | `survey-sweep` | a blind second reading of chosen evidence rows: `--prepare` writes the blind inputs and, in another folder, the key; `--record` writes one reader's readings to a file of their own; `--compare` sets them beside the final codes; writes no row file |
 | `survey-agreement` | reports agreement between passes A and B |
 | `survey-finalize` | writes final codes, fail-closed (4.2) |
@@ -1015,7 +1016,10 @@ regular expression, run in a child process under a 30-second limit (not ruled; t
 launcher module as the query-plan runner's, so the clock test names no new exemption; a pattern that passes the limit
 is refused and nothing is written. All the patterns of one page may run for 300 seconds together (not ruled; the
 tool's choice). The page keeps choices in the browser's `localStorage` until they are exported; some browsers share
-it among pages opened from disk, so another local page may be able to read them. Status, 2026-12-16: `survey-sweep` is written to the design note
+it among pages opened from disk, so another local page may be able to read them. `--with-errors` (design note
+`docs/design/survey-review-open-errors.design-note.md`; ruled 2026-12-16) writes the page although row checks fail,
+marked unfinished, with the count of each rule and its first 20 errors; rows that cannot be read or told apart still
+refuse. Not ruled, the tool's choice: the provenance record does not say that a page is unfinished. Status, 2026-12-16: `survey-sweep` is written to the design note
 `docs/design/survey-reread-sweep.design-note.md` and the same ruling: a sweep file named on the command line declares
 the classes and confidence levels; a second reading is kept in a file of its own and is never a codes row (4.2); the
 final codes go only into the key, worked out as `survey-finalize` works them out. An input's provenance record leaves
