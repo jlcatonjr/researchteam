@@ -249,6 +249,18 @@ def test_what_is_adjudicated_is_not_asked_again_and_the_gate_holds(tmp_path):
     assert code == 0 and "nothing left to adjudicate" in out and _written(root) == []
 
 
+@pytest.mark.parametrize("args", [["--pass", "B"], ["--adjudicate", "--with-missing"]])
+def test_a_missing_output_folder_is_refused_cleanly(tmp_path, args):
+    root = make_repo(tmp_path)
+    _unadjudicate(root)
+    v = clear(root, "S5")
+    before = tree(root)
+    o = io.StringIO()
+    with contextlib.redirect_stdout(o), contextlib.redirect_stderr(io.StringIO()):
+        code = pk.main(["--root", str(root), "tidebell", "--out", "absent", *args], verifier=v)
+    assert code == 1 and "not an existing folder" in o.getvalue() and tree(root) == before
+
+
 def test_rows_a_pass_cites_beyond_the_unit_are_in_the_adjudicators_packet(tmp_path):
     root = make_repo(tmp_path)
     codes = root / STUDY_REL / "rows" / "codes-slack_bell.csv"

@@ -131,9 +131,10 @@ def test_the_bridge_runs_it_and_fails_when_it_fails_or_is_missing(tmp_path):
     stub.chmod(0o755)
     _set(root)
     assert _bridge(root).returncode == 0  # neither the scripts nor the setting
-    _set(root, f"survey_validate = {PROJECT}")
-    res = _bridge(root)
-    assert res.returncode == 1 and "Survey check cannot run" in res.stderr
+    for key in ("survey-validate", "survey_validate"):
+        _set(root, f"{key} = {PROJECT}")
+        res = _bridge(root)
+        assert res.returncode == 1 and "Survey check cannot run" in res.stderr
     shutil.copytree(ROOT / "scripts" / "survey", root / "scripts" / "survey",
                     ignore=shutil.ignore_patterns("__pycache__"))
     res = _bridge(root)

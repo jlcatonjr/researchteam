@@ -6,8 +6,9 @@ for one coding pass, or the adjudicator's packet, with a provenance record besid
   Where S5 is ``CLEARED``, each codebook is read and must be exactly the bytes the cleared manifest lists
   (``cleared_bytes``).
 - **Every row and code file must pass its checks first** (rule 1.2), as for ``survey-finalize``.
-- **What a coding packet holds**, one JSON object per line (JSON Lines; canonical JSON, one LF after each), in
-  code-point order of ``unit_id``, one for each unit of the attribution file that has an outcome this pass has not coded yet:
+- **What a coding packet holds**, one JSON object per line (JSON Lines; canonical JSON, one LF after
+  each), in code-point order of ``unit_id``, one for each
+  unit of the attribution file that has an outcome this pass has not coded yet:
   ``unit_id``, ``person_id``, ``author_kind``, ``work``, ``locator`` (from the attribution file), ``outcomes`` (the
   keys of the coded outcomes, in declared order, that this pass has no row for on that unit) and ``evidence`` (the
   evidence rows whose ``unit_id`` is the unit, in file order, each with the columns of 4.1 but ``unit_id``).
@@ -259,6 +260,8 @@ def main(argv=None, verifier=None) -> int:
         if path not in guards:
             inputs.append((path, digest))
             guards[path] = digest
+    if not os.path.isdir(out_dir.real):
+        return refuse(f"{out_dir.repo_rel} is not an existing folder; nothing was written")
     other = "adjudication-" if pass_ else "packet-"
     if any(n.startswith(other) and n.endswith(".jsonl") for n in os.listdir(out_dir.real)):
         return refuse(f"{out_dir.repo_rel} holds a {other}*.jsonl file; coding packets and adjudicator's packets go in "

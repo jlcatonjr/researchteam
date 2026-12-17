@@ -258,8 +258,9 @@ run_survey_check() {
       echo "Survey check failed: run survey-validate on each study named above." >&2
       exit 1
     fi
-  elif [[ -f .researchteam ]] && grep -Eq '^[[:space:]]*survey_validate[[:space:]]*=' .researchteam; then
-    echo "Survey check cannot run: .researchteam sets survey_validate, but scripts/survey/survey_ci.py is missing." >&2
+  elif [[ -L .researchteam && ! -e .researchteam ]] \
+      || { [[ -e .researchteam ]] && grep -Eiq '^[^#=]*survey[^#=]*=' .researchteam; }; then
+    echo "Survey check cannot run: .researchteam has a survey setting or is a broken link, but scripts/survey/survey_ci.py is missing." >&2
     echo "Upgrade researchteam, then run researchteam update." >&2
     exit 1
   fi
