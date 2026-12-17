@@ -66,7 +66,7 @@ MAX_BRANCH_PRODUCT = 4096
 MAX_LOCUS_BYTES = 1024 * 1024
 #: The total bytes of text and works files one run reads (not ruled; the tool's choice: the note names a total cap
 #: without a value). Files are read and released one at a time, so this bounds a run's time, not its memory; the
-#: wall-clock limit bounds the matching run too, but not survey-enumerate's re-hash (``corpus_listing``).
+#: wall-clock limit bounds the matching child only, not the hashing done outside it (``corpus_listing``, the guards).
 #: Raised from 1 GiB on 2026-12-16: a real text store of 1.5 GiB was refused.
 MAX_CORPUS_BYTES = 4 * 1024 * 1024 * 1024
 

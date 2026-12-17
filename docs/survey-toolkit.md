@@ -1627,9 +1627,12 @@ ruled; the tool's choice.
 - It is its own command, `survey-queryplan`, not a flag of `survey-enumerate`.
 - Two caps the note names without a value: a locus over 1 MiB of UTF-8 is refused, and a run that reads more than
   4 GiB of text and works files in all is refused (1 GiB until 2026-12-16), and `survey-validate` notes a larger
-  store without failing, so that the author learns it before gate S0 is signed. A plan file and a works file are read under 16 MiB each.
+  store without failing when the study has a JSON query plan, so that the author learns it before gate S0 is signed;
+  it counts every works file, so it may overstate what a run reads. A plan file and a works file are read under
+  16 MiB each.
 - The wall-clock limit is 3600 seconds by default, `--time-limit <seconds>` (1 to 604800) to change it; a
-  store of several GiB may need more. It covers the matching run, not the re-hash in `survey-enumerate`. The child is
+  store of several GiB may need more. It covers the matching child only, not the hashing of the
+  same files that `survey-queryplan` does afterwards or that `survey-enumerate` does. The child is
   started as `python -I -B` with an empty environment.
 - A pattern's subset is read strictly where the note's table is open: a top-level `|` is refused (write a group);
   `{m}`, `{,n}` and `{m,}` are refused (write `{m,m}`, `{0,n}`); a group's alternative may be empty; inside a class
