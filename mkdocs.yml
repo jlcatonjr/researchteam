@@ -20,6 +20,9 @@ validation:
 extra_javascript:
   - javascripts/current-year.js
 
+hooks:
+  - docs_hooks/promote_landing.py
+
 theme:
   name: material
   palette:
