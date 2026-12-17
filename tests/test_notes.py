@@ -176,6 +176,100 @@ def test_grant_widening_is_detected_and_narrowing_is_not():
     assert _update_cmd._grant_widening(FM + "body", narrower + "body") == []
 
 
+def _fm(block: str) -> str:
+    return f"---\nname: x\n{block}\n---\nbody"
+
+
+READ = _fm("tools: ['read']")
+
+
+@pytest.mark.parametrize("block", [
+    "tools: ['read', 'execute']", "tools: [read, execute]  # why", "tools:\n  - read\n  - 'execute'  # why",
+    "tools:\n- read\n\n- execute", "tools: [\n  read,\n  execute\n  ]",
+    "tools:\r\n  - read\r\n  - execute",
+])
+def test_every_way_to_write_a_tool_list_reads_the_same(block):
+    assert _update_cmd._grant_widening(READ, _fm(block)) == ["tools: +execute"]
+    assert _update_cmd._grant_widening(_fm(block), READ) == []  # narrower
+
+
+@pytest.mark.parametrize("before, after, found", [
+    ("tools: ['read']", "model: y", ["tools: no longer limited", "model: added"]),
+    ("tools: ['read']", "tools:", ["tools: not readable for certain"]),  # empty may mean no limit
+    ("tools: ['read']", "tools: ~", ["tools: not readable for certain"]),
+    ("tools: ['read']", "tools: ['read']\ntools: ['execute']", ["tools: not readable for certain"]),
+    ("tools: ['*']", "tools: ['read']", []),
+    ("tools: ['read']", "tools: read, execute", ["tools: +execute"]),
+    ("tools: ['read']", "tools: read", ["tools: changed between a list and plain text"]),
+    ("tools: read, execute", "tools: read", []),
+    ("tools: ['read']", "tools: ['*']", ["tools: +*"]),
+    ("allowed-tools: Read", "description: d", []),
+    ("description: d", "allowed-tools: Read, Bash(git add:*)", ["allowed-tools: +Bash(git add:*), Read"]),
+    # what grants more than tools
+    ("description: d", "hooks:\n  PreToolUse:\n    - hooks: [{type: command, command: x}]", ["hooks: added"]),
+    ("description: d", "mcp-servers:\n  s:\n    command: x", ["mcp-servers: added"]),
+    ("disallowedTools: Bash", "description: d", ["disallowedTools: removed"]),
+    ("disable-model-invocation: true", "description: d", ["disable-model-invocation: removed"]),
+    ("user-invocable: false", "user-invocable: true", ["user-invocable: changed"]),
+    ("description: d", "some-future-key: 1", ["some-future-key: added"]),
+    # other ways to write a key
+    ("description: d", '"allowed\\x2dtools": Bash', ["unrecognised front matter: added"]),
+    ("description: d", "? allowed-tools\n: Bash", ["unrecognised front matter: added"]),
+    ("description: d", "<<: {allowed-tools: [Bash]}", ["unrecognised front matter: added"]),
+    # values and structure that some readers refuse: the agent could then be left with no limit
+    ("description: d", "description: a: b", ["description: changed"]),
+    ("description: d", "description: a\ndescription: b", ["description: changed"]),
+    ("description: d", "description: {hooks: x}", ["description: changed"]),
+    ("description: d", "description: \"open", ["description: changed"]),
+    ("description: d", "description: a\n  hooks: x", ["description: changed"]),
+    ("tools: ['read', 'x']", "tools: [\"read]", ["tools: not readable for certain"]),
+    ("tools: ['read', 'x']", "tools: [read,, x]", ["tools: not readable for certain"]),
+    ("tools: ['read', 'x']", "tools:\n  - read\n - x", ["tools: not readable for certain"]),
+    ("tools: ['read', 'x']", "tools:\n\t- read", ["tools: not readable for certain", "unrecognised front matter: added"]),
+    ("handoffs:\n  - agent: a", "handoffs: [{label: go, agent: security}]", ["handoffs: not readable for certain"]),
+    ("handoffs:\n  - agent: a\n    send: false", "handoffs:\n  - agent: a\n    send: true", ["handoffs: +send true"]),
+    # an alias keeps its line while the value it stands for changes
+    ("x: &t [read]\ntools: *t", "x: &t [execute]\ntools: *t", ["tools: not readable for certain", "x: changed"]),
+])
+def test_any_front_matter_change_counts_unless_known_to_be_harmless(before, after, found):
+    assert _update_cmd._grant_widening(_fm(before), _fm(after)) == found
+
+
+def test_front_matter_that_is_gone_or_opens_differently():
+    assert _update_cmd._grant_widening(READ, "no front matter") == ["tools: no longer limited"]
+    assert _update_cmd._grant_widening("body", "---\n{name: x, allowed-tools: [Bash]}\n---\n") == [
+        "unrecognised front matter: added"]
+
+
+HOOKS = "hooks:\n  PreToolUse: [{matcher: Bash}]\n"
+
+
+@pytest.mark.parametrize("remote", [
+    *(f"---\nname: x\ndescription: a{c}---\n{HOOKS}tools: ['read']\n---\nbody" for c in "\r\v\f\x1c\x1e\x85\u2028\u2029"),
+    *(f"---\nname: x{c}tools: ['read']\n---\nbody" for c in "\r\u2028"),
+    "---\nname: x\ntools: ['read']\n# Heading\n\n    indented\n## Project-Specific Notes\n",  # never closed
+    "--- \nname: x\ntools: ['read']\n---\nbody", "---\nname: x\ntools: ['read']\n---\t\nbody",
+    *(f"---\nname: x\ndescription: \"text{c}\"\ntools: ['read']\n---\nbody" for c in "\x01\x1f\x7f\x9b\ufeff\uffff"),
+    "---\nname: x\n# \x01\ntools: ['read']\n---\nbody",
+    "---js\nname: x\n---\nbody", "\n" + READ, "\ufeff" + READ,
+])
+def test_front_matter_whose_lines_or_ends_readers_may_take_differently(remote):
+    assert _update_cmd._grant_widening(READ, remote) == ["unrecognised front matter: not readable for certain"]
+
+
+@pytest.mark.parametrize("blank", ["\u3000", "\xa0", "\u2003"])
+def test_a_line_that_only_looks_blank_counts(blank):
+    remote = f"---\nname: x\n{blank}\ntools: ['read']\n---\nbody"
+    assert _update_cmd._grant_widening(READ, remote) == ["unrecognised front matter: added"]
+
+
+def test_harmless_front_matter_changes_are_not_reported():
+    old = "---\nname: a\ndescription: b\ntools: ['read']\n---\nbody"
+    new = ('---\n# note\ndescription: "more: text, \\"here\\" # too"\nname: c (d), e\ntools:\n  - read\n---\n'
+           'hooks: in the body\n')
+    assert _update_cmd._grant_widening(old, new) == []
+
+
 PIN = "a" * 40
 
 

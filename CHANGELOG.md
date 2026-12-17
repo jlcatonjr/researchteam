@@ -35,6 +35,19 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 - **A `layer2_keep` entry with a control or other non-printable character is refused**, like any malformed entry. In
   `doctor` it could have erased a warning from the terminal.
 
+### fix (update: widened grants, term-index core backup; issue #370)
+
+- **The check for widened grants fails closed.** Under `--yes`, `update` keeps an agent file whose upstream front matter
+  grants more than the local copy. The check read only `tools` and `agents` written as inline lists, and handoffs. Now
+  every front-matter change counts, `hooks` and `mcp-servers` included, except descriptive keys and names taken off a
+  grant; so does front matter that YAML readers may take differently. A dropped `tools` or `agents` line counts, because it lifts the limit. The check also covers `overwrite` files
+  such as `.claude/skills/referee-lookup/SKILL.md`. It does not look at a file's body.
+- **Updating from before 1.5.0:** that release dropped the `agents` limit of the interpretation advisor, so
+  `update --yes` now keeps the older advisor. Run `researchteam update` without `--yes` to review and take it.
+- **Replaced `scripts/term-index-core/` files are backed up** under `tmp/researchteam-backups/`, as exact bytes.
+- **A locked commit that upstream does not have** is reported as not verified. Before, the message could say "customised
+  locally". The file was kept either way.
+
 ## 1.6.2 (tag `v1.6.2`, on `release/1.6`)
 
 Third release of the 1.6 line: `researchteam update` recognises unmodified files by released version, and the survey
