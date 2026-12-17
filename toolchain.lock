@@ -3,5 +3,5 @@
 # sync (scripts/check_toolchain.py --write-lock); read by scripts/bootstrap_toolchain.sh (builds .venv)
 # and scripts/check_toolchain.py (SessionStart hook, researchteam doctor). Bump only after a green sync.
 researchteam=jlcatonjr/researchteam@535c7ca643e3e1b97090a6f9a60a94ac21744da4
-agentteams=jlcatonjr/agentteams@d1d0d79c83139232e701316877b1ee180cf97a69
-agentteams.tag=v1.6.1
+agentteams=jlcatonjr/agentteams@21057856f39659d695796934f620607662bd166e
+agentteams.tag=v1.6.2
