@@ -1,6 +1,6 @@
 step,agent,action,inputs,outputs,status,notes,depends_on
 1,primary-producer,"Raise the cap, add the note, tests, contract and changelog",the request,scripts; tests; docs; changelog,done,,
-2,security,Review the diff,step 1,PASS at 5990f8a,in-progress,its low follow-ups then fixed; the final head needs its PASS before the merge,1
-3,code-hygiene,Review the diff,step 1,PASS WITH FOLLOW-UPS at 5990f8a,in-progress,all low; fixed; to be confirmed at the final head,1
-4,conflict-auditor,Audit the final diff,steps 2 and 3,PASS WITH FOLLOW-UPS at 37f5304,in-progress,fixed; to be confirmed at the final head,2 3
-5,orchestrator,Merge after the operator's answer; tell the requesting repository,step 4,merged PR,pending,,4
+2,security,Review the diff,step 1,PASS at 67d1987,done,PASS recorded on PR #395 (comment 7866009975),1
+3,code-hygiene,Review the diff,step 1,PASS at 67d1987,done,PASS recorded on PR #395,1
+4,conflict-auditor,Audit the final diff,steps 2 and 3,PASS at 67d1987,done,PASS recorded on PR #395,2 3
+5,orchestrator,Merge after the operator's answer; tell the requesting repository,step 4,merged PR,done,PR #395 merged as 9a06bb6 on 2026-12-19; shipped in v1.7.0; OrthodoxLLM notified (20261219T171901Z-0c4de3d6f8915 & 20261219T192733Z-b31bb53e431bb),4
