@@ -5,7 +5,39 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
-### feat (survey toolkit: a review page for a study that still has errors)
+## 1.7.0 (tag `v1.7.0`, on `release/1.7`)
+
+First release of the 1.7 line: researchteam 1.7.0 pins `agentteams` `v1.7.1`, re-renders all six agent surfaces under
+it, ships the Obsidian Signal unified landing page and CLI/API explorer, hardens `update` and `doctor` grant/keep
+checks, and expands the survey toolkit (`survey-new`, `survey_validate` in bridge `validate`, `survey-packets --parts`
+and `--adjudicate`, `survey-queryplan` 4 GiB corpus cap, and `survey-review --with-errors`).
+
+### chore (agentteams 1.7.1, the 1.7 line, and 6-surface re-render)
+
+- **agentteams 1.7.1 and the 1.7 line.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, `scripts/term-index-core/PINNED.json`, `docs/term-index-protocol.md` and
+  `tests/test_term_core_pin.py` move from `v1.6.1` (`d1d0d79c`) to signed tag `v1.7.1` (tag object `d6a26e62`, peeled
+  commit `02102ddd`), at `infrastructure-management`'s request (`fleet-v170-rollout`) and operator approval to pivot
+  directly to final `v1.7.1`. Superseded PR #396 (`v1.6.2`) is closed without merging; `v1.7.1` includes the fix for
+  GHSA-f53f-mvp6-6vjx (`>= 1.2.0, <= 1.6.2`: HALTs and signed governance missed for Antigravity, `agents-md` and `wasm`
+  team directories) plus Option A local CI, minimized main/release cloud CI, coord auto-spawn, and scoped
+  `auto_merge_on_green_ci`. The three copied term-index core files are byte-identical. Line and pin specs:
+  `docs/release/release-line-agentteams-1.7.decision-spec.json` and
+  `docs/release/pin-agentteams-v1.7.1.decision-spec.json`. `release/1.6` stays open for `v1.6.N` backports.
+- **Explicit 6-surface re-render.** Re-rendered `.github/agents` (`copilot-vscode`), `.claude/agents` (`claude`),
+  `.agents/agents` (`antigravity`), `.goose/recipes` (`goose`), `.codex/agents` (`codex`) and `.grok/agents` (`grok`)
+  explicitly under `agentteams` `1.7.1` (avoiding `--all-surfaces` duplicate `agents-md` detection in `.agents/`),
+  preserving canonical hub write protections, Goose tool limits, and Codex role-gate read-only confinement.
+
+### feat (docs: Obsidian Signal unified landing page, CLI/API explorer and ecosystem integration; PR #399)
+
+- **Unified landing page (`docs_src/landing/`, `docs_hooks/promote_landing.py`, `scripts/build_landing_index.py`).**
+  Five-view interactive Obsidian Signal documentation root (`Overview`, `Workflow & Layers`, `Update & Provenance`,
+  `CLI & API`, `Guides & Ecosystem`) with searchable index of all 18 API reference modules, CLI subcommands and bridge
+  commands (`docs_src/landing/api-cli-index.json`), zero external network requests, WCAG 2.2 AA dark/light modes, and
+  bidirectional deep-links with `agentteams` and `baseAgent`.
+
+### feat (survey toolkit: a review page for a study that still has errors; PR #394)
 
 - **`survey-review --with-errors`** writes the page although row checks fail, marked unfinished, with the open errors at
   the top and on the records they concern. Without the option nothing changes: a failed check refuses. Contract rule

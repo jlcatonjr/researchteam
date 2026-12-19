@@ -32,7 +32,7 @@ instructions: |
 
   ---
 
-  <!-- AGENTTEAMS:BEGIN security_rules_invariant v=34 -->
+  <!-- AGENTTEAMS:BEGIN security_rules_invariant v=35 -->
   ### Mandatory Review Triggers
 
   | Trigger | Risk Category |
@@ -210,6 +210,7 @@ instructions: |
   - ✅ For install pathways, the artifact itself must also clear Rule S-10 (known-vulnerability
     search + release cooldown + latest stable release) — S-9 verifies the pathway and identity,
     S-10 vets the release
+  - **Operator script check:** Operator scripts must pass `python -m agentteams.sandbox_handoff check` before `@security` review.
 
   *Detail:* before ruling here, read § Rule S-9 of `.goose/recipes/references/security-rules-detail.reference.md`; if it is missing or unreadable, or its `security_rules_detail` fence is absent, return HALT `RULE DETAIL UNAVAILABLE`.
 

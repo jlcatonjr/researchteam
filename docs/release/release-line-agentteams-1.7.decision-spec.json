@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-19",
+  "date": "2026-12-19",
+  "requesting_agent": "security",
+  "author": "security",
+  "key_id": "opr-2026-11",
+  "action_reviewed": "release-line-agentteams-1.7",
+  "verdict": "PASS",
+  "scope": "release-line-agentteams-1.7",
+  "conditions": "researchteam's toolchain.lock leaves the agentteams 1.6 line for the 1.7 line: agentteams.tag moves from v1.6.1 (d1d0d79c83139232e701316877b1ee180cf97a69) to signed tag v1.7.1 (tag object d6a26e62a164bbe4459445706ee66a6d40629539, commit 02102ddd77b80a412d1a3147f60b01837c69b884) across toolchain.lock, pyproject.toml extras, .github/agentteams-autosync-ref and scripts/term-index-core/PINNED.json, closing superseded PR #396 (v1.6.2) without merging. researchteam 1.7 pins agentteams 1.7; release/1.7 is cut from main after the pin and release-prep merge, and v1.7.N tags are cut and signed on release/1.7 only. release/1.6 stays open for v1.6.N backports and does not move. Requested by infrastructure-management (fleet-v170-rollout, bus 20261219T105033Z-b10c3a20 / 20261219T110534Z-458e91f6), with operator approval (2026-12-19) to pivot directly to final v1.7.1. agentteams is a first-party toolchain group member, so the pin needs this repository's @security review and tracked decision specs. No constraint is relaxed and nothing is granted.",
+  "conditions_verified": "Operator rulings in session (2026-12-19: 'Approve 1.7 line & close superseded PR #396', then 'Proceed according to your recommendation' to pivot directly to final v1.7.1). Agent session, 2026-12-19: v1.7.1 tag object d6a26e62a164bbe4459445706ee66a6d40629539 peels to 02102ddd77b80a412d1a3147f60b01837c69b884 (git ls-remote on https://github.com/jlcatonjr/agentteams and researchteam._term_core_upstream); good SSH signature with the release key SHA256:IPdnLwlFdHNhr7QGKVWU40BOKyYzv2u8qxP/qxnzTNM against ~/.config/agentteams/allowed_signers; v1.6.1 is an ancestor of v1.7.1; no dependency change in agentteams/pyproject.toml (version 1.6.1 -> 1.7.1 only); the three scripts/term-index-core/ files are byte-identical at 02102ddd77b8. Vulnerability search (S-10), 2026-12-19: OSV query for agentteams 1.7.1 returns {}; pip check clean; GitHub security advisories on jlcatonjr/agentteams list no advisory affecting 1.7.1 (GHSA-f53f-mvp6-6vjx affects >= 1.2.0, <= 1.6.2 and is patched in >= 1.6.3 / 1.7.1; GHSA-47vp-rmfr-xpq9 patched in 1.6.1; all earlier advisories patched <= 1.5.6). Latest stable: v1.7.1 is the newest final signed tag on jlcatonjr/agentteams. Toolchain group: agentteams --verify-toolchain-group exits 0 (sequence 5) under agentteams 1.7.1 with .agentteams/toolchain-group.json and opr-2026-11.pub.pem byte-identical on origin/main.",
+  "evidence": "docs/release-policy.md 'The 1.7 line'; Scope: moving toolchain.lock, pyproject.toml update/research extras, .github/agentteams-autosync-ref and scripts/term-index-core/PINNED.json from agentteams 1.6 (v1.6.1, d1d0d79c) to agentteams 1.7 (v1.7.1, 02102ddd); pin review: docs/release/pin-agentteams-v1.7.1.decision-spec.json.",
+  "derives_from": "release-policy-1.0",
+  "effect_grants": "",
+  "effect_targets": "toolchain.lock; pyproject.toml; .github/agentteams-autosync-ref; scripts/term-index-core/PINNED.json",
+  "effect_relaxes": "",
+  "effect_destructive": "false",
+  "effect_cross_repo": "false",
+  "effect_bulk": "false"
+}

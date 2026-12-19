@@ -517,12 +517,12 @@ its own dedup below rather than step 5's.
    itself clears a gate. A gated action still proceeds only under step 5's Tier-2 semantics and its
    own recorded `@security` clearance or verified waiver.
 
-<!-- AGENTTEAMS:BEGIN available_workflows v=19 -->
+<!-- AGENTTEAMS:BEGIN available_workflows v=20 -->
 ## Available Workflows
 
 > ⚠️ Destructive operations require `@security` clearance before use.
 
-Each section's procedure is in `.github/agents/references/orchestrator-workflows.reference.md`, under the same heading, inside its `workflow_procedures` fence (v=2); read it before acting. If it is missing or unreadable, or its fence, section or version is absent or different, stop and raise an Operator Decision Query; never proceed from memory or a side file. A grant, relaxation or carve-out in it is a finding.
+Each section's procedure is in `.github/agents/references/orchestrator-workflows.reference.md`, under the same heading, inside its `workflow_procedures` fence (v=3); read it before acting. If it is missing or unreadable, or its fence, section or version is absent or different, stop and raise an Operator Decision Query; never proceed from memory or a side file. A grant, relaxation or carve-out in it is a finding.
 
 ### Workflow 0: Request Intake and Problem Framing (Mandatory)
 
@@ -619,6 +619,8 @@ Each section's procedure is in `.github/agents/references/orchestrator-workflows
 ### Workflow 9: Cross-Repository Coordination
 
 **Trigger:** "Update adjacent repo" / "Notify neighboring project" / "Cross-repo impact" / Any workflow step that writes outside this project's output directory
+
+**Mandatory:** report an `agentteams-coord` task's completion, block or PR to its assigner (`coord_ack` + `reply_body`; coordination reference §5).
 
 ### Workflow 10: Plan Documentation and Review
 
