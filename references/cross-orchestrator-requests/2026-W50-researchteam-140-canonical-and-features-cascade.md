@@ -4,7 +4,7 @@ date: 2026-12-07
 week: 2026-W50
 from: infrastructure-management
 to: researchteam
-status: open
+status: closed
 ---
 
 # Cross-Orchestrator Request: Upgrade `researchteam` to `agentteams 1.4.0`, Canonical Sync Hub, and Uniform Features Cascade
@@ -12,7 +12,7 @@ status: open
 - **From:** `infrastructure-management` (`infrastructureManagement`)
 - **To:** `researchteam` orchestrator (`researchteam`)
 - **Date:** 2026-12-07
-- **Status:** `open`
+- **Status:** `closed` (completed 2026-12-15, bus `20261215T132343Z-19fa0cd4`; front matter closed 2026-12-19)
 
 > **Scrubbed copy (researchteam, 2026-12-11):** local checkout paths were replaced by repository names before this
 > file was committed (Rule S-8; operator's ruling, publish scrubbed). Nothing else was changed.

@@ -25,7 +25,7 @@ pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchtea
 pip install "researchteam[research] @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.0"
 ```
 
-These install the signed `v1.7.0` tag, the newest stable release (the 1.7 line, which pins agentteams `v1.7.0`).
+These install the signed `v1.7.0` tag, the newest stable release (the 1.7 line, which pins agentteams `v1.7.1`).
 A repository on an older line installs that line's newest tag instead (`v1.6.N` down to `v1.0.N`). For a verified install (a separate checkout of the tag, its
 signature checked with repository config neutralised), see researchteam `docs/CONTRIBUTING.md`, "Using researchteam".
 

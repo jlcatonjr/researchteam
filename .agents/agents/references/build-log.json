@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.7.0",
+  "agentteams_version": "1.7.1",
   "agentteams_source": {
     "kind": "vcs-pin",
-    "commit": "4cb47776574e6cd86823791ece74527eb6b0be51",
+    "commit": "02102ddd77b80a412d1a3147f60b01837c69b884",
     "branch": null,
     "dirty": false,
     "on_remote": null
   },
-  "generated_at": "2026-12-19T11:58:58.604886+00:00",
+  "generated_at": "2026-12-19T17:33:51.712544+00:00",
   "project_name": "ResearchTeam",
   "framework": "antigravity",
   "project_type": "research",
@@ -35,11 +35,7 @@
     "main-analysis",
     "conclusion"
   ],
-  "files_written": [
-    ".agents/agents/visual-designer.md",
-    ".agents/rules/agentteams-antigravity-runtime.md",
-    ".agents/rules/agentteams-orchestrator-bridge.md"
-  ],
+  "files_written": [],
   "manual_required": 3,
   "template_hashes": {
     "universal/orchestrator.template.md": "097232960a19730d",
@@ -626,37 +622,26 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "76620ceada93572e",
+  "manifest_fingerprint": "8405694ade82e5aa",
   "fingerprint_algo_version": 2,
   "file_hashes": {
-    "visual-designer.md": "d66cdeb37083b7e1",
-    "../rules/agentteams-antigravity-runtime.md": "1a1ba122c060e443",
-    "../rules/agentteams-orchestrator-bridge.md": "76d933af6bb4ed03",
-    "references/security-vulnerability-watch.reference.md": "59d3ede47d263700",
-    "references/security-vulnerability-watch.json": "b59091e3e6579649",
-    "references/orchestrator-workflows.reference.md": "2937d1d22098514a",
-    "references/framework-watch.reference.md": "85d5456974388cfc",
-    "references/cross-agent-coordination.reference.md": "6fffdf131affaadf",
-    "references/branch-lifecycle.reference.md": "eedfd88f8ca8940d",
-    "references/sandbox-handoff.reference.md": "130089907af0a94d",
-    "../../AGENTS.md": "a8027f8e989ebe52",
-    "orchestrator.md": "bc23cb9252a7b44b",
-    "security.md": "ca39f8cb35347536",
-    "agent-updater.md": "de600fbf558e254b",
-    "repo-liaison.md": "04301691eac04ab6",
-    "pr-manager.md": "b32d305ebd689d93",
-    "../hooks.agentteams.example.json": "4fe93b22b0858335",
-    "../mcp_config.agentteams.json": "ab64749db46af6c3",
+    "references/security-vulnerability-watch.reference.md": "3b3bad97952eefca",
+    "references/security-vulnerability-watch.json": "1beb99ca8e73169f",
+    "../../AGENTS.md": "21ba6e53b2eb24fb",
     "../skills/tool-pandoc/SKILL.md": "374c1a8840fa7001",
     "references/retrieval-integration.reference.md": "64287ba420232229",
     "references/retrieval-trigger-contract.reference.md": "5d7c73c524a48061",
+    "orchestrator.md": "bc23cb9252a7b44b",
     "navigator.md": "521f5d52e8563cac",
+    "security.md": "ca39f8cb35347536",
     "code-hygiene.md": "959a3cba9661b9e3",
     "adversarial.md": "822a6814cf4acf63",
     "conflict-auditor.md": "50393b816ac7de58",
     "conflict-resolution.md": "75d1147c4ae792ee",
     "cleanup.md": "12548e8a574eb843",
+    "agent-updater.md": "de600fbf558e254b",
     "agent-refactor.md": "e24cf4962995a03a",
+    "repo-liaison.md": "04301691eac04ab6",
     "git-operations.md": "b70fe4373a6a6f28",
     "work-summarizer.md": "32502db3843c42b0",
     "primary-producer.md": "05ea6312fd9e8f41",
@@ -666,6 +651,7 @@
     "format-converter.md": "db1c716182aadc47",
     "reference-manager.md": "3a81daadb725cb4a",
     "output-compiler.md": "0d5f76ee94717a9b",
+    "visual-designer.md": "d66cdeb37083b7e1",
     "retrieval-integrator.md": "a29ee12f3e5dbcf5",
     "research-analyst.md": "b8ceec9211fb5579",
     "tool-doc-researcher.md": "df26c690d9af471b",
@@ -686,21 +672,14 @@
     "conclusion-expert.md": "00a93af2607aa85d",
     "SETUP-REQUIRED.md": "5996147c4b9d3430",
     "content-enricher.md": "d012a130c82c6051",
+    "../rules/agentteams-antigravity-runtime.md": "1a1ba122c060e443",
+    "../rules/agentteams-orchestrator-bridge.md": "76d933af6bb4ed03",
     "references/pipeline-graph.md": "8ceca1ec14af245a"
   },
   "front_matter_baseline": {
-    "visual-designer.md": {
-      "name": "visual-designer",
-      "description": "\"Visual Designer \u2014 ResearchTeam (visual-designer)\"",
-      "tools": "\n  - read_file\n  - edit_file\n  - write_file\n  - run_command",
-      "subagent": "true",
-      "commandExecutionPolicy": "sandbox"
-    },
-    "../rules/agentteams-antigravity-runtime.md": {
-      "trigger": "always_on"
-    },
-    "../rules/agentteams-orchestrator-bridge.md": {
-      "trigger": "always_on"
+    "../skills/tool-pandoc/SKILL.md": {
+      "name": "tool-pandoc",
+      "description": "\"Pandoc operational reference in ResearchTeam \u2014 configuration, API surface, invocation, and verification. Consult when working with Pandoc.\""
     },
     "orchestrator.md": {
       "name": "orchestrator",
@@ -709,44 +688,19 @@
       "mainAgent": "true",
       "commandExecutionPolicy": "sandbox"
     },
-    "security.md": {
-      "name": "security",
-      "description": "\"Security \u2014 ResearchTeam (security)\"",
-      "tools": "\n  - read_file",
-      "subagent": "true",
-      "commandExecutionPolicy": "off"
-    },
-    "agent-updater.md": {
-      "name": "agent-updater",
-      "description": "\"Agent Updater \u2014 ResearchTeam (agent-updater)\"",
-      "tools": "\n  - edit_file\n  - write_file\n  - read_file\n  - run_command\n  - invoke_subagent",
-      "subagent": "true",
-      "commandExecutionPolicy": "sandbox"
-    },
-    "repo-liaison.md": {
-      "name": "repo-liaison",
-      "description": "\"Repo Liaison \u2014 ResearchTeam (repo-liaison)\"",
-      "tools": "\n  - read_file\n  - edit_file\n  - write_file\n  - run_command\n  - invoke_subagent",
-      "subagent": "true",
-      "commandExecutionPolicy": "sandbox"
-    },
-    "pr-manager.md": {
-      "name": "pr-manager",
-      "description": "\"Pr Manager \u2014 ResearchTeam (pr-manager)\"",
-      "tools": "\n  - read_file\n  - run_command",
-      "subagent": "true",
-      "commandExecutionPolicy": "sandbox"
-    },
-    "../skills/tool-pandoc/SKILL.md": {
-      "name": "tool-pandoc",
-      "description": "\"Pandoc operational reference in ResearchTeam \u2014 configuration, API surface, invocation, and verification. Consult when working with Pandoc.\""
-    },
     "navigator.md": {
       "name": "navigator",
       "description": "\"Navigator \u2014 ResearchTeam (navigator)\"",
       "tools": "\n  - read_file\n  - run_command",
       "subagent": "true",
       "commandExecutionPolicy": "sandbox"
+    },
+    "security.md": {
+      "name": "security",
+      "description": "\"Security \u2014 ResearchTeam (security)\"",
+      "tools": "\n  - read_file",
+      "subagent": "true",
+      "commandExecutionPolicy": "off"
     },
     "code-hygiene.md": {
       "name": "code-hygiene",
@@ -783,12 +737,26 @@
       "subagent": "true",
       "commandExecutionPolicy": "sandbox"
     },
+    "agent-updater.md": {
+      "name": "agent-updater",
+      "description": "\"Agent Updater \u2014 ResearchTeam (agent-updater)\"",
+      "tools": "\n  - edit_file\n  - write_file\n  - read_file\n  - run_command\n  - invoke_subagent",
+      "subagent": "true",
+      "commandExecutionPolicy": "sandbox"
+    },
     "agent-refactor.md": {
       "name": "agent-refactor",
       "description": "\"Agent Refactor \u2014 ResearchTeam (agent-refactor)\"",
       "tools": "\n  - edit_file\n  - write_file\n  - read_file\n  - invoke_subagent",
       "subagent": "true",
       "commandExecutionPolicy": "off"
+    },
+    "repo-liaison.md": {
+      "name": "repo-liaison",
+      "description": "\"Repo Liaison \u2014 ResearchTeam (repo-liaison)\"",
+      "tools": "\n  - read_file\n  - edit_file\n  - write_file\n  - run_command\n  - invoke_subagent",
+      "subagent": "true",
+      "commandExecutionPolicy": "sandbox"
     },
     "git-operations.md": {
       "name": "git-operations",
@@ -853,6 +821,13 @@
       "subagent": "true",
       "commandExecutionPolicy": "sandbox"
     },
+    "visual-designer.md": {
+      "name": "visual-designer",
+      "description": "\"Visual Designer \u2014 ResearchTeam (visual-designer)\"",
+      "tools": "\n  - read_file\n  - edit_file\n  - write_file\n  - run_command",
+      "subagent": "true",
+      "commandExecutionPolicy": "sandbox"
+    },
     "retrieval-integrator.md": {
       "name": "retrieval-integrator",
       "description": "\"Retrieval Integrator \u2014 ResearchTeam (retrieval-integrator)\"",
@@ -908,46 +883,23 @@
       "tools": "\n  - read_file\n  - edit_file\n  - write_file",
       "subagent": "true",
       "commandExecutionPolicy": "off"
+    },
+    "../rules/agentteams-antigravity-runtime.md": {
+      "trigger": "always_on"
+    },
+    "../rules/agentteams-orchestrator-bridge.md": {
+      "trigger": "always_on"
     }
   },
   "front_matter_baseline_version": 2,
   "fence_baseline": {
-    "visual-designer.md": {
-      "content": "deb782340ae31e6db9a8a322d90d790eaaced0f266b6ff74c09b2def0a655a31"
-    },
-    "../rules/agentteams-antigravity-runtime.md": {
-      "content": "7b52ad5e08a7ffc4d4c3521a52ce492c54eb9e2095368e4d92727e3387574b20"
-    },
-    "../rules/agentteams-orchestrator-bridge.md": {
-      "content": "8943565881353f7898fdadf676ef973f3a94f704e58b3bcde40a3af25c593550"
-    },
     "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "8112a102031ffd903c50e294afe221f37671678b57d24d570ec4db82c9e99971",
+      "threat_data": "5d845073c1c16699631f773e0de5ad9f94c4ef7e23df2bea2e7c109b932a397d",
       "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
-    },
-    "references/orchestrator-workflows.reference.md": {
-      "workflow_procedures": "f0274149a6ffb12ed9fdedec6cf70f50065579e81df42933a4bb37977055f175"
-    },
-    "references/framework-watch.reference.md": {
-      "framework_data": "50908710786507c04542ef94845ff343759025aeb4ac0522bedb2b5191b2061f",
-      "operational_integration_process": "157d0f536d83f2a774e8b4520699ed625464572a33f1eb05f8e57498b91e1361",
-      "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
-    },
-    "references/cross-agent-coordination.reference.md": {
-      "coordination_overview": "5d19025f2b482320dc619f69f1b0e4bc0d275c9c6e8dc9bc8bd1cbb3e4332af3",
-      "bilateral_handoff_protocol": "d689fc25c673c9e6e17f700d82eb4a1ff66d3714aa79879f2cdbc2542ae8216e",
-      "bounded_listeners_security": "6a9d7a9ed42b9ae0f9bf2829ddd8c1a65372e331cc5e29d06f7a53f1b8eef922",
-      "project_coordination_notes": "cb0921a52ffeb844e9821c9621a075dd84a5b3f081488c331b64b821cf24e7e9"
-    },
-    "references/branch-lifecycle.reference.md": {
-      "branch_lifecycle": "1056a7270c67e68ea1f178b2a9af5a7908c706bd632bf7df876324be12bf6f90"
-    },
-    "references/sandbox-handoff.reference.md": {
-      "sandbox_handoff": "d509b789c21140ee725411d93d3703594125b23789b99451f4ce3db32f2f388d"
     },
     "../../AGENTS.md": {
       "project_overview": "07dcb3e732c748cc1c71e38b9d2f3e570325f2c2bf036d5f02accf6571a092fa",
-      "agent_team": "5a327c13ff3a39ff15a8e027e918543c6042f04a66cbd76379c1debe908c8636",
+      "agent_team": "a508a2387df6ff6b7b1c34fd394b98a627a90e18fa11b4808b562af48503f270",
       "tone_and_style": "e85bcf6dcef7ec02fae42945faad024377a611391f7a35765e6f38db86360043",
       "authority_hierarchy": "5ca16ab8402b9373f111ec96d2e4eb4324ea82c36aa4b5fafeb806921ed3aa01",
       "constitutional_core": "8896ee5fe6cdad80af39a7de4b5a73f3da7d98efaf5f0b7db4f3fbc7b41a6f17",
@@ -955,39 +907,10 @@
       "governed_workspace_term": "e42c6e6c9617ea537ff782508f2707cfd0730178b6e9be5d33f2fb99b483c4f1",
       "source_repositories": "b10e007e80c76272b9e8a84eedb709a8810bbbf817756e1317fc50ab2c10e6cb",
       "toolchain_group_rule": "b298e556b034532ccb790b7180c8ebf0d9034240d11f636e334ffbda126b425d",
-      "github_management_rule": "75b73d6e301c13aaaec4229cc858a956dff7d0f45db269fe143ed488e6b3e943",
+      "github_management_rule": "5adb88229e3a03eb767f756320f653d0e691b00e351cab8a0984ca4db54672d5",
       "dev_merge_rule": "9538aedf6db1ab410c94ce1dc4234a77b8a3907b7b2148ca5c8baf91074a731f",
       "session_work_rule": "b622a09dc0d10d9185e13e863087bc3c3d2d03e9c49ae83be81cc4ca67f02bba",
       "antigravity_runtime": "403883ef3611ea654b1edce489440314435eaca9bcd459e1c4cb9bb2057c1841"
-    },
-    "orchestrator.md": {
-      "constitutional_core": "890cb796cf51428314facd54cde5c6cd4770cbfb49c88ee4afe26ab83b577870",
-      "authority_hierarchy": "461a7ca343b3706e95d8cf54ac3307c4e790827744ca5e9200e531d1d5d4f631",
-      "routing_table_rows": "29ef52d571a5cea62d7cef4c30ac02cad045620ba2dd586046bd9f667867b825",
-      "update_compatibility_source_pack": "14e3cf0ea9be7230d6e34da789a9674b32b5a34f011d61202ef0a33a7af414d3",
-      "available_workflows": "bb1858394847ee588e6591a871bb24f05d34bf6aceb7ecbeb541f90adb6dc786"
-    },
-    "security.md": {
-      "security_authority": "f5c4fee8bdc57380e24f5c9abefc68aee4e17d0caaa59555f050f87df3f0db4b",
-      "invariant_core": "ff22ac3ecdf1e94935ebec4ef2960946be13a0362b416ada020c97065d6e8f87",
-      "security_rules_invariant": "1506fd17ffee88924dc77e683183564c99e983303eeb7df225066d9190ec8739",
-      "threat_intelligence": "b02da22d1f19245950b2103fa4dc14b3bf8695121da29083796a86ac5896ec4a",
-      "security_verdict_contract": "b716341cc2321f62c266f85cae69c7b639cf678396cec2d7ce4b933ea9c0b029"
-    },
-    "agent-updater.md": {
-      "content": "f0d1ee66a6d742dd6b55352e08ee1711f0dc01499237d2ad3ccfad8651efaf14"
-    },
-    "repo-liaison.md": {
-      "purpose": "987b2c23c7acd20cf30cdc058b93851d7e31a6ff16ee8c11c22bf949a373151f",
-      "invariant_core": "11ee3a421de34d2567653140682221671470b77bf96cecc7835dbe6264849745",
-      "protocols": "943b0f7f736ee5348a843d82a6febc91cf9601e0f6dc45f26cec1c54faa0b361",
-      "output_format": "92a7ecbd969c55a1ba9b02c7d56b9e23c4a65d486eeb6a0ae775690d3fbd6a46"
-    },
-    "pr-manager.md": {
-      "invariant_core": "1e0e4ee8ccf278a7ba91f37c0f091175bbda8596df5f902b31b0c643433a53ea",
-      "github_access": "69c970dd6f2b98fffa0d5b7a37f071b3314ab0f5f291e9a8e45adef86113d640",
-      "disposition_prompt": "9b0109b01b239af017bd94faba87142e6af77a6e98d82fc1bbd14273da220535",
-      "output_contract": "4d446c484a0cf42a0e4c8c3d861dffc3547d9c72d0c8a5800913d7a09ad9fd49"
     },
     "../skills/tool-pandoc/SKILL.md": {
       "key_api_surface": "98446aeef126997088239164244a7a350b2354dcf0ab94a6368fe23b9b02e2c6",
@@ -1000,11 +923,25 @@
     "references/retrieval-trigger-contract.reference.md": {
       "content": "5d7c73c524a48061dafecc7259f3307cf0b1f3251ad82c1a786309ac0f030f1c"
     },
+    "orchestrator.md": {
+      "constitutional_core": "890cb796cf51428314facd54cde5c6cd4770cbfb49c88ee4afe26ab83b577870",
+      "authority_hierarchy": "461a7ca343b3706e95d8cf54ac3307c4e790827744ca5e9200e531d1d5d4f631",
+      "routing_table_rows": "29ef52d571a5cea62d7cef4c30ac02cad045620ba2dd586046bd9f667867b825",
+      "update_compatibility_source_pack": "14e3cf0ea9be7230d6e34da789a9674b32b5a34f011d61202ef0a33a7af414d3",
+      "available_workflows": "bb1858394847ee588e6591a871bb24f05d34bf6aceb7ecbeb541f90adb6dc786"
+    },
     "navigator.md": {
       "invariant_core": "b8cc59358e894d91018192def09886af7146bc439ffd36cb49c5a99b2e404cd2",
       "workstream_source_map": "552a7f33f6ea6ce73160e238fa18016bb11c4cc93dca53f57121f874f1ee0132",
       "invariant_rules": "9f02cd5b924adde05a397c1b80f155200b00f523ebc2e4ddce10fc55dffb80bd",
       "code_index_consultation": "560588e20a4a7fccd2004323c8aa94422d41e8aa7ebf8ff48ab7dcbc5142ff41"
+    },
+    "security.md": {
+      "security_authority": "f5c4fee8bdc57380e24f5c9abefc68aee4e17d0caaa59555f050f87df3f0db4b",
+      "invariant_core": "ff22ac3ecdf1e94935ebec4ef2960946be13a0362b416ada020c97065d6e8f87",
+      "security_rules_invariant": "1506fd17ffee88924dc77e683183564c99e983303eeb7df225066d9190ec8739",
+      "threat_intelligence": "b02da22d1f19245950b2103fa4dc14b3bf8695121da29083796a86ac5896ec4a",
+      "security_verdict_contract": "b716341cc2321f62c266f85cae69c7b639cf678396cec2d7ce4b933ea9c0b029"
     },
     "code-hygiene.md": {
       "content": "05e0b187a2cb6020f7ae512a39dbbf4715910e1fdaaf24736d34d9b40b778b84"
@@ -1033,8 +970,17 @@
     "cleanup.md": {
       "content": "ad33b5a2257802886d94ae729a437f0798853a211badf86a4292db4cc97a3f45"
     },
+    "agent-updater.md": {
+      "content": "f0d1ee66a6d742dd6b55352e08ee1711f0dc01499237d2ad3ccfad8651efaf14"
+    },
     "agent-refactor.md": {
       "content": "2860e8c4161bc600f44252ddf5afb9c345a37e154a1760ace204a29d725d14a7"
+    },
+    "repo-liaison.md": {
+      "purpose": "987b2c23c7acd20cf30cdc058b93851d7e31a6ff16ee8c11c22bf949a373151f",
+      "invariant_core": "11ee3a421de34d2567653140682221671470b77bf96cecc7835dbe6264849745",
+      "protocols": "943b0f7f736ee5348a843d82a6febc91cf9601e0f6dc45f26cec1c54faa0b361",
+      "output_format": "92a7ecbd969c55a1ba9b02c7d56b9e23c4a65d486eeb6a0ae775690d3fbd6a46"
     },
     "git-operations.md": {
       "content": "52b7b24a948ba661b4d3c7e504569ee350e70df6392f8ecd8eb5f2b8dcf7848b"
@@ -1073,6 +1019,9 @@
     },
     "output-compiler.md": {
       "content": "2e2ec1b2aeb73ca442c980d2115c3aba782fbaf939a8f9571315387dcdea3e74"
+    },
+    "visual-designer.md": {
+      "content": "deb782340ae31e6db9a8a322d90d790eaaced0f266b6ff74c09b2def0a655a31"
     },
     "retrieval-integrator.md": {
       "invariant_core": "c6e2ebd81a8bf4709f2e941bc865ef0e063a86a8c87d85e9eee3ae26db803205",
@@ -1157,6 +1106,12 @@
     },
     "content-enricher.md": {
       "content": "afc540546833631aa7702c6cf8685eb5872e54de28cff0e34b85b5ee52d7d779"
+    },
+    "../rules/agentteams-antigravity-runtime.md": {
+      "content": "7b52ad5e08a7ffc4d4c3521a52ce492c54eb9e2095368e4d92727e3387574b20"
+    },
+    "../rules/agentteams-orchestrator-bridge.md": {
+      "content": "8943565881353f7898fdadf676ef973f3a94f704e58b3bcde40a3af25c593550"
     },
     "references/pipeline-graph.md": {
       "content": "8ceca1ec14af245a253438923cc4ef9908cc1d6a9487d06cf330bf9bc2867b51"

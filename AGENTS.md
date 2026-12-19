@@ -317,6 +317,7 @@ question.
   `strict` moved; a ruleset; no admin token) restarts at the dry run or becomes a handoff. Never edit the proposal and
   never call the branch-protection or ruleset API directly. `--restore` follows the same steps.
 - **Tokens.** Use the credentials `gh` already holds. Never print, paste or log a token.
+- **Auto-merge on green CI (default on, `auto_merge_on_green_ci`).** For a same-repo, non-draft PR whose required checks are all green (`COMPLETED`/`SUCCESS`) with zero protected governance hits (`github_management.protected_governance_hits`: workflows, scripts, packaging, hooks, enforcement), `@git-operations` proceeds straight to `gh pr merge <n> --match-head-commit <sha>` (`--merge` on release PRs; never `--admin`/`--auto`/`--delete-branch`); the gate still decides, and protected-governance/fork/vulnscan PRs and `release_required_checks --apply` still need live approval.
 <!-- AGENTTEAMS:END github_management_rule -->
 
 <!-- AGENTTEAMS:BEGIN dev_merge_rule v=1 -->
