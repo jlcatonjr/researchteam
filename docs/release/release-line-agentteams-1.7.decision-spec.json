@@ -2,7 +2,7 @@
   "timestamp": "2026-12-19",
   "date": "2026-12-19",
   "requesting_agent": "security",
-  "author": "operator",
+  "author": "security",
   "key_id": "opr-2026-11",
   "action_reviewed": "release-line-agentteams-1.7",
   "verdict": "PASS",
