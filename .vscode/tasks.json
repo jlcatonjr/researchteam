@@ -26,6 +26,21 @@
       "detail": "AGENTTEAMS"
     },
     {
+      "label": "script: build_docs_site",
+      "type": "shell",
+      "command": "bash scripts/build_docs_site.sh",
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": [],
+      "detail": "AGENTTEAMS"
+    },
+    {
       "label": "script: check_historical_context",
       "type": "shell",
       "command": "bash scripts/check_historical_context.sh",

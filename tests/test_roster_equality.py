@@ -60,10 +60,10 @@ AGENTS_MD_KNOWN_GAP = frozenset(
     }
 )
 
-# `.agents/agents/` is a tracked, generated folder (Google Antigravity interop) that the pin does not list. It was
-# last rendered before these agents joined the hub. The sibling `.agents/*.md` files hold the full roster.
+# `.agents/agents/` is a tracked, generated folder (Google Antigravity) that the pin does not list. Re-rendering
+# it under agentteams 1.7.0 added `visual-designer`; the sibling `.agents/*.md` files hold the full roster.
 DOT_AGENTS_AGENTS_KNOWN_GAP = frozenset(
-    {"interpretation-advisor", "team-builder", "tool-pandoc", "visual-designer", "workstream-expert"}
+    {"interpretation-advisor", "team-builder", "tool-pandoc", "workstream-expert"}
 )
 
 # Tracked folders outside the pin: (folder, suffix, known gap). Checked only when the folder exists.

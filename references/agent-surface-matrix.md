@@ -41,11 +41,11 @@
 | `tool-doc-researcher` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `tool-pandoc` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | `topic-scoping-expert` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `visual-designer` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| `visual-designer` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `work-summarizer` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `workstream-expert` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 
-## Gaps (5 of 36 agents)
+## Gaps (4 of 36 agents)
 
 ### `interpretation-advisor` — missing on antigravity
 
@@ -64,14 +64,6 @@
 - grok: Read, Edit, Write, Grep, Glob, Bash — may write and run commands (assume so)
 
 ### `tool-pandoc` — missing on antigravity
-
-- claude: Read, Grep, Glob, Edit, Write, Bash — may write and run commands (assume so)
-- copilot: read, edit, search, execute — may write and run commands (assume so)
-- goose: developer, analyze, agentteams_readfs — may write and run commands (assume so)
-- codex: sandbox_mode=workspace-write — may write and run commands (assume so)
-- grok: Read, Edit, Write, Grep, Glob, Bash — may write and run commands (assume so)
-
-### `visual-designer` — missing on antigravity
 
 - claude: Read, Grep, Glob, Edit, Write, Bash — may write and run commands (assume so)
 - copilot: read, edit, search, execute — may write and run commands (assume so)

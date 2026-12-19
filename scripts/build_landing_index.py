@@ -71,11 +71,19 @@ def _clean_md(text: str) -> str:
 
 
 def _resolve_version(pyproject: dict[str, Any]) -> str:
-    """Resolve package version from pyproject.toml or the latest vX.Y.Z git tag."""
+    """Resolve package version from pyproject.toml, CHANGELOG.md, or the latest vX.Y.Z git tag."""
     project = pyproject.get("project", {})
     static_ver = project.get("version")
     if isinstance(static_ver, str) and static_ver.strip():
         return static_ver.strip()
+    changelog = REPO_ROOT / "CHANGELOG.md"
+    if changelog.is_file():
+        versions = [
+            tuple(int(p) for p in m.groups())
+            for m in re.finditer(r"^## (\d+)\.(\d+)\.(\d+) \(tag `v\1\.\2\.\3`", changelog.read_text(encoding="utf-8"), re.M)
+        ]
+        if versions:
+            return "%d.%d.%d" % max(versions)
     try:
         res = subprocess.run(
             ["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"],
@@ -89,7 +97,7 @@ def _resolve_version(pyproject: dict[str, Any]) -> str:
             return tag[1:] if tag.startswith("v") else tag
     except OSError:
         pass
-    return "1.6.2"
+    return "1.7.0"
 
 
 def _infer_kind(section: str, raw_sig: str) -> str:

@@ -10,7 +10,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -m agentteams.coord hook-check --team researchteam --dir references/cross-orchestrator-requests --workspace .",
+            "command": "B=\"$HOME/.agentteams/bus\"; W=\"$B/.notify/researchteam.json\"; S=\"$B/.notify/researchteam.hook-seen\"; if [ -f \"$W\" ] && [ -f \"$S\" ]; then Q=$(sed -n 's/^{\"pending\":0,\"seq\":\\([0-9][0-9]*\\)[,}].*/\\1/p' \"$W\" 2>/dev/null); if [ -n \"$Q\" ] && [ \"$Q\" = \"$(cat \"$S\" 2>/dev/null)\" ] && [ -z \"$(find \"references/cross-orchestrator-requests\" \"$B/researchteam/new\" -newer \"$S\" 2>/dev/null | head -n 1)\" ]; then exit 0; fi; fi; python3 -m agentteams.coord hook-check --team researchteam --dir references/cross-orchestrator-requests --workspace .",
             "timeout": 10
           }
         ]

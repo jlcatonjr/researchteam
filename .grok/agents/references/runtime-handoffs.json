@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "framework": "claude",
+  "framework": "grok",
   "project_name": "ResearchTeam",
   "agents": [
     {
@@ -22,12 +22,6 @@
           "label": "Repair Cohesion",
           "agent": "cohesion-repairer",
           "prompt": "A deliverable section has structural cohesion failures. Provide the file and section.",
-          "send": false
-        },
-        {
-          "label": "Enforce Style / Standards",
-          "agent": "style-guardian",
-          "prompt": "A deliverable is ready for style audit. Provide the file path.",
           "send": false
         },
         {
@@ -396,12 +390,6 @@
       "agent": "primary-producer",
       "handoffs": [
         {
-          "label": "Style Audit",
-          "agent": "style-guardian",
-          "prompt": "Draft is ready for style audit.",
-          "send": false
-        },
-        {
           "label": "Cohesion Audit",
           "agent": "cohesion-repairer",
           "prompt": "Draft is ready for cohesion audit.",
@@ -443,12 +431,6 @@
           "send": false
         },
         {
-          "label": "Route Style Issues",
-          "agent": "style-guardian",
-          "prompt": "Style deviations flagged in audit.",
-          "send": false
-        },
-        {
           "label": "Return to Orchestrator",
           "agent": "orchestrator",
           "prompt": "Quality audit complete. See findings.",
@@ -459,12 +441,6 @@
     {
       "agent": "cohesion-repairer",
       "handoffs": [
-        {
-          "label": "Style Audit After Repairs",
-          "agent": "style-guardian",
-          "prompt": "Cohesion repairs complete. Run style audit on edited sections.",
-          "send": false
-        },
         {
           "label": "Quality Re-Check",
           "agent": "quality-auditor",
