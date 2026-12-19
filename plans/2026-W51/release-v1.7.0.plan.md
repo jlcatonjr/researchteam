@@ -3,8 +3,8 @@ type: plan
 date: 2026-12-19
 week: 2026-W51
 topic: pin agentteams v1.7.0, audit PRs 395 and 394, and prepare researchteam v1.7.0
-state: open
-outcome:
+state: closed
+outcome: researchteam v1.7.0 signed at 606bbaea (tag OID 448e0ff5) on release/1.7 pinning final agentteams v1.7.1 (02102ddd); PRs #395, #394, #400, #402 merged; #396, #401 closed; IM, agentteams, orthodoxllm, and baseagent notified.
 supersedes: plans/2026-W51/pin-agentteams-v1.6.2.plan.md
 ---
 

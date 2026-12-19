@@ -3,8 +3,8 @@ type: plan
 date: 2026-12-16
 week: 2026-W51
 topic: a review page that shows a study's open errors (row S5r of the survey toolkit completion plan)
-state: open
-outcome:
+state: closed
+outcome: merged as 9c63abc (PR #394) on 2026-12-19 and shipped in researchteam v1.7.0; OrthodoxLLM notified.
 supersedes:
 ---
 
