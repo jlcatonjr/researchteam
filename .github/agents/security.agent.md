@@ -51,7 +51,7 @@ Runtime enforcement also consumes machine-readable freshness metadata from the s
 
 ---
 
-<!-- AGENTTEAMS:BEGIN security_rules_invariant v=34 -->
+<!-- AGENTTEAMS:BEGIN security_rules_invariant v=35 -->
 ### Mandatory Review Triggers
 
 | Trigger | Risk Category |
@@ -229,6 +229,7 @@ none of them is out of scope for this rule entirely, regardless of how novel it 
 - ✅ For install pathways, the artifact itself must also clear Rule S-10 (known-vulnerability
   search + release cooldown + latest stable release) — S-9 verifies the pathway and identity,
   S-10 vets the release
+- **Operator script check:** Operator scripts must pass `python -m agentteams.sandbox_handoff check` before `@security` review.
 
 *Detail:* before ruling here, read § Rule S-9 of `.github/agents/references/security-rules-detail.reference.md`; if it is missing or unreadable, or its `security_rules_detail` fence is absent, return HALT `RULE DETAIL UNAVAILABLE`.
 
@@ -268,7 +269,7 @@ vets the pathway; this rule vets the release.
   known vulnerability, no OSV `MAL-*` entry) and Rule S-9's identity check. Everything else in
   the change stays under both rules
 - ⚠️ **First-party toolchain group — the 14-day cooldown does not apply** to releases of these
-  repositories: `jlcatonjr/agentteams`, `jlcatonjr/baseagent`, `jlcatonjr/mathagents`. A repository is named here only when the operator's signed toolchain-group
+  repositories: none for this project, so the cooldown applies to every release. A repository is named here only when the operator's signed toolchain-group
   file (`.agentteams/toolchain-group.json`; the constitution's "First-party toolchain group") covers this workspace, or, during migration,
   a signed per-repository decision still does; in a workspace without decision signing, the brief's
   `s10_cooldown_exempt_repos` names them. A brief edit alone exempts nothing in a governed workspace (see the constitution).
