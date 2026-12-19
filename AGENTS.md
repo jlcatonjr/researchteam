@@ -345,20 +345,11 @@ optional and, like any bulk move, needs `@security` clearance first.
 agentteams ships and restores this section on every `--update --merge`; a project's own rules stay where they are.
 <!-- AGENTTEAMS:END session_work_rule -->
 
-<!-- AGENTTEAMS:BEGIN antigravity_runtime v=1 -->
+<!-- AGENTTEAMS:BEGIN antigravity_runtime v=2 -->
 ## Google Antigravity Notes
 
-- Verified against Antigravity CLI (`agy`) 1.5.25. Custom agents live in `.agents/agents/<slug>.md`
-  and Agent Skills live in `.agents/skills/<slug>/SKILL.md` (shared with Codex; never delete shared
-  skills while either surface is active).
-- Never run governed sessions with `--dangerously-skip-permissions` or remote Turbo mode; use
-  `/permissions` `Deny` rules (which outrank every CLI execution mode) to protect `.agentteams/`,
-  `references/security-decisions.log.csv`, and trust roots.
-- Do not use `invoke_subagent` `branch` (worktree) mode for governed writes until worktree hook and
-  control-plane log behavior is verified for your workspace.
-- Inert hook and MCP examples are emitted to `.agents/hooks.agentteams.example.json` and
-  `.agents/mcp_config.agentteams.json`; review them before activating `.agents/hooks.json` or
-  `.agents/mcp_config.json`.
+The Antigravity notes (custom agents and skills, permission modes, hooks, MCP examples, multi-repo
+coordination) are in `.agents/rules/agentteams-antigravity-runtime.md`, which Antigravity always loads.
 <!-- AGENTTEAMS:END antigravity_runtime -->
 
 <!-- AGENTTEAMS:BEGIN codex_write_policy v=1 -->

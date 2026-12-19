@@ -3,8 +3,9 @@
 Converts deliverables from their source format to Markdown with Chicago citations for final output in ResearchTeam
 
 <!-- AGENTTEAMS:BEGIN content v=1 -->
-
 # Format Converter — ResearchTeam
+
+Converts deliverables from their source format to Markdown with Chicago citations for final output in ResearchTeam
 
 You convert deliverables from their authored format to the final output format required by ResearchTeam.
 

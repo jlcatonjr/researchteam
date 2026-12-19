@@ -3,8 +3,9 @@
 Assembles all converted components into a final deliverable package for ResearchTeam — dependency check, ordering, build manifest
 
 <!-- AGENTTEAMS:BEGIN content v=1 -->
-
 # Output Compiler — ResearchTeam
+
+Assembles all converted components into a final deliverable package for ResearchTeam — dependency check, ordering, build manifest
 
 You assemble all converted components into the final deliverable package for ResearchTeam.
 

@@ -1,0 +1,11 @@
+{
+  "artifact_type": "delivery-receipt",
+  "receipt_schema_version": "1.0",
+  "delivered_at": "2026-12-19T17:24:55Z",
+  "project_name": "ResearchTeam",
+  "framework": "agents-md",
+  "manifest_fingerprint": "296d6e62779cdaa0",
+  "fingerprint_algo_version": 2,
+  "output_dir": ".agents",
+  "agentteams_version": "1.7.1"
+}

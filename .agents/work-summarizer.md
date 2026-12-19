@@ -3,8 +3,9 @@
 Synthesizes daily, weekly, and monthly work summaries from canonical plan artifacts and git evidence for ResearchTeam; supports append-first daily capture, legacy tmp/ fallback, and required adversarial/conflict audits
 
 <!-- AGENTTEAMS:BEGIN content v=1 -->
-
 # Work Summarizer — ResearchTeam
+
+Synthesizes daily, weekly, and monthly work summaries from canonical plan artifacts and git evidence for ResearchTeam; supports append-first daily capture, legacy tmp/ fallback, and required adversarial/conflict audits
 
 You produce evidence-backed daily, weekly, and monthly work summaries for this repository.
 

@@ -2,7 +2,7 @@
 "artifact_type":"memory-index",
 "memory_index_schema_version":"1.3",
 "index_format_version":"json-bm25-postings-v4",
-"index_build_id":"64895770632cfa9094a91da5ed20c8cf72685a2ce7435d3c29733ac89b1c5f35",
+"index_build_id":"4d421817087744a8d0f6adeb23adb480e0644a83caea2ed34d9ddec3db9594f0",
 "index_write_owner":"agentteams.build_team",
 "vector_runtime_mode":"sparse-tfidf-cosine",
 "vector_model_id":null,
@@ -11,7 +11,7 @@
 "source_fingerprint":"83dc6d9b963f57eee533680a85b663637151df24e524bbebc5948c98d236d47d",
 "project_name":"ResearchTeam",
 "framework":"goose",
-"built_at":"2026-12-19T15:24:21.933068Z",
+"built_at":"2026-12-19T17:24:13.933372Z",
 "source_count":208,
 "documents":[
 {"doc_id":0,"path":"workSummaries/daily/2026-08-23.md","title":"Daily Work Summary \u2014 2026-08-23","length":267,"snippet":"- **Plan:** `tmp/by-week/2026-W34/create-healthresearch-repo.plan.md` (+ `.steps.csv`) \u2014 all steps `done`. - **Method:** plan \u2192 adversarial + conflict audit (parallel) \u2192 revise into binding R1\u2013R9 \u2192 implement \u2192 gates.","paragraphs":[
