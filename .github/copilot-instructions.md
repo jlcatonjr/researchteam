@@ -279,6 +279,7 @@ question.
   `strict` moved; a ruleset; no admin token) restarts at the dry run or becomes a handoff. Never edit the proposal and
   never call the branch-protection or ruleset API directly. `--restore` follows the same steps.
 - **Tokens.** Use the credentials `gh` already holds. Never print, paste or log a token.
+- **Auto-merge on green CI (default on, `auto_merge_on_green_ci`).** For a same-repo, non-draft PR whose required checks are all green (`COMPLETED`/`SUCCESS`) with zero protected governance hits (`github_management.protected_governance_hits`: workflows, scripts, packaging, hooks, enforcement), `@git-operations` proceeds straight to `gh pr merge <n> --match-head-commit <sha>` (`--merge` on release PRs; never `--admin`/`--auto`/`--delete-branch`); the gate still decides, and protected-governance/fork/vulnscan PRs and `release_required_checks --apply` still need live approval.
 <!-- AGENTTEAMS:END github_management_rule -->
 
 <!-- AGENTTEAMS:BEGIN dev_merge_rule v=1 -->
@@ -372,7 +373,7 @@ say so in their first line.
 > `emit`; instruction files do not, so it is declared here. Additions here may extend the
 > Constitutional Rules; they may not weaken the Constitutional Core.
 
-<!-- PROJECTED-RULES:BEGIN source=.claude/CLAUDE.md source-sha256=89106efa6ce9d432796728f6d839d2a1bb09e8b5e01df92bf4359ba62587ff46 copy-sha256=4a0969c563fc32f0595dd5b376d380efffa54a19599b075cb26651693254dba7 mode=copy -->
+<!-- PROJECTED-RULES:BEGIN source=.claude/CLAUDE.md source-sha256=aa899c0967d392b3c2050898b4bde47abb87190cade6fb4dc4557981bb1e5367 copy-sha256=86f40e6cf91f59fd5499a04603bb17e8d2bd078827d4c49a9127a9fa39b5a05c mode=copy -->
 > **Projected from `.claude/CLAUDE.md`** (`## Project-Specific Rules`) by agentteams. Edit the rules there; this block is regenerated on `--update` and by `--sync-project-rules`. Agents missing on this provider are listed in `references/agent-surface-matrix.md`.
 
 - **PS-1 All session work is public (operator ruling, 2026-11-14).** Keep no notes, plans, drafts,
@@ -420,6 +421,10 @@ say so in their first line.
     `scripts/term_index_engine.py` (the engine that calls the loader; operator rulings, 2026-11-24) needs a
     `@security` PASS that names those paths. Without it, the PR is not merged under PS-2. A PR can change its own CI, so CI alone
     is not enough there.
+  - The same holds for a PR that adds a security-relevant file to `layer2_keep` in this repository's `brief.json`
+    (operator ruling, 2026-12-16): the `@security` PASS names each added entry. Security-relevant means the files
+    and folders in `SECURITY_RELEVANT_FILES` and `SECURITY_RELEVANT_PREFIXES` (`researchteam/_manifest.py`). A kept
+    file also misses upstream's security fixes. A PR that takes a name off those lists needs the PASS too.
   - Each such merge commit says "Merged under PS-2 by the agent session" in its body and names the operator's
     approval, so it can be told apart from an operator merge made with the same token.
   - Rulesets protect the repository since 2026-11-14 (read back that day): `main` (PR required, both test
