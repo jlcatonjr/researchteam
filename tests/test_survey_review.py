@@ -449,6 +449,140 @@ def test_usage_errors_exit_2(tmp_path, args):
     assert tree(root) == before
 
 
+# --------------------------------------------------------------------------- open errors (rulings E1, E2 and E4)
+BAD = "bad{},warden-01,harbour,North Quay,quoted,s,Invented,l-1#p1,{},,,,,reported,,p-001,,\n"  # no reporter
+
+
+def unfinished(root, out="review.html"):
+    return run(sr, "--root", str(root), "tidebell", "review.json", "--out", out, "--with-errors")
+
+
+def test_without_errors_the_option_changes_nothing(tmp_path):
+    root = repo(tmp_path)
+    assert review(root)[0] == 0
+    code, out, _ = unfinished(root, "second.html")
+    assert code == 0 and "UNFINISHED" not in out
+    assert page(root) == page(root, "second.html") and "open_errors" not in page_data(page(root))
+
+
+def test_an_unfinished_page_lists_the_errors_and_marks_the_record(tmp_path):
+    root = repo(tmp_path, lambda d: d["items"][0].update(evidence=["ev-001", "bad0"]))
+    clean = repo(tmp_path / "clean")
+    add_rows(root, "".join(BAD.format(i, "a line") for i in range(21)))
+    refused(root, "the evidence file fails its checks; run survey-validate")  # the default stays
+    code, out, err = unfinished(root)
+    assert code == 0 and "UNFINISHED: the page shows 21 open error(s)" in out, out + err
+    data = page_data(page(root))
+    assert data["open_errors"]["count"] == 21
+    [group] = data["open_errors"]["groups"]
+    assert group["count"] == 21 and len(group["first"]) == sr.ERRORS_SHOWN == 20
+    good, bad = (data["evidence"][i] for i in data["items"][0]["evidence"][:2])
+    assert "errors" not in good and len(bad["errors"]) == 1 and bad["errors"][0].startswith(group["rule"] + ": ")
+    assert review(clean)[0] == 0
+    key = page_data(page(clean))["storage_key"]
+    assert data["storage_key"].endswith("-unfinished") and data["storage_key"] != key
+    assert data["export_name"].endswith("-unfinished.json")
+
+
+def test_errors_in_the_codes_file_do_not_refuse_an_unfinished_page(tmp_path):
+    root = repo(tmp_path)
+    codes = root / STUDY_REL / "rows" / "codes-slack_bell.csv"
+    codes.write_text(codes.read_text(encoding="utf-8").replace(",for,A,", ",perhaps,A,"), encoding="utf-8")
+    refused(root, "the evidence file fails its checks")
+    assert unfinished(root)[0] == 0
+    assert page_data(page(root))["open_errors"]["count"] >= 1
+
+
+def test_marks_follow_the_line_a_row_starts_on_and_only_the_evidence_file(tmp_path):
+    root = repo(tmp_path, lambda d: d["items"][0].update(evidence=["ev-001"], evidence_match=["l-1#p1"]))
+    add_rows(root, quoted_row("long", quote="a line\nand another") + BAD.format(0, "a line"))
+    codes = root / STUDY_REL / "rows" / "codes-slack_bell.csv"
+    codes.write_text(codes.read_text(encoding="utf-8").replace(",for,A,", ",perhaps,A,"), encoding="utf-8")
+    assert unfinished(root)[0] == 0
+    data = page_data(page(root))
+    assert any(w.endswith("codes-slack_bell.csv:2") for g in data["open_errors"]["groups"] for w, _m in g["first"])
+    marked = [r["cells"][0] for r in data["evidence"] if "errors" in r]
+    assert marked == ["bad0"]  # reached by a pattern; ev-001, on line 2 as the bad code is, is not marked
+
+
+@pytest.mark.parametrize("name, rule", [("attribution.csv", "unit-unknown"), ("registry.csv", "person-unknown")])
+def test_a_side_file_that_cannot_be_read_does_not_mark_every_record(tmp_path, name, rule):
+    root = repo(tmp_path)
+    path = root / STUDY_REL / "rows" / name
+    path.write_text("extra," + path.read_text(encoding="utf-8"), encoding="utf-8")
+    assert unfinished(root)[0] == 0
+    data = page_data(page(root))
+    assert data["open_errors"]["unread"] == {rule: f"{STUDY_REL}/rows/{name}"}
+    assert rule in {g["rule"] for g in data["open_errors"]["groups"]}
+    assert not any("errors" in r for r in data["evidence"])
+
+
+def test_the_groups_are_ordered_by_count():
+    found = [survey_core.Finding(r, "f:1", "m") for r in ("b", "a", "c", "c")]
+    assert [(g["rule"], g["count"]) for g in sr.error_groups(found)] == [("c", 2), ("a", 1), ("b", 1)]
+
+
+def test_the_script_says_unfinished_on_the_page_beside_the_choices_and_in_the_export():
+    for text in ('(open ? "Unfinished: " : "") + data.title', '(open ? "Unfinished page. " : "")',
+                 "open error(s) in its row files", "codes blind",
+                 "Object.entries(open.unread)", " is missing or could not be read, so every row may show ",
+                 "open ? { unfinished: true, open_errors: open.count } : {}"):
+        assert text in sr.SCRIPT
+
+
+@pytest.mark.parametrize("shape", ["plugin", "specification", "encoding", "pointer"])
+def test_the_option_lets_no_other_refusal_through(tmp_path, shape):
+    root = repo(tmp_path, (lambda d: d["items"][0].update(evidence=["absent"])) if shape == "pointer" else None)
+    path = root / STUDY_REL / "rows" / "evidence.csv"
+    if shape == "plugin":
+        edit_spec(root, lambda spec: spec["evidence"].update(
+            format="plugin", reader={"file": "rules/forbidden.txt", "attr": "read", "version": "1"}))
+    elif shape == "specification":
+        edit_spec(root, lambda spec: spec.update(review_items="review.json"))
+    elif shape == "encoding":
+        path.write_bytes(path.read_bytes() + b"\xff\n")
+    before = tree(root)
+    code, out, _ = unfinished(root)
+    assert code == 1 and "REFUSED: " in out and tree(root) == before
+
+
+@pytest.mark.parametrize("damage", [
+    lambda t: t + t.splitlines()[1] + "\n",  # an id twice
+    lambda t: t.replace("ev-001,", ",", 1),  # an empty id
+    lambda t: t.replace("id,", "key,", 1),  # other columns
+    lambda t: t + "short,row\n", lambda t: t + BAD.format("n", "nul \x00 here"), lambda t: t + 'x,"open quote\n',
+])
+def test_rows_that_cannot_be_told_apart_still_refuse(tmp_path, damage):
+    root = repo(tmp_path)
+    path = root / STUDY_REL / "rows" / "evidence.csv"
+    path.write_text(damage(path.read_text(encoding="utf-8")), encoding="utf-8")
+    before = tree(root)
+    code, out, _ = unfinished(root)
+    assert code == 1 and "REFUSED: the evidence file fails its checks" in out and tree(root) == before
+
+
+def test_an_error_message_that_quotes_markup_stays_inert(tmp_path):
+    root = repo(tmp_path)
+    hostile = "</script><script>alert(1)</script>"
+    add_rows(root, quoted_row("h1").replace("harbour", hostile))  # an undeclared attribute kind, quoted in the error
+    assert unfinished(root)[0] == 0
+    html = page(root)
+    assert html.count("<script") == 2 and html.count("</script") == 2
+    assert any(hostile in message for g in page_data(html)["open_errors"]["groups"] for _w, message in g["first"])
+
+
+@pytest.mark.parametrize("module, args", [
+    ("survey_basis", []), ("survey_finalize", ["--out", "final.csv"]),
+    ("survey_sweep", ["--prepare", "review.json", "--input-dir", "rows", "--key-dir", "rows"])])
+def test_the_other_commands_have_no_such_option(tmp_path, module, args):
+    root = repo(tmp_path)
+    add_rows(root, BAD.format(0, "a line"))
+    command = __import__(module)
+    if module != "survey_sweep":  # its refusal of failing rows: tests/test_survey_sweep.py
+        assert run(command, "--root", str(root), "tidebell", *args)[0] == 1
+    assert run(command, "--root", str(root), "tidebell", *args, "--with-errors")[0] == 2
+
+
 # --------------------------------------------------------------------------- the bridge
 def test_the_bridge_routes_survey_review_and_refuses_root(tmp_path):
     root = repo(tmp_path)

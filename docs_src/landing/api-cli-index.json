@@ -323,7 +323,7 @@
         },
         {
           "name": "survey-review",
-          "signature": "bash scripts/claude_researchteam_bridge.sh survey-review <project> <items file> --out <file.html>",
+          "signature": "bash scripts/claude_researchteam_bridge.sh survey-review <project> <items file> --out <file.html> [--with-errors]",
           "kind": "bridge-cmd",
           "summary": "Write one self-contained HTML page of the items in the JSON items file: each with its problem, options (\"Other\" added), and the records it points to (bibliography entries by key, evidence rows by id, and every row a pattern matches, with the count). Both files",
           "doc_href": "./bridge-reference/",

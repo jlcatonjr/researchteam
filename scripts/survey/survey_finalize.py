@@ -36,7 +36,7 @@ from survey_core import (  # noqa: E402
     SurveyUsageError, fold_path, load_json_strict, parse_args, print_findings, q, read_capped, reason, refuse, safe,
     sha256_bytes, symlink_components, usage_exit,
 )
-from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, EvidenceReport, check_row_files  # noqa: E402
+from survey_evidence import COLUMNS as EVIDENCE_COLUMNS, UNLISTABLE, EvidenceReport, check_row_files  # noqa: E402
 from survey_final import (  # noqa: E402
     csv_bytes, finalise, locate_in_study, registry_persons, roll_up, roll_up_persons, study_units,
 )
@@ -147,18 +147,23 @@ def require_readable_evidence(study, so: str) -> None:
         raise InputRefused(f'evidence format "plugin": its reader plug-in is not loaded by this version, so {so}')
 
 
-def open_rows(root: Path, study, failed: str, missing: str = "") -> OpenRows:
+def open_rows(root: Path, study, failed: str, missing: str = "", *, with_errors: bool = False) -> OpenRows:
     """The third: hash every declared input, run the row checks (rule 1.2), and parse the evidence rows from the bytes
     that were hashed. *failed* is the refusal when a check fails (``{n}`` is the number of findings); *missing* is added
-    to the one for an evidence file that is not there."""
+    to the one for an evidence file that is not there. *with_errors* (``survey-review --with-errors`` only, the
+    exception rule 1.2 names) returns the findings in the report instead of refusing, unless the evidence rows cannot
+    be read or told apart (``UNLISTABLE``)."""
     files: dict = {}
     inputs, guards, error = hash_inputs(root, study, files)
     if error:
         raise InputRefused(error, unread=True)
     report = check_row_files(study, citations=False)
-    if report.findings:
-        raise InputRefused(failed.format(n=len(report.findings)), report.findings)
     ev_rel = study.paths["/evidence/file"].repo_rel
+    blocking = report.findings
+    if with_errors:
+        blocking = [f for f in blocking if f.file == ev_rel and f.rule in (*UNLISTABLE, "cell-nul")]
+    if blocking:
+        raise InputRefused(failed.format(n=len(blocking)), blocking)
     if ev_rel not in files:
         raise InputRefused(f"{ev_rel} does not exist{missing}")
     evidence, _sha = rows_from_bytes(files[ev_rel], ev_rel, EVIDENCE_COLUMNS, "columns")

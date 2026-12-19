@@ -1,4 +1,4 @@
-"""``survey-review <project> <items file> --out <file.html>`` (design note
+"""``survey-review <project> <items file> --out <file.html> [--with-errors]`` (design note
 ``docs/design/survey-review-page.design-note.md``, sections 2, 3, 4 and 7; operator rulings Q1a to Q7a): write one
 self-contained HTML page that lists the items of a declared items file with their options and the records they point
 to, so that a person can choose and export the choices.
@@ -19,6 +19,11 @@ to, so that a person can choose and export the choices.
   are the system's (Q6a).
 - **Choices** are kept in the browser's ``localStorage`` until exported. Some browsers share it among the pages opened
   from disk, so another local page may be able to read them.
+- **Open errors** (design note ``docs/design/survey-review-open-errors.design-note.md``; operator rulings E1, E2 and
+  E4). A failed row check refuses. With ``--with-errors``, which rule 1.2 excepts, the page is written and
+  marked unfinished: the errors by rule, each with its count and first :data:`ERRORS_SHOWN`; the errors of each
+  evidence row shown, on its record; two more fields in the export; a browser key of its own. It still refuses where
+  evidence rows cannot be read or told apart. Without errors the page is the same with or without the option.
 - The page writes no study file, signs nothing and records no ruling: an exported choice is a proposal.
 
 Exit 0 when written (or unchanged), 1 when refused, 2 on a usage error.
@@ -28,6 +33,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -51,7 +57,7 @@ from survey_spec import NONEMPTY, STR, Arr, O, Obj, PathStr, R, Str, check_shape
 
 PROG = "survey_review.py"
 TOOL = "survey-review"
-USAGE = f"usage: {PROG} [--root DIR] <project> <items file> --out <file.html>"
+USAGE = f"usage: {PROG} [--root DIR] <project> <items file> --out <file.html> [--with-errors]"
 OTHER = "Other"
 #: The evidence columns a record shows (design note, section 2) and those a pattern is searched in.
 SHOWN = ("id", "person_id", "citation", "locator", "quote", "url", "basis", "reporter", "tier", "note", "unit_id")
@@ -60,6 +66,8 @@ SEARCHED = ("citation", "locator", "note")
 PATTERN_LIMIT = 30
 #: The seconds all the patterns of one page may run together (not ruled; the tool's choice).
 TOTAL_LIMIT = 300
+#: The errors of one rule an unfinished page lists (ruling E1).
+ERRORS_SHOWN = 20
 MATCH_CHILD = HERE / "survey_review_match.py"
 
 #: The items file, in the rule table's terms (``survey_spec``).
@@ -138,9 +146,31 @@ def find_matches(pattern: str, texts: list, allowance: survey_plan_launch.Allowa
     return (result["matches"], "") if result["matches"] else (None, "matches no evidence row")
 
 
-def resolve(items: list, rows: list, entries: dict, ev_rel: str, bib_rel: str) -> tuple:
+def unread_files(study, findings: list) -> dict:
+    """``{rule: file}`` for the attribution file and the registry where one is missing or its rows could not be read.
+    Every evidence row then breaks *rule* although nothing may be wrong with the row, so no record is marked with it."""
+    out = {}
+    for pointer, rule in (("/unit/attribution/file", "unit-unknown"), ("/identity/registry", "person-unknown")):
+        rp = study.paths.get(pointer)
+        if rp is not None and any(f.rule == rule for f in findings) and (not os.path.lexists(rp.real) or any(
+                f.file == rp.repo_rel and f.rule in ("attribution-columns", "registry-columns", "cell-nul")
+                for f in findings)):
+            out[rule] = rp.repo_rel
+    return out
+
+
+def error_groups(findings: list) -> list:
+    """The findings by rule, the most frequent first, each with its first ERRORS_SHOWN in order."""
+    by_rule: dict = {}
+    for f in findings:
+        by_rule.setdefault(f.rule, []).append([f.where, f.message])
+    return [{"rule": rule, "count": len(found), "first": found[:ERRORS_SHOWN]}
+            for rule, found in sorted(by_rule.items(), key=lambda kv: (-len(kv[1]), kv[0]))]
+
+
+def resolve(items: list, rows: list, entries: dict, ev_rel: str, bib_rel: str, errors: dict) -> tuple:
     """``(page items, evidence shown, problems)``. An item's evidence is given by position in *evidence shown*, so a
-    row several items point to is held once."""
+    row several items point to is held once. *errors* holds the errors of a row by its position in *rows*."""
     by_id = {r["id"]: i for i, r in enumerate(rows)}
     texts = [[r[c] for c in SEARCHED] for r in rows]
     found: dict = {}
@@ -175,8 +205,8 @@ def resolve(items: list, rows: list, entries: dict, ev_rel: str, bib_rel: str) -
             "matches": [{"pattern": p, "rows": [place.setdefault(i, len(place)) for i in found[p][0]]}
                         for p in item.get("evidence_match", [])],
         })
-    shown = [{"cells": [rows[i][c] for c in SHOWN], "link": _WEB_URL.fullmatch(rows[i]["url"]) is not None}
-             for i in place]
+    shown = [{"cells": [rows[i][c] for c in SHOWN], "link": _WEB_URL.fullmatch(rows[i]["url"]) is not None,
+              **({"errors": errors[i]} if i in errors else {})} for i in place]
     return resolved, shown, []
 
 
@@ -196,6 +226,7 @@ h1, h2, p, dd, li, summary, label { overflow-wrap: anywhere; }
 .record dl { display: grid; grid-template-columns: minmax(5rem, max-content) 1fr; gap: .1rem .75rem; margin: 0; }
 .record dt { opacity: .75; }
 .record dd { margin: 0; min-width: 0; }
+.unfinished { border: 2px solid #b3261e; border-radius: .5rem; padding: .5rem 1rem; margin: 1rem 0; }
 summary { cursor: pointer; }
 fieldset { border: 0; padding: 0; margin: 1rem 0 .5rem; }
 legend { font-weight: 600; padding: 0; }
@@ -241,7 +272,8 @@ function record(parent, pairs, link) {
 }
 function evidence(parent, place) {
   const row = data.evidence[place];
-  record(parent, data.columns.map((name, i) => [name, row.cells[i]]), row.link);
+  const marks = (row.errors || []).map((text) => ["open error", text]);
+  record(parent, [...marks, ...data.columns.map((name, i) => [name, row.cells[i]])], row.link);
 }
 
 // One {choice, note} per item, in the items' order; the storage key holds the items file's hash.
@@ -255,7 +287,8 @@ try {
 } catch { /* nothing kept, or nothing usable */ }
 function report(problem) {
   const n = choices.filter((c) => c.choice !== null).length;
-  statusLine.textContent = n + " of " + choices.length + " items have a choice." + (problem || "");
+  statusLine.textContent = (open ? "Unfinished page. " : "") + n + " of " + choices.length
+    + " items have a choice." + (problem || "");
 }
 function keep() {
   try {
@@ -266,8 +299,28 @@ function keep() {
   }
 }
 
-document.title = data.title;
-add(document.getElementById("head"), "h1", data.title);
+const open = data.open_errors;
+document.title = (open ? "Unfinished: " : "") + data.title;
+add(document.getElementById("head"), "h1", document.title);
+if (open) {
+  const box = add(document.getElementById("head"), "div", undefined, "unfinished");
+  box.setAttribute("role", "note");
+  add(box, "p", "Unfinished: this study has " + open.count + " open error(s) in its row files. "
+    + "Records and choices on this page may rest on rows that are wrong. The sign-off files and missing sources for quotations are not checked "
+    + "here; survey-validate lists more. Error messages may quote codes, so keep this page from anyone who "
+    + "codes blind.");
+  for (const [rule, file] of Object.entries(open.unread)) {
+    add(box, "p", file + " is missing or could not be read, so every row may show " + rule + ". Those errors are not "
+      + "marked on the records below.");
+  }
+  for (const group of open.groups) {
+    const part = add(box, "details");
+    add(part, "summary", group.rule + ": " + group.count);
+    const list = add(part, "ul");
+    for (const [where, message] of group.first) add(list, "li", where + ": " + message);
+    if (group.count > group.first.length) add(list, "li", "and " + (group.count - group.first.length) + " more");
+  }
+}
 if (data.note) add(document.getElementById("head"), "p", data.note);
 field(document.getElementById("head"), "Study", data.study);
 field(document.getElementById("head"), "Items file", data.items_file);
@@ -312,6 +365,7 @@ document.getElementById("export").addEventListener("click", () => {
   const doc = {
     kind: "survey-review-choices", study: data.study, items_file: data.items_file, items_sha256: data.items_sha256,
     statement: "Proposals only: not a ruling, and no study file is changed.",
+    ...(open ? { unfinished: true, open_errors: open.count } : {}),
     choices: data.items.map((item, i) => ({ id: item.id, ...choices[i] })).filter((c) => c.choice !== null || c.note),
   };
   const a = document.createElement("a");
@@ -373,24 +427,24 @@ def refuse_list(messages: list) -> int:
 
 
 def parse(argv: list) -> tuple:
-    rest, found = split_flags(argv, ("--out",), (), USAGE)
+    rest, found = split_flags(argv, ("--out",), ("--with-errors",), USAGE)
     if "--out" not in found:
         raise SurveyUsageError(USAGE)
     root, project, extra = parse_args(rest, PROG, ("items file",))
-    return root, project, extra[0], found["--out"]
+    return root, project, extra[0], found["--out"], "--with-errors" in found
 
 
 def main(argv=None) -> int:
     try:
-        root, project, items_arg, out_arg = parse(sys.argv[1:] if argv is None else argv)
-        return build(root, load_study(project, root), items_arg, out_arg)
+        root, project, *rest = parse(sys.argv[1:] if argv is None else argv)
+        return build(root, load_study(project, root), *rest)
     except SurveyUsageError as exc:
         return usage_exit(exc)
     except InputRefused as exc:
         return exc.refuse()
 
 
-def build(root: Path, study, items_arg: str, out_arg: str) -> int:
+def build(root: Path, study, items_arg: str, out_arg: str, with_errors: bool) -> int:
     require_spec(study)
     spec = study.spec
     require_readable_evidence(study, "no row can be shown")
@@ -426,25 +480,38 @@ def build(root: Path, study, items_arg: str, out_arg: str) -> int:
             return refuse(f"{bib_rel} cannot be read: {error}")
         given.append((bib_rel, sha256_bytes(bib_data)))
 
-    opened = open_rows(root, study, "the evidence file fails its checks; run survey-validate")
+    opened = open_rows(root, study, "the evidence file fails its checks; run survey-validate",
+                       with_errors=with_errors)
     inputs, ev_rel, evidence = opened.inputs, opened.ev_rel, opened.evidence
     if evidence.findings:
         print_findings(evidence.findings)
         return refuse(f"{ev_rel} changed while it was read; nothing was written")
-    items, shown, problems = resolve(doc["items"], [r for _n, r in evidence.rows], entries, ev_rel, bib_rel)
+    findings = opened.report.findings
+    place = {f"{ev_rel}:{n}": i for i, (n, _r) in enumerate(evidence.rows)}
+    unread = unread_files(study, findings)
+    on_row: dict = {}
+    for f in findings:
+        if f.where in place and f.rule not in unread:
+            on_row.setdefault(place[f.where], []).append(f"{f.rule}: {f.message}")
+    items, shown, problems = resolve(doc["items"], [r for _n, r in evidence.rows], entries, ev_rel, bib_rel, on_row)
     if problems:
         return refuse_list(problems)
 
-    name = f"{spec['id']}-review-{given[0][1][:16]}"
+    name = f"{spec['id']}-review-{given[0][1][:16]}" + ("-unfinished" if findings else "")
     body = page_bytes({
         "title": doc["title"], "note": doc["note"], "study": spec["id"], "items_file": items_rel,
         "items_sha256": given[0][1], "storage_key": f"{TOOL}:{name}", "export_name": f"{name}.json", "other": OTHER,
         "columns": SHOWN, "evidence": shown, "items": items,
+        **({"open_errors": {"count": len(findings), "groups": error_groups(findings), "unread": unread}}
+           if findings else {}),
     })
     rel = out_rp.repo_rel
     record = record_bytes(make_record(study, rel, TOOL, inputs[:1] + given + inputs[1:], {}, plugins=[],
                                       legacy_exceptions=opened.report.exceptions))
-    return write_outputs(root, study, [(rel, body, record)], {**opened.guards, **dict(given)}, TOOL)
+    code = write_outputs(root, study, [(rel, body, record)], {**opened.guards, **dict(given)}, TOOL)
+    if code == 0 and findings:
+        print(f"UNFINISHED: the page shows {len(findings)} open error(s); survey-validate lists more")
+    return code
 
 
 if __name__ == "__main__":

@@ -144,11 +144,14 @@ Commands:
                 checks run first and refuse on any finding. With --max-share (0 to 1), a share above it
                 prints WARN: dominant reporter (exit 0); without it no share is judged. --out writes the
                 tally as JSON, with its provenance, to a file inside the study's folder.
-  survey-review <project> <items file> --out <file.html>
+  survey-review <project> <items file> --out <file.html> [--with-errors]
                 Write one self-contained HTML page of the items in a JSON items file, with their options
                 and the evidence rows and bibliography entries they point to, and a provenance record
                 beside it. A pointer that resolves to nothing is refused. Choices stay in the browser
                 and can be exported as JSON: proposals, never rulings. All files lie in the study's folder.
+                A study whose rows fail their checks is refused; --with-errors writes the page marked
+                unfinished instead, with the open errors at the top. Messages may quote codes: keep that
+                page from anyone who codes blind.
   survey-sweep <project> --prepare <selection file> --input-dir <dir> --key-dir <dir> [--parts N]
   survey-sweep <project> --record <result file> --sweep <sweep file> --input-file <file> --reader <name>
                --readings-dir <dir>

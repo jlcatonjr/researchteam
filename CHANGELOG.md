@@ -5,6 +5,12 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+### feat (survey toolkit: a review page for a study that still has errors)
+
+- **`survey-review --with-errors`** writes the page although row checks fail, marked unfinished, with the open errors at
+  the top and on the records they concern. Without the option nothing changes: a failed check refuses. Contract rule
+  1.2 excepts this option (operator ruling).
+
 ### change (survey toolkit: `survey-queryplan` reads up to 4 GiB)
 
 - **The total of text and works files one run may read is 4 GiB**, up from 1 GiB, at a derived repository's request: its
