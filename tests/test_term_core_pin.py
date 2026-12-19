@@ -437,6 +437,22 @@ def test_update_syncs_the_core_as_exact_bytes_and_verifies_the_result(tmp_path, 
     assert "0 updated" in capsys.readouterr().out  # identical bytes: nothing to do
 
 
+def test_update_saves_the_replaced_core_files_as_exact_bytes(tmp_path, monkeypatch, capsys):
+    served = _served_core()
+    _byte_update(tmp_path, monkeypatch, served)
+    assert not (tmp_path / "tmp").exists()  # created, not replaced: nothing to save
+    core = tmp_path / "scripts" / "term-index-core"
+    mine = {"_term_text.py": b"mine \xfe\r\n", "LICENSE": b"my licence\n"}
+    for name, data in mine.items():
+        (core / name).write_bytes(data)
+    capsys.readouterr()
+    _byte_update(tmp_path, monkeypatch, served)
+    assert {r: (tmp_path / r).read_bytes() for r in served} == served
+    saved = {p.name: p.read_bytes() for p in (tmp_path / "tmp" / "researchteam-backups").rglob("*") if p.is_file()}
+    assert saved == mine  # only the changed files
+    assert "[byte-exact] 2 previous file(s) saved to tmp/researchteam-backups/" in capsys.readouterr().out
+
+
 def test_update_writes_nothing_from_a_set_that_does_not_verify(tmp_path, monkeypatch, capsys):
     served = _served_core()
     served["scripts/term-index-core/LICENSE"] = b"changed\n"  # no longer the manifest's bytes

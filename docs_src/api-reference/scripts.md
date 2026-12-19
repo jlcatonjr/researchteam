@@ -499,7 +499,8 @@ section 7 and 13.9.
   reaches `re.compile`. No `*` or `+`; `?` and `{m,n}` (n at most 64) on one atom only; character classes with
   ranges; `\w`, `\d`, `\s`, `\b`, `.`; non-capturing groups of alternatives, not nested and not quantified;
   one-atom lookarounds. Caps: 256 characters a pattern, 32 patterns a query, 128 queries, a branch product of at
-  most 4096 a pattern, a locus of at most 1 MiB, and a total of 1 GiB read in one run. Every literal equals its own
+  most 4096 a pattern, a locus of at most 1 MiB, and a total of 4 GiB read in one run
+  (`survey-validate` notes a larger store when the study has a JSON query plan). Every literal equals its own
   fold (rule 1.10).
 - **Readings**: rule 1.10's fold, then the re-finder's wider fold as a second reading; hits found only in the wider
   reading are counted apart, per query and per pattern (5.4 as amended, operator ruling 2026-12-12).
@@ -521,7 +522,7 @@ section 7 and 13.9.
 - **`--verify`** re-runs the plan when the log's rounds name the current plan and corpus, and compares the fresh
   record with each stored one; it writes nothing and does not require S0, but where S0 is `CLEARED` each record's
   `s0` must be S0's current manifest hash, and otherwise it says "S0 not checked". Exit 1 when a record does not
-  match. It is to be run in CI before any freeze; that wiring is owed.
+  match. CI runs it in the `survey sign-off` job.
 - Rule ids: `query-plan-undeclared`, `query-plan-format`, `query-plan-read`, `query-plan-shape`,
   `query-plan-id-duplicate`, `query-plan-pattern`, `query-plan-cap`, `query-plan-gate`, `query-plan-not-covered`,
   `query-plan-works-missing`, `query-plan-works`, `query-plan-corpus`, `query-plan-candidate`,

@@ -11,6 +11,13 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   the top and on the records they concern. Without the option nothing changes: a failed check refuses. Contract rule
   1.2 excepts this option (operator ruling).
 
+### change (survey toolkit: `survey-queryplan` reads up to 4 GiB)
+
+- **The total of text and works files one run may read is 4 GiB**, up from 1 GiB, at a derived repository's request: its
+  store holds 1.5 GiB. Files are read one at a time, so memory does not grow with the total. The time limit stays
+  3600 seconds; a large store may need `--time-limit`.
+- **`survey-validate` notes a store over the limit** when the study has a JSON query plan. It is a note, not an error.
+
 ### feat (survey toolkit: studies checked in `validate`, split packets, an adjudicator's packet)
 
 - **The bridge's `validate` checks survey studies**: `survey_validate = first-study, second-study` in `.researchteam`
@@ -40,6 +47,19 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
   copy. Before, only the `.github` path was matched, and the entry was reported as ignored.
 - **A `layer2_keep` entry with a control or other non-printable character is refused**, like any malformed entry. In
   `doctor` it could have erased a warning from the terminal.
+
+### fix (update: widened grants, term-index core backup; issue #370)
+
+- **The check for widened grants fails closed.** Under `--yes`, `update` keeps an agent file whose upstream front matter
+  grants more than the local copy. The check read only `tools` and `agents` written as inline lists, and handoffs. Now
+  every front-matter change counts, `hooks` and `mcp-servers` included, except descriptive keys and names taken off a
+  grant; so does front matter that YAML readers may take differently. A dropped `tools` or `agents` line counts, because it lifts the limit. The check also covers `overwrite` files
+  such as `.claude/skills/referee-lookup/SKILL.md`. It does not look at a file's body.
+- **Updating from before 1.5.0:** that release dropped the `agents` limit of the interpretation advisor, so
+  `update --yes` now keeps the older advisor. Run `researchteam update` without `--yes` to review and take it.
+- **Replaced `scripts/term-index-core/` files are backed up** under `tmp/researchteam-backups/`, as exact bytes.
+- **A locked commit that upstream does not have** is reported as not verified. Before, the message could say "customised
+  locally". The file was kept either way.
 
 ## 1.6.2 (tag `v1.6.2`, on `release/1.6`)
 

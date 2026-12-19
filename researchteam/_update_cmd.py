@@ -142,6 +142,20 @@ class _UpstreamCopies:
 _UPSTREAM_COPIES = _UpstreamCopies()  # reset at the start of every update run
 
 
+def _upstream_has(commit: str) -> bool:
+    """Whether upstream has ``commit``: a release commit, or one that serves README.md (every commit has it)."""
+    try:
+        if commit in _UPSTREAM_COPIES.releases().values():
+            return True
+    except RuntimeError:
+        pass  # no release list: ask for the file
+    try:
+        _UPSTREAM_COPIES.read(commit, "README.md")
+    except RuntimeError:
+        return False
+    return True
+
+
 def _finals_up_to(ref: str, releases: dict[str, str]) -> tuple[list[str], str | None] | None:
     """Final releases no later than the target ``ref``, newest first, and the target's own release commit.
 
@@ -257,7 +271,10 @@ def _is_pristine(
             differs.append(f"upstream @{at}")
             compared_pin = not by_tag
         except FetchNotFound:
-            pass  # not in upstream at the locked commit: a release may have added it since
+            # Not in upstream at the locked commit: a release may have added it since. A commit that upstream does
+            # not have answers 404 too, and then nothing was compared.
+            if not _upstream_has(pin):
+                unknown.append(f"could not read upstream @{pin[:12]} ({clean(how)}); the commit could not be found there")
         except RuntimeError as exc:
             unknown.append(f"could not fetch upstream @{pin[:12]} ({clean(exc)})")
 
@@ -324,7 +341,7 @@ def _new_backup_stamp() -> str:
 _BACKUP_STAMP = _new_backup_stamp()  # reset at the start of every update run
 
 
-def _backup(root: Path, rel_path: str, content: str) -> Path:
+def _backup(root: Path, rel_path: str, content: str | bytes) -> Path:
     """Save ``content`` under the gitignored ``tmp/researchteam-backups/<run stamp>/<rel_path>``.
 
     The first copy of a run wins: the Notes sync may change a file the layer-2 pass already replaced and
@@ -333,7 +350,10 @@ def _backup(root: Path, rel_path: str, content: str) -> Path:
     dest = root / "tmp" / "researchteam-backups" / _BACKUP_STAMP / rel_path
     dest.parent.mkdir(parents=True, exist_ok=True)
     if not dest.exists():
-        dest.write_text(content, encoding="utf-8")
+        if isinstance(content, bytes):
+            dest.write_bytes(content)
+        else:
+            dest.write_text(content, encoding="utf-8")
     return dest
 
 
@@ -343,34 +363,186 @@ def _backup_and_report(root: Path, rel_path: str, content: str, prefix: str, wha
     print(f"  {prefix} {rel_path}: {what}; previous file saved to {saved.relative_to(root)}")
 
 
-_GRANT_KEYS = ("tools", "agents")
+# Front-matter keys that limit an agent: without the key it is not limited, so dropping one widens the grant.
+_LIMIT_KEYS = ("tools", "agents")
+# Keys whose names are compared, so that taking one away is not reported. ``allowed-tools`` (a skill) pre-approves
+# tools; without the key nothing is pre-approved.
+_GRANT_KEYS = (*_LIMIT_KEYS, "allowed-tools", "handoffs")
+# Keys that grant nothing. A change to any other key counts as widening, known or not: ``hooks`` and
+# ``mcp-servers`` run commands, and dropping ``disallowedTools`` or ``disable-model-invocation`` lifts a limit.
+_INERT_KEYS = frozenset({"name", "description", "argument-hint", "color", "license", "version", "effort",
+                         "reasoning-effort"})
+_UNRECOGNISED = "unrecognised front matter"
+_TOP_KEY = re.compile(r"([A-Za-z][\w-]*) *:(?: +(.*))?$")
+# One-line values every YAML reader takes the same way: a closed quoted string, or plain text with no indicator
+# character in front and no ``: `` or `` #`` inside.
+_QUOTED = re.compile(r'"(?:[^"\\]|\\["\\/nt])*"' + r"|'(?:[^']|'')*'")
+_PLAIN = re.compile(r"(?!.*(?:: | #))[\w(./][^\t\"']*(?<![:\s])")
+# Characters YAML refuses, which can make the whole front matter unreadable, and those that only some readers take as
+# a line break (a lone carriage return included).
+_UNSAFE_CHARS = re.compile("[^\n\t\x20-\x7e\xa0-\ud7ff\ue000-\ufefe\uff00-\ufffd\U00010000-\U0010ffff]|[\u2028\u2029]")
 
 
-def _front_matter_grants(text: str) -> dict[str, set[str]]:
-    """``{"tools"|"agents"|"handoffs": names}`` declared in a markdown agent's front matter.
+def _front_matter(text: str) -> tuple[str, bool]:
+    """``(front matter, certain)``: the text between the ``---`` lines, empty when the file has none.
 
-    A small reader for the shapes agentteams emits (``key: ['a', 'b']`` and ``agent: x`` under
-    ``handoffs:``); stdlib only. Anything it cannot read counts as no grant, so an unreadable upstream
-    front matter never looks like a narrowing.
+    ``certain`` is False when readers may disagree about where it starts or ends, or about its lines. The text is
+    then the whole file, so that any difference shows.
     """
-    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
-    out: dict[str, set[str]] = {k: set() for k in (*_GRANT_KEYS, "handoffs")}
-    if not m:
-        return out
-    for line in m.group(1).splitlines():
-        km = re.match(r"^(tools|agents):\s*\[(.*)\]\s*$", line)
-        if km:
-            out[km.group(1)] |= {x.strip().strip("'\"") for x in km.group(2).split(",") if x.strip()}
-        hm = re.match(r"^\s+agent:\s*(\S+)\s*$", line)
-        if hm:
-            out["handoffs"].add(hm.group(1).strip("'\""))
-    return out
+    text = text.replace("\r\n", "\n")
+    if not text.lstrip("\ufeff \t\r\n").startswith("---"):
+        return "", True
+    lines = text.split("\n")
+    if lines[0] != "---" or "---" not in lines[1:]:
+        return text, False
+    inner = "\n".join(lines[1:lines.index("---", 1)])
+    return (text, False) if _UNSAFE_CHARS.search(inner) else (inner, True)
+
+
+def _front_matter_blocks(inner: str) -> dict[str, list[str]]:
+    """The lines of each top-level key in front matter.
+
+    A line that is neither ``key:`` nor part of the key above it (a quoted or explicit key, a merge, a flow mapping)
+    goes under :data:`_UNRECOGNISED`.
+    """
+    blocks: dict[str, list[str]] = {}
+    key = _UNRECOGNISED
+    for line in inner.split("\n"):
+        if not line.strip(" ") or line.startswith("#"):
+            continue
+        top = _TOP_KEY.match(line)
+        if top:
+            key = top.group(1)
+        elif not line.startswith((" ", "- ")):
+            key = _UNRECOGNISED
+        blocks.setdefault(key, []).append(line.rstrip())
+    return blocks
+
+
+def _scalar(value: str) -> str | None:
+    """The text of a one-line value (:data:`_QUOTED`, :data:`_PLAIN`), else None."""
+    value = value.strip(" ")
+    if _QUOTED.fullmatch(value):
+        return value[1:-1]
+    return value if _PLAIN.fullmatch(value) else None
+
+
+def _grant_names(key: str, block: list[str]) -> set[str] | None:
+    """The names one of :data:`_GRANT_KEYS` lists, or None when its value cannot be read for certain.
+
+    Reads inline lists, block lists and comma-separated values; for ``handoffs`` the agents, and whether one is sent
+    without asking. An empty value is not read as an empty list: for a limit it may mean no limit.
+    """
+    top = _TOP_KEY.match(block[0])
+    if top is None or any(_TOP_KEY.match(line) or "\t" in line for line in block[1:]):  # a tab, or a key given twice
+        return None
+    first = re.sub(r"(^| )#.*$", "", top.group(2) or "").strip(" ")
+    rest = [x for x in (re.sub(r"(^| )#.*$", "", line).rstrip() for line in block[1:]) if x.strip()]
+    if key == "handoffs":
+        return None if first else _handoff_names(rest)
+    joined = " ".join([first, *(x.strip(" ") for x in rest)]).strip(" ")
+    if joined.startswith("[") and joined.endswith("]"):
+        items = joined[1:-1].split(",")
+        if not items[-1].strip():  # an empty list, or a comma after the last item
+            items.pop()
+        if any(re.search(r"[\[\]{}]", x) for x in items):
+            return None
+    elif not first and rest:
+        marker = re.match(r" *- ", rest[0])
+        if marker is None or not all(x.startswith(marker[0]) for x in rest):  # one level, one indent
+            return None
+        items = [x.strip(" ")[2:] for x in rest]
+    elif first and not rest:
+        items = first.split(",")
+        if len(items) > 1 and re.search("[\"']", first):
+            return None
+    else:
+        return None
+    names = [_scalar(x) for x in items]
+    return None if None in names or {"null", "Null", "NULL"} & set(names) else set(names)
+
+
+def _handoff_names(lines: list[str]) -> set[str] | None:
+    """The agents a ``handoffs`` list names, plus ``send ...`` for one sent without asking; None if not certain."""
+    names, indent = set(), None
+    for line in lines:
+        field = re.fullmatch(r"( *)(- )?(label|agent|prompt|send): +(.+)", line)
+        value = _scalar(field[4]) if field else None
+        if value is None:
+            return None
+        if indent is None:
+            indent = len(field[1])
+        if len(field[1]) != (indent if field[2] else indent + 2):
+            return None
+        if field[3] == "agent":
+            names.add(value)
+        elif field[3] == "send" and value != "false":
+            names.add(f"send {value}")
+    return names or None
 
 
 def _grant_widening(local: str, remote: str) -> list[str]:
-    """Capability grants upstream's front matter adds over the local one (C-3: widening needs review)."""
-    old, new = _front_matter_grants(local), _front_matter_grants(remote)
-    return [f"{k}: +{', '.join(sorted(new[k] - old[k]))}" for k in new if new[k] - old[k]]
+    """What upstream's front matter may grant beyond the local one (C-3: widening needs review).
+
+    Fails closed: every difference counts, except in a plain one-line value of :data:`_INERT_KEYS` and for names
+    taken away from a grant. Front matter that an agent's own reader cannot parse may leave it with no limit at all,
+    so what is not certain to be read the same way everywhere counts too.
+    """
+    (before, _), (after, certain) = _front_matter(local), _front_matter(remote)
+    if before == after:
+        return []
+    if not certain:
+        return [f"{_UNRECOGNISED}: not readable for certain"]
+    old, new = _front_matter_blocks(before), _front_matter_blocks(after)
+    wider = []
+    for key in (*_GRANT_KEYS, *sorted((old.keys() | new.keys()) - set(_GRANT_KEYS))):
+        if key not in _GRANT_KEYS:
+            if old.get(key) == new.get(key) or (key in _INERT_KEYS and (key not in new or _is_plain(new[key]))):
+                continue
+            wider.append(f"{key}: {'added' if key not in old else 'removed' if key not in new else 'changed'}")
+        elif key not in new:
+            if key in _LIMIT_KEYS and key in old:
+                wider.append(f"{key}: no longer limited")
+        else:
+            had = _grant_names(key, old[key]) if key in old else set()
+            has = _grant_names(key, new[key])
+            if had is None or has is None:  # an alias may stand for a value changed elsewhere
+                wider.append(f"{key}: not readable for certain")
+            elif has - had and "*" not in had:
+                wider.append(f"{key}: +{', '.join(clean(x) for x in sorted(has - had))}")
+            elif key in old and _is_list(old[key]) != _is_list(new[key]):  # a host may ignore the type it does not expect
+                wider.append(f"{key}: changed between a list and plain text")
+    return wider
+
+
+def _is_list(block: list[str]) -> bool:
+    """Whether a readable grant value is a YAML list (inline or block), not comma-separated text."""
+    return len(block) > 1 or (_TOP_KEY.match(block[0])[2] or "").startswith("[")
+
+
+def _is_plain(block: list[str]) -> bool:
+    """Whether a key has one line, with a value every reader takes the same way."""
+    return len(block) == 1 and _scalar(_TOP_KEY.match(block[0])[2] or "") is not None
+
+
+def _widening_kept(prefix: str, rel_path: str, local: str, remote: str, *, yes: bool, dry_run: bool) -> bool:
+    """Report grants that upstream may widen; True when the file must be kept because nobody is there to approve.
+
+    Constitutional C-3: widening a declared grant is a privileged change. Never apply it unattended;
+    interactively the operator sees it in the prompt.
+    """
+    widening = _grant_widening(local, remote)
+    if not widening:
+        return False
+    print(f"  {prefix} {rel_path}: upstream WIDENS capability grants ({'; '.join(widening)})")
+    if not yes:
+        return False
+    if dry_run:
+        print(f"  [dry-run] Would keep: {rel_path}")
+        return True
+    print("    kept local unchanged; re-run `researchteam update` interactively "
+          "(without --yes) to review and accept it.")
+    return True
 
 
 def _reconcile_fenced(
@@ -747,15 +919,8 @@ def _plan_above_notes(root: Path, rel_path: str, local: str, remote: str, ref: s
         backup_note="Notes kept, previous file backed up",
     ):
         return _SKIPPED, "", []
-    widening = _grant_widening(local, remote)
-    if widening:
-        # Constitutional C-3: widening a declared grant is a privileged change. Never apply
-        # it unattended; interactively the operator sees it in the prompt.
-        print(f"  [above-notes] {rel_path}: upstream WIDENS capability grants ({'; '.join(widening)})")
-        if yes and not dry_run:
-            print("    kept local unchanged; re-run `researchteam update` interactively "
-                  "(without --yes) to review and accept it.")
-            return _SKIPPED, "", []
+    if _widening_kept("[above-notes]", rel_path, local, remote, yes=yes, dry_run=dry_run):
+        return _SKIPPED, "", []
     return None, content, diff_lines
 
 
@@ -780,6 +945,8 @@ def _plan_overwrite(root: Path, rel_path: str, local: str, remote: str, ref: str
         accept_desc="take upstream's copy anyway",
         backup_note="previous file backed up",
     ):
+        return _SKIPPED, "", []
+    if _widening_kept("[layer-2]", rel_path, local, remote, yes=yes, dry_run=dry_run):  # a skill, for example
         return _SKIPPED, "", []
     return None, remote, list(difflib.unified_diff(
         local.splitlines(keepends=True), remote.splitlines(keepends=True),
@@ -865,6 +1032,11 @@ def _sync_byte_exact_set(root: Path, rels: list[str], ref: str, *, yes: bool,
         if input(f"Apply all {len(changed)}? [y/N] ").strip().lower() != "y":
             print("  Skipped the pinned core directory (no file written)")
             return [], changed, []
+    replaced = [(rel, local[rel]) for rel in changed if local[rel] is not None]
+    for rel, previous in replaced:  # all saved before the first write
+        saved = _backup(root, rel, previous)
+    if replaced:
+        print(f"  [byte-exact] {len(replaced)} previous file(s) saved to {saved.parent.relative_to(root)}")
     for rel in changed:
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_bytes(fetched[rel])

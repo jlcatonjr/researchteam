@@ -335,9 +335,12 @@ silently.
 > above describes `update` before researchteam 1.6.1. `update --yes` now replaces an `overwrite` file
 > only when it matches upstream at the locked researchteam commit or, in versions after 1.6.1, at a
 > final release no later than the target. A file that matches neither, or cannot be verified, is kept
-> and reported. In versions after 1.6.1 every replaced file is first saved under
-> `tmp/researchteam-backups/`. The pinned `scripts/term-index-core/` set is the exception: it is
-> applied as one unit, with no such comparison and no backup. `brief.json` `layer2_keep` holds a file
+> and reported, unless named with `--accept-upstream`. In versions after 1.6.1 every replaced file is
+> first saved under `tmp/researchteam-backups/`. The pinned `scripts/term-index-core/` set is the
+> exception: it is applied as one unit, with no such comparison; in versions after 1.6.2 its replaced
+> files are saved too. Also in versions after 1.6.2, the check for widened grants covers `overwrite`
+> files such as skills, and any front-matter change that is not known to be harmless: `--yes` keeps the
+> file, even with `--accept-upstream`. `brief.json` `layer2_keep` holds a file
 > permanently.
 >
 > **Update (2026-W36): `.gitignore` is `fenced-preserve`, not wholesale-overwritten.** It

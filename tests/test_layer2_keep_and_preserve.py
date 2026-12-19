@@ -775,6 +775,52 @@ def test_above_notes_release_match_still_refuses_a_widened_grant(tmp_path, monke
     assert "matches release v1.6.0" in out and "WIDENS capability grants (tools: +execute)" in out
 
 
+SKILL = ".claude/skills/referee-lookup/SKILL.md"
+
+
+@pytest.mark.parametrize("accept", [[], [SKILL]])
+def test_overwrite_file_that_widens_a_grant_is_kept_under_yes(tmp_path, monkeypatch, capsys, accept):
+    old, new = "---\nname: s\n---\nv1\n", "---\nname: s\nallowed-tools:\n  - Bash\n---\nv2\n"
+    root = _setup_repo(tmp_path)
+    _write_local(root, SKILL, old)
+    _mock_layer2(monkeypatch, managed=[SKILL], remote_map={SKILL: new}, pinned_map={SKILL: old}, answer="y")
+
+    _update_cmd.run_update(root, ref="v1.6.0", yes=True, dry_run=False, layer2_only=True, accept_upstream=accept)
+    assert (root / SKILL).read_text(encoding="utf-8") == old and _backups(root) == {}
+    out = capsys.readouterr().out
+    _update_cmd.run_update(root, ref="v1.6.0", yes=True, dry_run=True, layer2_only=True, accept_upstream=accept)
+    preview = capsys.readouterr().out  # says what the real run does
+    assert f"[dry-run] Would keep: {SKILL}" in preview and "Would update" not in preview
+    assert f"[layer-2] {SKILL}: upstream WIDENS capability grants (allowed-tools: +Bash)" in out
+    assert "0 updated, 1 skipped" in out
+
+    _update_cmd.run_update(root, ref="v1.6.0", yes=False, dry_run=False, layer2_only=True)  # approved at the prompt
+    assert (root / SKILL).read_text(encoding="utf-8") == new
+
+
+@pytest.mark.parametrize("pin_served", [True, False])
+def test_a_locked_commit_upstream_does_not_have_is_not_called_customised(tmp_path, monkeypatch, capsys, pin_served):
+    """A 404 at the locked commit: the file is absent there, or the whole commit is."""
+    root = _setup_repo(tmp_path)  # locked to PIN, which is no release
+    _write_local(root, TOOL_SCRIPT, "# mine\n")
+    up = Upstream(monkeypatch, {t: {TOOL_SCRIPT: f"# {t}\n"} for t in REL},
+                  other={PIN: {"README.md": "# researchteam\n"}} if pin_served else None)
+    out = _update(root, monkeypatch, capsys, [TOOL_SCRIPT])
+    assert (root / TOOL_SCRIPT).read_text(encoding="utf-8") == "# mine\n"
+    assert ("customised locally" in out) is pin_served
+    assert (f"could not read upstream @{PIN[:12]} (toolchain.lock pin); the commit could not be found there" in out
+            ) is not pin_served
+    assert up.fetched.count((PIN, "README.md")) == 1
+
+
+def test_a_release_commit_is_known_without_asking_for_a_file(monkeypatch):
+    up = Upstream(monkeypatch, {t: {} for t in REL})
+    monkeypatch.setattr(_update_cmd, "_UPSTREAM_COPIES", _update_cmd._UpstreamCopies())
+    assert _update_cmd._upstream_has(REL["v1.6.0"]) and up.fetched == []
+    assert not _update_cmd._upstream_has("b" * 40) and not _update_cmd._upstream_has("b" * 40)
+    assert up.fetched == [("b" * 40, "README.md")]  # once per run
+
+
 def test_notes_sync_accepts_a_release_match_and_keeps_the_original_backup(tmp_path, monkeypatch, capsys):
     """The layer-2 pass and the Notes sync both change the advisor: the backup stays the file before the run."""
     from researchteam import _notes
