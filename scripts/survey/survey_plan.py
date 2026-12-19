@@ -65,8 +65,10 @@ MAX_BRANCH_PRODUCT = 4096
 #: A locus whose text is over 1 MB is refused; read as 1 MiB of UTF-8 (not ruled; the tool's choice).
 MAX_LOCUS_BYTES = 1024 * 1024
 #: The total bytes of text and works files one run reads (not ruled; the tool's choice: the note names a total cap
-#: without a value).
-MAX_CORPUS_BYTES = 1024 * 1024 * 1024
+#: without a value). Files are read and released one at a time, so this bounds a run's time, not its memory; the
+#: wall-clock limit bounds the matching child only, not the hashing done outside it (``corpus_listing``, the guards).
+#: Raised from 1 GiB on 2026-12-16: a real text store of 1.5 GiB was refused.
+MAX_CORPUS_BYTES = 4 * 1024 * 1024 * 1024
 
 #: A logged query-plan round's ``method``, parsed in full: 64 lower-case hex characters per hash (R2).
 METHOD = re.compile(r"query-plan plan-sha256:([0-9a-f]{64}) corpus-sha256:([0-9a-f]{64}) "
@@ -448,6 +450,30 @@ def text_works(study, text_rp) -> tuple:
             continue
         slugs.append(stem)
     return slugs, findings
+
+
+def corpus_size_note(study) -> Finding | None:
+    """For ``survey-validate``: a note when a study with a JSON query plan has a text store over the total cap, so
+    that the author learns it before gate S0 is signed. From file sizes, nothing read; works files are all counted where
+    declared, though a run reads only those beside a text file, and only for some plans. A folder or file it
+    cannot look at is the run's to report."""
+    if TEXT_POINTER not in study.paths or \
+            not any(e.get("query_plan", "").endswith(".json") for e in study.spec["enumerations"]):
+        return None
+    total = 0
+    for pointer, suffix in ((TEXT_POINTER, ".jsonl"), (WORKS_POINTER, ".json")):
+        if pointer not in study.paths:
+            continue
+        try:
+            with os.scandir(study.paths[pointer].real) as entries:
+                total += sum(e.stat().st_size for e in entries if e.name.endswith(suffix))
+        except OSError:
+            return None
+    if total <= MAX_CORPUS_BYTES:
+        return None
+    return Finding("query-plan-cap", study.paths[TEXT_POINTER].repo_rel, f"the text and works files hold {total} "
+                   f"bytes, over the {MAX_CORPUS_BYTES} one survey-queryplan run may read; a run that reads them all "
+                   "is refused")
 
 
 @dataclass

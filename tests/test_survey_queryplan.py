@@ -7,12 +7,13 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 from survey_support import (
     CLOCK_MODULES, NETWORK_MODULES, PLAN_STUDY_REL, SURVEY, clear, clear_plan_study,
-    fake_verifier, imported_modules, make_plan_repo, make_repo, tree,
+    fake_verifier, imported_modules, make_plan_repo, make_repo, run, tree,
 )
 
 _saved = sys.dont_write_bytecode
@@ -577,6 +578,30 @@ def test_the_total_corpus_cap_is_a_refusal(tmp_path, monkeypatch):
     study = __import__("survey_spec").load_study("lampwick", root)
     plan, _ = sp.load_plan((root / PLAN).read_bytes(), "plan")
     assert "query-plan-cap" in {f[0] for f in sp.match(study, plan)["findings"]}
+
+
+def test_survey_validate_notes_a_store_over_the_cap_and_still_passes(tmp_path, monkeypatch):
+    validate = __import__("survey_validate")
+    root = make_plan_repo(tmp_path)
+    code, out, _ = run(validate, "--root", str(root), "lampwick")
+    assert code == 0 and "query-plan-cap" not in out
+    monkeypatch.setattr(sp, "MAX_CORPUS_BYTES", 100)
+    code, out, _ = run(validate, "--root", str(root), "lampwick")
+    assert code == 0 and "note: [query-plan-cap]" in out and "over the 100 one survey-queryplan run" in out
+
+
+def test_the_size_note_counts_works_files_and_needs_a_json_plan(tmp_path, monkeypatch):
+    study = __import__("survey_spec").load_study("lampwick", make_plan_repo(tmp_path))
+    text = sum(p.stat().st_size for p in Path(study.paths[sp.TEXT_POINTER].real).glob("*.jsonl"))
+    monkeypatch.setattr(sp, "MAX_CORPUS_BYTES", text)  # the text alone is not over it
+    assert sp.corpus_size_note(study) is not None
+    works = study.paths.pop(sp.WORKS_POINTER)
+    assert sp.corpus_size_note(study) is None
+    study.paths[sp.WORKS_POINTER] = works
+    for entry in study.spec["enumerations"]:
+        if "query_plan" in entry:
+            entry["query_plan"] = "plan.md"
+    assert sp.corpus_size_note(study) is None
 
 
 def test_a_non_regular_text_file_is_refused(tmp_path):
