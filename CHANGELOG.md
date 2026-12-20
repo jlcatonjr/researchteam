@@ -5,6 +5,26 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.7.1 (tag `v1.7.1`, on `release/1.7`)
+
+Patch release of the 1.7 line: pins `agentteams` `v1.7.2` (`38081d12`), re-renders all six agent surfaces explicitly
+under it (bringing PQ-HPKE + ML-DSA-87 message-bus E2EE and Invariants I-1 & I-2 message-agent sandboxing / narrowed
+read-only `@repo-liaison`), and locks Codex `@repo-liaison` role-gate confinement into `tests/test_hub_protections.py`.
+
+### chore (agentteams 1.7.2 pin and 6-surface re-render)
+
+- **agentteams 1.7.2 pin.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, `scripts/term-index-core/PINNED.json`, `docs/term-index-protocol.md`, and
+  `tests/test_term_core_pin.py` move within the 1.7 line from `v1.7.1` (`02102ddd`) to signed tag `v1.7.2` (tag object
+  `93a6a8c5`, peeled commit `38081d12`), at `infrastructure-management`'s request (`2026-W51-v172-waterfall-cascade`).
+  The three copied term-index core files are byte-identical. Pin review:
+  `docs/release/pin-agentteams-v1.7.2.decision-spec.json`.
+- **Explicit 6-surface re-render & R1 `@repo-liaison` narrowing.** Re-rendered `.github/agents` (`copilot-vscode`),
+  `.claude/agents` (`claude`), `.agents/agents` (`antigravity`), `.goose/recipes` (`goose`), `.codex/agents` (`codex`),
+  and `.grok/agents` (`grok`) explicitly under `agentteams` `1.7.2` (avoiding `--all-surfaces` duplicate `agents-md`
+  detection in `.agents/`). `@repo-liaison` is narrowed to read-only + bounded single-team messaging across all six
+  surfaces, and `repo-liaison` is moved to `CODEX_AGENTS_WITH_THE_LIST` in `tests/test_hub_protections.py`.
+
 ## 1.7.0 (tag `v1.7.0`, on `release/1.7`)
 
 First release of the 1.7 line: researchteam 1.7.0 pins `agentteams` `v1.7.1`, re-renders all six agent surfaces under
