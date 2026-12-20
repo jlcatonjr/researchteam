@@ -1,11 +1,11 @@
 {
   "artifact_type": "delivery-receipt",
   "receipt_schema_version": "1.0",
-  "delivered_at": "2026-12-19T17:33:51Z",
+  "delivered_at": "2026-12-20T21:47:56Z",
   "project_name": "ResearchTeam",
   "framework": "antigravity",
-  "manifest_fingerprint": "8405694ade82e5aa",
+  "manifest_fingerprint": "1939ca6c8edfb8ad",
   "fingerprint_algo_version": 2,
   "output_dir": ".agents/agents",
-  "agentteams_version": "1.7.1"
+  "agentteams_version": "1.7.2"
 }

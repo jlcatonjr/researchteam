@@ -112,15 +112,15 @@ CODEX_ROLE_GATE_BLOCKED = "Shell commands, patches, spawning agents and every ot
 CODEX_AGENTS_WITH_THE_LIST = (
     "adversarial", "agent-refactor", "code-hygiene", "cohesion-repairer", "conclusion-expert", "conflict-auditor",
     "conflict-resolution", "content-enricher", "devops-bloat", "interpretation-advisor", "literature-review-expert",
-    "main-analysis-expert", "pr-notifier", "primary-producer", "quality-auditor", "reference-manager", "security",
-    "technical-validator", "topic-scoping-expert", "workstream-expert",
+    "main-analysis-expert", "pr-notifier", "primary-producer", "quality-auditor", "reference-manager", "repo-liaison",
+    "security", "technical-validator", "topic-scoping-expert", "workstream-expert",
 )
 # Unrendered Codex files (bespoke or orphan) that keep the legacy shell allowlist rather than role-gate rendering.
 CODEX_AGENTS_LEGACY_READ_ONLY = {"interpretation-advisor", "workstream-expert"}
-# Codex agents without the list: write-capable agents, and five read-only agents that never carried it on main.
+# Codex agents without the list: write-capable agents, and read-only agents that never carried it on main.
 CODEX_AGENTS_WITHOUT_THE_LIST = (
     "agent-updater", "cleanup", "format-converter", "git-operations", "navigator", "orchestrator", "output-compiler",
-    "pr-manager", "repo-liaison", "research-analyst", "retrieval-integrator", "team-builder", "tool-doc-researcher",
+    "pr-manager", "research-analyst", "retrieval-integrator", "team-builder", "tool-doc-researcher",
     "tool-pandoc", "visual-designer", "work-summarizer",
 )
 
