@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.7.4",
+  "agentteams_version": "1.7.6",
   "agentteams_source": {
-    "kind": "local-snapshot",
+    "kind": "package",
     "commit": null,
     "branch": null,
     "dirty": null,
     "on_remote": null
   },
-  "generated_at": "2026-12-21T02:22:17.359379+00:00",
+  "generated_at": "2026-12-21T18:36:42.587876+00:00",
   "project_name": "ResearchTeam",
   "framework": "copilot-vscode",
   "project_type": "research",
@@ -612,11 +612,12 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "820368dc2abad8a5",
+  "manifest_fingerprint": "dca8a21d1c55de60",
   "fingerprint_algo_version": 2,
   "file_hashes": {
-    "references/security-vulnerability-watch.json": "3c83a3841b08dc0c",
-    "references/framework-watch.reference.md": "cacfac6efef0e05f",
+    "references/security-vulnerability-watch.reference.md": "860823758cae07ec",
+    "references/security-vulnerability-watch.json": "10c37d5e7fbacdc7",
+    "references/framework-watch.reference.md": "526fec361b2a6016",
     "references/pipeline-graph.md": "f4e6de857b5b16a0",
     "references/pipeline-graph.svg": "5c142a7e441b58c4",
     "references/pipeline-handoffs.svg": "b1c74244b3c71b4c",
@@ -650,7 +651,6 @@
     "references/ref-bibtex-reference.md": "1579b6fb438fcdae",
     "references/code-hygiene-rules.reference.md": "6e6215782f3c0ef3",
     "references/unix-philosophy-mapping.reference.md": "b6093cafc16f189e",
-    "references/security-vulnerability-watch.reference.md": "47b0e77e9d1b582d",
     "references/security-linux-hardening.reference.md": "0c87bb8f0ab668a3",
     "references/security-macos-hardening.reference.md": "4bdbb597120dd7d0",
     "references/security-windows-hardening.reference.md": "3163dae31f352fbc",
@@ -968,8 +968,12 @@
   },
   "front_matter_baseline_version": 2,
   "fence_baseline": {
+    "references/security-vulnerability-watch.reference.md": {
+      "threat_data": "6199903cffc925b6b8320927a10e7752968e06b15597d4a10453e41bfd9d0903",
+      "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
+    },
     "references/framework-watch.reference.md": {
-      "framework_data": "8d46f6eed21e52812b6607dcadc3c7ddf0e8a1d0b06c9869e3edcd3a570f1b4d",
+      "framework_data": "6e4745766c8a04639f3238dca81f659652a1c296602115938804b092d4a1c3b2",
       "operational_integration_process": "157d0f536d83f2a774e8b4520699ed625464572a33f1eb05f8e57498b91e1361",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
     },
@@ -1108,10 +1112,6 @@
     },
     "references/unix-philosophy-mapping.reference.md": {
       "content": "b6093cafc16f189eff8ad89250fbdf7ca1ab4935a868e1c08b0d9738ef06c0ee"
-    },
-    "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "82d1a658fefa55f8d6d8d0e3195277d93729583b89c4343ad4d38db2ffbc6723",
-      "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
     },
     "references/security-linux-hardening.reference.md": {
       "linux_hardening": "5e21d4dda682e52b04a021fad5e3f9a2ddb244aad10afa8e5dd7c87d900c79a5",

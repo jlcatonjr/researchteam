@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.7.4",
+  "agentteams_version": "1.7.6",
   "agentteams_source": {
-    "kind": "local-snapshot",
+    "kind": "package",
     "commit": null,
     "branch": null,
     "dirty": null,
     "on_remote": null
   },
-  "generated_at": "2026-12-21T02:25:44.682341+00:00",
+  "generated_at": "2026-12-21T18:40:01.221196+00:00",
   "project_name": "ResearchTeam",
   "framework": "codex",
   "project_type": "research",
@@ -612,12 +612,12 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "054e0a3c7514e90f",
+  "manifest_fingerprint": "7d90778fb8fb8aae",
   "fingerprint_algo_version": 2,
   "file_hashes": {
-    "references/security-vulnerability-watch.reference.md": "aab3a64c2e7480e4",
-    "references/security-vulnerability-watch.json": "4b7619f6060c9d6f",
-    "references/framework-watch.reference.md": "16868b0ddeb3ea11",
+    "references/security-vulnerability-watch.reference.md": "3931a6f94b8902d0",
+    "references/security-vulnerability-watch.json": "d72e57ab980f6f4f",
+    "references/framework-watch.reference.md": "4544a4ea20bcf1bc",
     "../../.agents/skills/tool-pandoc/SKILL.md": "374c1a8840fa7001",
     "references/code-hygiene-rules.reference.md": "ffb4a032e2859b12",
     "references/adjacent-repos.md": "7868387e5147ddd6",
@@ -680,11 +680,11 @@
   "front_matter_baseline_version": 2,
   "fence_baseline": {
     "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "82d1a658fefa55f8d6d8d0e3195277d93729583b89c4343ad4d38db2ffbc6723",
+      "threat_data": "c302923f4bf4f0fe31a22919775bbe60bdec220e9618592acbf9d0f1efbab21e",
       "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
     },
     "references/framework-watch.reference.md": {
-      "framework_data": "8d46f6eed21e52812b6607dcadc3c7ddf0e8a1d0b06c9869e3edcd3a570f1b4d",
+      "framework_data": "6e4745766c8a04639f3238dca81f659652a1c296602115938804b092d4a1c3b2",
       "operational_integration_process": "157d0f536d83f2a774e8b4520699ed625464572a33f1eb05f8e57498b91e1361",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
     },

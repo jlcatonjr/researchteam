@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.7.4",
+  "agentteams_version": "1.7.6",
   "agentteams_source": {
-    "kind": "local-snapshot",
+    "kind": "package",
     "commit": null,
     "branch": null,
     "dirty": null,
     "on_remote": null
   },
-  "generated_at": "2026-12-21T02:26:31.337863+00:00",
+  "generated_at": "2026-12-21T18:41:45.992082+00:00",
   "project_name": "ResearchTeam",
   "framework": "grok",
   "project_type": "research",
@@ -612,13 +612,13 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "be6a01816579d962",
+  "manifest_fingerprint": "aae590ac5fc6bf0f",
   "fingerprint_algo_version": 2,
   "file_hashes": {
-    "references/security-vulnerability-watch.json": "b45ad159ad148fe0",
-    "references/framework-watch.reference.md": "16868b0ddeb3ea11",
+    "references/security-vulnerability-watch.reference.md": "bca5877747718d2a",
+    "references/security-vulnerability-watch.json": "95da5d83807be31b",
+    "references/framework-watch.reference.md": "4544a4ea20bcf1bc",
     "../skills/tool-pandoc/SKILL.md": "374c1a8840fa7001",
-    "references/security-vulnerability-watch.reference.md": "26730c31af4c6e66",
     "references/cross-agent-coordination.reference.md": "6fffdf131affaadf",
     "references/runtime-handoffs.json": "2c8c9321941118ca",
     "orchestrator.md": "0de4e16e37f10ac9",
@@ -893,8 +893,12 @@
   },
   "front_matter_baseline_version": 2,
   "fence_baseline": {
+    "references/security-vulnerability-watch.reference.md": {
+      "threat_data": "e51db441f0f14111fbfc827776378d23c21602f79d2d86a932ca2a0dc8499044",
+      "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
+    },
     "references/framework-watch.reference.md": {
-      "framework_data": "8d46f6eed21e52812b6607dcadc3c7ddf0e8a1d0b06c9869e3edcd3a570f1b4d",
+      "framework_data": "6e4745766c8a04639f3238dca81f659652a1c296602115938804b092d4a1c3b2",
       "operational_integration_process": "157d0f536d83f2a774e8b4520699ed625464572a33f1eb05f8e57498b91e1361",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
     },
@@ -902,10 +906,6 @@
       "key_api_surface": "98446aeef126997088239164244a7a350b2354dcf0ab94a6368fe23b9b02e2c6",
       "tool_api_surface": "39737c016dfbcddcaf56fc1547a67721374cd79a2e4a2b680bb30b7ad9e0a55c",
       "output_interpretation": "c753df411c4c7bea1926314ff8f845c9e7d3d2defe490730f801183ef24c4670"
-    },
-    "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "82d1a658fefa55f8d6d8d0e3195277d93729583b89c4343ad4d38db2ffbc6723",
-      "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
     },
     "references/cross-agent-coordination.reference.md": {
       "bilateral_handoff_protocol": "d689fc25c673c9e6e17f700d82eb4a1ff66d3714aa79879f2cdbc2542ae8216e",
