@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.7.4",
+  "agentteams_version": "1.7.6",
   "agentteams_source": {
-    "kind": "local-snapshot",
+    "kind": "package",
     "commit": null,
     "branch": null,
     "dirty": null,
     "on_remote": null
   },
-  "generated_at": "2026-12-21T02:23:36.502700+00:00",
+  "generated_at": "2026-12-21T18:37:44.340107+00:00",
   "project_name": "ResearchTeam",
   "framework": "claude",
   "project_type": "research",
@@ -612,12 +612,12 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "8ba40d1550a2500e",
+  "manifest_fingerprint": "4b5de439a5597cc9",
   "fingerprint_algo_version": 2,
   "file_hashes": {
-    "references/security-vulnerability-watch.reference.md": "6675f62ed29b5161",
-    "references/security-vulnerability-watch.json": "2bb47f245cd29484",
-    "references/framework-watch.reference.md": "263397c3833a9fe1",
+    "references/security-vulnerability-watch.reference.md": "cb54d38342aefafd",
+    "references/security-vulnerability-watch.json": "0ec603606835d8d2",
+    "references/framework-watch.reference.md": "c58fd265af45962f",
     "../skills/tool-pandoc/SKILL.md": "374c1a8840fa7001",
     "references/code-hygiene-rules.reference.md": "e3b2626d4ecd06f5",
     "references/unix-philosophy-mapping.reference.md": "1c17df4a08712e1a",
@@ -891,11 +891,11 @@
   "front_matter_baseline_version": 2,
   "fence_baseline": {
     "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "1ce712eded15e0c46047cb1db88b495e3e6bee8de5c15fe0b555457c2920ce96",
+      "threat_data": "2823a20398289ae8af5b95b791eb28ca90fd8eb011bbe4831d14154d1472fa70",
       "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
     },
     "references/framework-watch.reference.md": {
-      "framework_data": "8d46f6eed21e52812b6607dcadc3c7ddf0e8a1d0b06c9869e3edcd3a570f1b4d",
+      "framework_data": "6e4745766c8a04639f3238dca81f659652a1c296602115938804b092d4a1c3b2",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
     },
     "../skills/tool-pandoc/SKILL.md": {

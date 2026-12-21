@@ -88,7 +88,7 @@ export function mountLanding({ defaultTheme = "dark" } = {}) {
 
   // Copy install command
   const copyBtn = $("#copy-install");
-  const installCmd = 'pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.2"';
+  const installCmd = 'pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.4"';
   if (copyBtn) {
     copyBtn.addEventListener("click", async () => {
       try {

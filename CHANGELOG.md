@@ -5,6 +5,25 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.7.4 (tag `v1.7.4`, on `release/1.7`)
+
+Patch release of the 1.7 line (following `v1.7.3`, which was tagged at `46f7085` alongside `v1.7.2`): pins `agentteams`
+`v1.7.6` (`2e69ac7c`) and re-renders all six agent surfaces explicitly under `agentteams 1.7.6` (bringing F1 default
+detached ML-DSA-87 signing, F2 D2/D3/Mode 2B daemon wiring, F3 macOS `/etc/ssl/cert.pem` CA fallback eliminating
+`Python.framework` `SSL: CERTIFICATE_VERIFY_FAILED`, live-soak A–C, and G1–G5 + G3b full cross-repo auto-reception).
+
+### chore (agentteams 1.7.6 pin and 6-surface re-render)
+
+- **agentteams 1.7.6 pin.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, `scripts/term-index-core/PINNED.json`, `docs/term-index-protocol.md`, and
+  `tests/test_term_core_pin.py` move within the 1.7 line from `v1.7.4` (`c91554f0`) to signed tag `v1.7.6` (tag object
+  `6f64589b`, peeled commit `2e69ac7c`), at `infrastructure-management`'s request (`2026-W51-v176-fleet-pin-cascade`).
+  The three copied term-index core files are byte-identical. Pin review:
+  `docs/release/pin-agentteams-v1.7.6.decision-spec.json`.
+- **Explicit 6-surface re-render.** Re-rendered `.github/agents` (`copilot-vscode`), `.claude/agents` (`claude`),
+  `.agents/agents` (`antigravity`), `.goose/recipes` (`goose`), `.codex/agents` (`codex`), and `.grok/agents` (`grok`)
+  explicitly under `agentteams` `1.7.6` (avoiding `--all-surfaces` duplicate `agents-md` detection in `.agents/`).
+
 ## 1.7.2 (tag `v1.7.2`, on `release/1.7`)
 
 Patch release of the 1.7 line: pins `agentteams` `v1.7.4` (`c91554f0`), commits the Gate 1 `agentteams-coord` configs
