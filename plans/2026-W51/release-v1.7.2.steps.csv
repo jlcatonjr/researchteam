@@ -1,0 +1,8 @@
+step,agent,action,inputs,outputs,status,notes
+1,orchestrator,Verify agentteams v1.7.4 S-9/S-10 and branch chore/agentteams-pin-1.7.4,agentteams v1.7.4 tag; main,chore/agentteams-pin-1.7.4 branch,in_progress,SSH sig and ancestry verified
+2,primary-producer,Bump agentteams pins to v1.7.4 and stage Gate 1 coord configs,toolchain.lock; pyproject.toml; .mcp.json; .agents/mcp_config.json; .github/hooks/,Updated pin files and Gate 1 configs,pending,Check OPSEC on .github/hooks/agentteams-coord.json
+3,primary-producer,Re-render all 6 agent surfaces explicitly under agentteams v1.7.4,.github/agents; .claude/agents; .agents/agents; .goose/recipes; .codex/agents; .grok/agents,Refreshed 6 surfaces with agentteams 1.7.4,pending,Never use --all-surfaces
+4,primary-producer,Author v1.7.4 decision-spec and v1.7.2 release docs and install pins,docs/release/; CHANGELOG.md; README.md; docs_src/,v1.7.2 release docs and version pins,pending,Run build_landing_index.py --check
+5,security,Run verification gates pytest doctor validate and governance audits,Working tree on chore/agentteams-pin-1.7.4,Audit PASS results,pending,Include code-hygiene and conflict-auditor
+6,git-operations,Push branch open PR wait for green CI obtain operator approval and merge/sign v1.7.2,chore/agentteams-pin-1.7.4,Merged PR and signed v1.7.2 tag,pending,Live operator approval required for merge and signing
+7,work-summarizer,Ack bus messages reply to infrastructure-management and update daily work summary,Merged PR and signed v1.7.2,Bus reply and workSummaries/daily/2026-12-20.md,pending,Thread 2026-W51-fleet-d1-d3-v174-cascade

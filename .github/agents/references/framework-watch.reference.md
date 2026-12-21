@@ -20,9 +20,9 @@ authoritative source; the table below is a human-readable projection
 re-rendered on every `--update --merge`.
 
 <!-- AGENTTEAMS:BEGIN framework_data v=1 -->
-> ⚠️ **UNVERIFIED DATA** — no framework doc was fetched for this snapshot (every fetch was skipped or failed). Run the daily research stage online.
+> ⚠️ **STALE DATA** — snapshot is 14.0 days old (threshold 7 days). Run the daily research stage online.
 
-Generated on: `2026-12-20`
+Generated on: `2026-12-07`
 Source: https://docs.anthropic.com/en/docs/claude-code/sub-agents
 Fetch status: `skipped`
 Diff summary: `matched=0 new_upstream=0 missing_upstream=4`

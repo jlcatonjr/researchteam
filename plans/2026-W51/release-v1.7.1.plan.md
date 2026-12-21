@@ -3,8 +3,8 @@ type: plan
 date: 2026-12-20
 week: 2026-W51
 topic: pin agentteams v1.7.2 (38081d12) and prepare researchteam v1.7.1
-state: open
-outcome: pending
+state: closed
+outcome: researchteam v1.7.1 signed at 55f1772a (tag OID 8a69157a) on release/1.7 pinning agentteams v1.7.2 (38081d12); PR #404 merged; infrastructure-management and baseagent notified for Stage 2.
 supersedes: none
 ---
 

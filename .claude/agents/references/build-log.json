@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.7.2",
+  "agentteams_version": "1.7.4",
   "agentteams_source": {
-    "kind": "vcs-pin",
-    "commit": "38081d1280c72a8ba0c5c0658e7d550771bda0f3",
+    "kind": "local-snapshot",
+    "commit": null,
     "branch": null,
-    "dirty": false,
+    "dirty": null,
     "on_remote": null
   },
-  "generated_at": "2026-12-20T21:47:16.907760+00:00",
+  "generated_at": "2026-12-21T02:23:36.502700+00:00",
   "project_name": "ResearchTeam",
   "framework": "claude",
   "project_type": "research",
@@ -612,25 +612,23 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "f11abd7d8e596f76",
+  "manifest_fingerprint": "8ba40d1550a2500e",
   "fingerprint_algo_version": 2,
   "file_hashes": {
-    "references/security-vulnerability-watch.reference.md": "08f21f4f0c75a640",
-    "references/security-vulnerability-watch.json": "e3a0677b85006b5d",
-    "references/orchestrator-workflows.reference.md": "a0d4a4da0aa3c871",
-    "references/framework-watch.reference.md": "4f5a250736f9bebd",
-    "references/adjacent-repos.md": "42b12ae36dcbc3a6",
-    "references/cross-agent-coordination.reference.md": "7d25b08f218fdbb5",
-    "../CLAUDE.md": "d2382eff5fd0a6d3",
-    "repo-liaison.md": "235836470ac24570",
+    "references/security-vulnerability-watch.reference.md": "6675f62ed29b5161",
+    "references/security-vulnerability-watch.json": "2bb47f245cd29484",
+    "references/framework-watch.reference.md": "263397c3833a9fe1",
     "../skills/tool-pandoc/SKILL.md": "374c1a8840fa7001",
     "references/code-hygiene-rules.reference.md": "e3b2626d4ecd06f5",
     "references/unix-philosophy-mapping.reference.md": "1c17df4a08712e1a",
+    "references/adjacent-repos.md": "42b12ae36dcbc3a6",
+    "references/cross-agent-coordination.reference.md": "7d25b08f218fdbb5",
     "references/github-workflows-merge.reference.md": "0f4f56c13205baf5",
     "references/retrospective-remediation.reference.md": "a2d6dd32503117dd",
     "references/skill-generation.reference.md": "7fde17640c5bc1eb",
     "references/retrieval-integration.reference.md": "64287ba420232229",
     "references/retrieval-trigger-contract.reference.md": "5d7c73c524a48061",
+    "../CLAUDE.md": "777216a5ac9a10d0",
     "SETUP-REQUIRED.md": "ec5cc6c80bcbe2ea",
     "orchestrator.md": "a845ba51f7e89720",
     "navigator.md": "fff8185b03600b3c",
@@ -642,6 +640,7 @@
     "cleanup.md": "d07672c7f13fec05",
     "agent-updater.md": "2bd74f675922588e",
     "agent-refactor.md": "5e461a0f1a3cc701",
+    "repo-liaison.md": "235836470ac24570",
     "git-operations.md": "f42ba1a1aedfd8ef",
     "work-summarizer.md": "7df1ab9f7b515ace",
     "primary-producer.md": "3d1facac29c0ef59",
@@ -673,13 +672,6 @@
     "references/pipeline-graph.md": "8ceca1ec14af245a"
   },
   "front_matter_baseline": {
-    "repo-liaison.md": {
-      "name": "Repo Liaison \u2014 ResearchTeam",
-      "description": "\"Tracks agent documentation in repositories adjacent to ResearchTeam, communicates cross-repository impacts, maintains the adjacent-repos registry, and coordinates between orchestrators when this project's activity affects neighboring agent infrastructures.\"",
-      "tools": "Read, Grep, Glob",
-      "model": "opus",
-      "effort": "medium"
-    },
     "../skills/tool-pandoc/SKILL.md": {
       "name": "tool-pandoc",
       "description": "\"Pandoc operational reference in ResearchTeam \u2014 configuration, API surface, invocation, and verification. Consult when working with Pandoc.\""
@@ -751,6 +743,13 @@
       "name": "Agent Refactor \u2014 ResearchTeam",
       "description": "\"Extracts shared data to reference files and enforces spec compliance across all agent documentation in ResearchTeam\"",
       "tools": "Edit, Write, Grep, Glob, Task",
+      "model": "opus",
+      "effort": "medium"
+    },
+    "repo-liaison.md": {
+      "name": "Repo Liaison \u2014 ResearchTeam",
+      "description": "\"Tracks agent documentation in repositories adjacent to ResearchTeam, communicates cross-repository impacts, maintains the adjacent-repos registry, and coordinates between orchestrators when this project's activity affects neighboring agent infrastructures.\"",
+      "tools": "Read, Grep, Glob",
       "model": "opus",
       "effort": "medium"
     },
@@ -892,15 +891,17 @@
   "front_matter_baseline_version": 2,
   "fence_baseline": {
     "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "82d1a658fefa55f8d6d8d0e3195277d93729583b89c4343ad4d38db2ffbc6723",
+      "threat_data": "1ce712eded15e0c46047cb1db88b495e3e6bee8de5c15fe0b555457c2920ce96",
       "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
     },
-    "references/orchestrator-workflows.reference.md": {
-      "workflow_procedures": "337b0e64dce8d1762345f590ebd794d8ef1dee4bfb46273172f63aa6044fb4d4"
-    },
     "references/framework-watch.reference.md": {
-      "framework_data": "de7e8ede069c708bf54b8c4008feed318fa9e6cc2cffbb54ab0a1f9c081620be",
+      "framework_data": "8d46f6eed21e52812b6607dcadc3c7ddf0e8a1d0b06c9869e3edcd3a570f1b4d",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
+    },
+    "../skills/tool-pandoc/SKILL.md": {
+      "key_api_surface": "98446aeef126997088239164244a7a350b2354dcf0ab94a6368fe23b9b02e2c6",
+      "tool_api_surface": "39737c016dfbcddcaf56fc1547a67721374cd79a2e4a2b680bb30b7ad9e0a55c",
+      "output_interpretation": "c753df411c4c7bea1926314ff8f845c9e7d3d2defe490730f801183ef24c4670"
     },
     "references/adjacent-repos.md": {
       "registry_header": "a223c03e82b44dccf5a7b40c105bc459e9e6a7ca05d795a2cfbd0097ee7f5ea4",
@@ -911,6 +912,12 @@
       "coordination_overview": "f6dbbe67d53f3f2870b5fb727dbd26146b3403ea2154d9f1187aa7af0132b815",
       "bounded_listeners_security": "6a9d7a9ed42b9ae0f9bf2829ddd8c1a65372e331cc5e29d06f7a53f1b8eef922",
       "project_coordination_notes": "cb0921a52ffeb844e9821c9621a075dd84a5b3f081488c331b64b821cf24e7e9"
+    },
+    "references/retrieval-integration.reference.md": {
+      "content": "64287ba420232229e2fb24c72ff69cfd15c691557cadeb031a41c062da4bfda9"
+    },
+    "references/retrieval-trigger-contract.reference.md": {
+      "content": "5d7c73c524a48061dafecc7259f3307cf0b1f3251ad82c1a786309ac0f030f1c"
     },
     "../CLAUDE.md": {
       "project_overview": "07dcb3e732c748cc1c71e38b9d2f3e570325f2c2bf036d5f02accf6571a092fa",
@@ -924,23 +931,6 @@
       "github_management_rule": "5adb88229e3a03eb767f756320f653d0e691b00e351cab8a0984ca4db54672d5",
       "dev_merge_rule": "181ced5afc7d1e7e490eaf870d3bebf2e1fa0134a76b1187d335e6f169eba28b",
       "session_work_rule": "b622a09dc0d10d9185e13e863087bc3c3d2d03e9c49ae83be81cc4ca67f02bba"
-    },
-    "repo-liaison.md": {
-      "purpose": "3fbb92fd50959544b241dc624b50587c47fe091290736a84fca34279e775b822",
-      "invariant_core": "566abaf425b891641e334e17ba9550e1627ab5a2edccba12a181c3e45ad04c5f",
-      "protocols": "f5baff88e626c275b102943fc47bae180ad1c8d906a2ccb073b062f28b56b310",
-      "output_format": "8410710a5a827f0725223fc581007cb419b7a9321823d4d674a31c25f67d1639"
-    },
-    "../skills/tool-pandoc/SKILL.md": {
-      "key_api_surface": "98446aeef126997088239164244a7a350b2354dcf0ab94a6368fe23b9b02e2c6",
-      "tool_api_surface": "39737c016dfbcddcaf56fc1547a67721374cd79a2e4a2b680bb30b7ad9e0a55c",
-      "output_interpretation": "c753df411c4c7bea1926314ff8f845c9e7d3d2defe490730f801183ef24c4670"
-    },
-    "references/retrieval-integration.reference.md": {
-      "content": "64287ba420232229e2fb24c72ff69cfd15c691557cadeb031a41c062da4bfda9"
-    },
-    "references/retrieval-trigger-contract.reference.md": {
-      "content": "5d7c73c524a48061dafecc7259f3307cf0b1f3251ad82c1a786309ac0f030f1c"
     },
     "orchestrator.md": {
       "constitutional_core": "890cb796cf51428314facd54cde5c6cd4770cbfb49c88ee4afe26ab83b577870",
@@ -984,6 +974,12 @@
       "memory_index_consultation": "af806badbf723d7195157700cbb9a008de5324da1990498cfc6492d2b9ca17b9",
       "dispositions": "3fbddcdbbe2e4a8ff4a62045559bb823e3203805bbde65c45cf374f95a634c80",
       "rules": "b360ff31afdffda8d0af1928b7b76b60a38a5835fa537f08768f44dce39b61a8"
+    },
+    "repo-liaison.md": {
+      "purpose": "3fbb92fd50959544b241dc624b50587c47fe091290736a84fca34279e775b822",
+      "invariant_core": "566abaf425b891641e334e17ba9550e1627ab5a2edccba12a181c3e45ad04c5f",
+      "protocols": "f5baff88e626c275b102943fc47bae180ad1c8d906a2ccb073b062f28b56b310",
+      "output_format": "8410710a5a827f0725223fc581007cb419b7a9321823d4d674a31c25f67d1639"
     },
     "work-summarizer.md": {
       "content": "142d15260961aeb169f7d3aaf4bb4f80fc7f181d79eb5a912becf8d2e8e9973f"
@@ -1103,7 +1099,7 @@
       "project_overview": "07dcb3e732c748cc1c71e38b9d2f3e570325f2c2bf036d5f02accf6571a092fa",
       "directory_structure": "1fdfd854b5b022c76ea359cbdfc1d760a6dc555bee409867e17a37278bc4f0ab",
       "output_conventions": "54836b18716f25479c932e33d9549523173d2f879ef0c422d7b6d013c12cf69e",
-      "agent_team": "5a327c13ff3a39ff15a8e027e918543c6042f04a66cbd76379c1debe908c8636",
+      "agent_team": "43d7cb1ffd576bb92c76926cd9660880c579552badf9789342fd43541db6e942",
       "tone_and_style": "e85bcf6dcef7ec02fae42945faad024377a611391f7a35765e6f38db86360043",
       "authority_hierarchy": "5ca16ab8402b9373f111ec96d2e4eb4324ea82c36aa4b5fafeb806921ed3aa01",
       "constitutional_core": "8896ee5fe6cdad80af39a7de4b5a73f3da7d98efaf5f0b7db4f3fbc7b41a6f17",
