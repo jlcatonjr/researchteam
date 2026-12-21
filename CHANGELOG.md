@@ -5,6 +5,26 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.7.2 (tag `v1.7.2`, on `release/1.7`)
+
+Patch release of the 1.7 line: pins `agentteams` `v1.7.4` (`c91554f0`), commits the Gate 1 `agentteams-coord` configs
+(`.mcp.json`, `.agents/mcp_config.json`, `.github/hooks/agentteams-coord.json`), and re-renders all six agent surfaces
+explicitly under `agentteams 1.7.4` (bringing D1–D3C safe cross-repo reception & routing, 6-gate operator-gated handoff,
+framework-agnostic Mode 2B OS-sandboxed worker, and `v1.7.3`'s surface-aware directive paths).
+
+### chore (agentteams 1.7.4 pin, Gate 1 coord configs, and 6-surface re-render)
+
+- **agentteams 1.7.4 pin.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, `scripts/term-index-core/PINNED.json`, `docs/term-index-protocol.md`, and
+  `tests/test_term_core_pin.py` move within the 1.7 line from `v1.7.2` (`38081d12`) to signed tag `v1.7.4` (tag object
+  `b06d969d`, peeled commit `c91554f0`), at `infrastructure-management`'s request (`2026-W51-fleet-d1-d3-v174-cascade`).
+  Pin review: `docs/release/pin-agentteams-v1.7.4.decision-spec.json`.
+- **Gate 1 coord configs.** Committed `.mcp.json`, `.agents/mcp_config.json`, and `.github/hooks/agentteams-coord.json`
+  (with portable `$HOME` path).
+- **Explicit 6-surface re-render.** Re-rendered `.github/agents` (`copilot-vscode`), `.claude/agents` (`claude`),
+  `.agents/agents` (`antigravity`), `.goose/recipes` (`goose`), `.codex/agents` (`codex`), and `.grok/agents` (`grok`)
+  explicitly under `agentteams` `1.7.4`.
+
 ## 1.7.1 (tag `v1.7.1`, on `release/1.7`)
 
 Patch release of the 1.7 line: pins `agentteams` `v1.7.2` (`38081d12`), re-renders all six agent surfaces explicitly

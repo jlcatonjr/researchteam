@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.7.2",
+  "agentteams_version": "1.7.4",
   "agentteams_source": {
-    "kind": "vcs-pin",
-    "commit": "38081d1280c72a8ba0c5c0658e7d550771bda0f3",
+    "kind": "local-snapshot",
+    "commit": null,
     "branch": null,
-    "dirty": false,
+    "dirty": null,
     "on_remote": null
   },
-  "generated_at": "2026-12-20T21:46:29.828178+00:00",
+  "generated_at": "2026-12-21T02:22:17.359379+00:00",
   "project_name": "ResearchTeam",
   "framework": "copilot-vscode",
   "project_type": "research",
@@ -612,18 +612,11 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "cb0f33e4b2a4329c",
+  "manifest_fingerprint": "820368dc2abad8a5",
   "fingerprint_algo_version": 2,
   "file_hashes": {
-    "repo-liaison.agent.md": "58cdea9ac94da961",
-    "references/security-vulnerability-watch.reference.md": "47b0e77e9d1b582d",
-    "references/security-vulnerability-watch.json": "3d1e83c56f5b604a",
-    "references/orchestrator-workflows.reference.md": "81b430db7184b081",
-    "references/framework-watch.reference.md": "8adcfc8ddb3bbdb3",
-    "references/adjacent-repos.md": "d4d9ffac1231a1d6",
-    "references/cross-agent-coordination.reference.md": "7d25b08f218fdbb5",
-    "references/retrospective-remediation.reference.md": "764e8e73bdde8d7c",
-    "../copilot-instructions.md": "4aa7ccc981464b43",
+    "references/security-vulnerability-watch.json": "3c83a3841b08dc0c",
+    "references/framework-watch.reference.md": "cacfac6efef0e05f",
     "references/pipeline-graph.md": "f4e6de857b5b16a0",
     "references/pipeline-graph.svg": "5c142a7e441b58c4",
     "references/pipeline-handoffs.svg": "b1c74244b3c71b4c",
@@ -637,6 +630,7 @@
     "cleanup.agent.md": "0269e6940e06ab32",
     "agent-updater.agent.md": "22c16ec77bc4813c",
     "agent-refactor.agent.md": "cb7a019fe2e4b54b",
+    "repo-liaison.agent.md": "58cdea9ac94da961",
     "git-operations.agent.md": "2518f45ab42e5e61",
     "work-summarizer.agent.md": "6cbc3d4111a2cd9a",
     "primary-producer.agent.md": "8637cdbc2a768d2e",
@@ -656,10 +650,13 @@
     "references/ref-bibtex-reference.md": "1579b6fb438fcdae",
     "references/code-hygiene-rules.reference.md": "6e6215782f3c0ef3",
     "references/unix-philosophy-mapping.reference.md": "b6093cafc16f189e",
+    "references/security-vulnerability-watch.reference.md": "47b0e77e9d1b582d",
     "references/security-linux-hardening.reference.md": "0c87bb8f0ab668a3",
     "references/security-macos-hardening.reference.md": "4bdbb597120dd7d0",
     "references/security-windows-hardening.reference.md": "3163dae31f352fbc",
     "references/ai-bad-habits-watch.reference.md": "f219fe89f7c75d72",
+    "references/adjacent-repos.md": "d4d9ffac1231a1d6",
+    "references/cross-agent-coordination.reference.md": "7d25b08f218fdbb5",
     "references/github-workflows-merge.reference.md": "d17a1c652ba84bbd",
     "references/api-impact.reference.md": "b07b9e28f1b85501",
     "references/retrieval-integration.reference.md": "64287ba420232229",
@@ -668,6 +665,7 @@
     "literature-review-expert.agent.md": "951ff5b089938342",
     "main-analysis-expert.agent.md": "c1a0c51125d083b1",
     "conclusion-expert.agent.md": "5b9655513b01f00c",
+    "../copilot-instructions.md": "760c3439ebaf29e0",
     "team-builder.agent.md": "50c92c0a036a2fc1",
     "SETUP-REQUIRED.md": "f314a35782ad2a8e",
     "content-enricher.agent.md": "c047bdddf27e45fa",
@@ -676,20 +674,12 @@
     "references/work-summary-backfill.reference.md": "4d374b675f526c8f",
     "references/parallelization.reference.md": "64bb176fc4d2e99f",
     "references/instruction-authority.reference.md": "809833ad19b42a67",
+    "references/retrospective-remediation.reference.md": "764e8e73bdde8d7c",
     "references/cli-tool-discovery.reference.md": "5a5b553acd907c93",
     "references/skill-generation.reference.md": "a693b7aa94051642",
     "references/external-retrieval-quality-gate.reference.md": "b235cfffb74fd0f3"
   },
   "front_matter_baseline": {
-    "repo-liaison.agent.md": {
-      "name": "Repo Liaison \u2014 ResearchTeam",
-      "description": "\"Tracks agent documentation in repositories adjacent to ResearchTeam, communicates cross-repository impacts, maintains the adjacent-repos registry, and coordinates between orchestrators when this project's activity affects neighboring agent infrastructures.\"",
-      "tools": "['read', 'search']",
-      "user-invocable": "false",
-      "model": "[\"Claude Opus 4.8 (copilot)\"]",
-      "reasoning-effort": "medium",
-      "handoffs": "\n  - label: Return to Orchestrator\n    agent: orchestrator\n    prompt: \"Cross-repository liaison work is complete. Summary of impact findings, proposed updates, and any orchestrator coordination required.\"\n    send: false\n  - label: Security Review for Cross-Repo Coordination\n    agent: security\n    prompt: \"A proposed cross-repository change requires security review before operator handoff or Protocol 3 dispatch. Provide the target repo, file path, and intended change.\"\n    send: false\n  - label: Conflict Audit After Liaison Assessment\n    agent: conflict-auditor\n    prompt: \"Cross-repository liaison assessment or proposed documentation change is ready. Verify internal consistency with current project docs.\"\n    send: false"
-    },
     "orchestrator.agent.md": {
       "name": "Orchestrator \u2014 ResearchTeam",
       "description": "\"Coordinates all agent operations for ResearchTeam: routes work to domain agents, enforces constitutional rules, and closes every multi-file session with a consistency check.\"",
@@ -779,6 +769,15 @@
       "model": "[\"Claude Opus 4.8 (copilot)\"]",
       "reasoning-effort": "medium",
       "handoffs": "\n  - label: Run Conflict Audit\n    agent: conflict-auditor\n    prompt: \"Agent documentation has been refactored. Run a conflict audit to verify consistency.\"\n    send: false\n  - label: Return to Orchestrator\n    agent: orchestrator\n    prompt: \"Agent refactoring is complete. Review the changes.\"\n    send: false"
+    },
+    "repo-liaison.agent.md": {
+      "name": "Repo Liaison \u2014 ResearchTeam",
+      "description": "\"Tracks agent documentation in repositories adjacent to ResearchTeam, communicates cross-repository impacts, maintains the adjacent-repos registry, and coordinates between orchestrators when this project's activity affects neighboring agent infrastructures.\"",
+      "tools": "['read', 'search']",
+      "user-invocable": "false",
+      "model": "[\"Claude Opus 4.8 (copilot)\"]",
+      "reasoning-effort": "medium",
+      "handoffs": "\n  - label: Return to Orchestrator\n    agent: orchestrator\n    prompt: \"Cross-repository liaison work is complete. Summary of impact findings, proposed updates, and any orchestrator coordination required.\"\n    send: false\n  - label: Security Review for Cross-Repo Coordination\n    agent: security\n    prompt: \"A proposed cross-repository change requires security review before operator handoff or Protocol 3 dispatch. Provide the target repo, file path, and intended change.\"\n    send: false\n  - label: Conflict Audit After Liaison Assessment\n    agent: conflict-auditor\n    prompt: \"Cross-repository liaison assessment or proposed documentation change is ready. Verify internal consistency with current project docs.\"\n    send: false"
     },
     "git-operations.agent.md": {
       "name": "Git Operations \u2014 ResearchTeam",
@@ -969,51 +968,10 @@
   },
   "front_matter_baseline_version": 2,
   "fence_baseline": {
-    "repo-liaison.agent.md": {
-      "purpose": "3fbb92fd50959544b241dc624b50587c47fe091290736a84fca34279e775b822",
-      "protocols": "f5baff88e626c275b102943fc47bae180ad1c8d906a2ccb073b062f28b56b310",
-      "output_format": "8410710a5a827f0725223fc581007cb419b7a9321823d4d674a31c25f67d1639",
-      "invariant_core": "566abaf425b891641e334e17ba9550e1627ab5a2edccba12a181c3e45ad04c5f"
-    },
-    "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "82d1a658fefa55f8d6d8d0e3195277d93729583b89c4343ad4d38db2ffbc6723",
-      "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
-    },
-    "references/orchestrator-workflows.reference.md": {
-      "workflow_procedures": "8ed8505de12039dd28b12fe1ec7c874ebf51ef9943e7675c573f3671fdcd185c"
-    },
     "references/framework-watch.reference.md": {
-      "framework_data": "de7e8ede069c708bf54b8c4008feed318fa9e6cc2cffbb54ab0a1f9c081620be",
+      "framework_data": "8d46f6eed21e52812b6607dcadc3c7ddf0e8a1d0b06c9869e3edcd3a570f1b4d",
       "operational_integration_process": "157d0f536d83f2a774e8b4520699ed625464572a33f1eb05f8e57498b91e1361",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
-    },
-    "references/adjacent-repos.md": {
-      "registry_header": "a223c03e82b44dccf5a7b40c105bc459e9e6a7ca05d795a2cfbd0097ee7f5ea4",
-      "cross_orchestrator_coordination_log": "ef5dcca20d4a2a51a7724bbe176f9546c5b0281590a89f8a0312bf9155547ceb",
-      "retired_entries": "4ca30cab8d0e2bcc2b3d38a8775a062d2fbf3dac303dc8aac5c9ce0d4c4ea7ef"
-    },
-    "references/cross-agent-coordination.reference.md": {
-      "coordination_overview": "f6dbbe67d53f3f2870b5fb727dbd26146b3403ea2154d9f1187aa7af0132b815",
-      "bounded_listeners_security": "6a9d7a9ed42b9ae0f9bf2829ddd8c1a65372e331cc5e29d06f7a53f1b8eef922",
-      "project_coordination_notes": "cb0921a52ffeb844e9821c9621a075dd84a5b3f081488c331b64b821cf24e7e9"
-    },
-    "references/retrospective-remediation.reference.md": {
-      "content": "764e8e73bdde8d7ca628088d2e3474e41bc78a93b909a8df98a60663631b1eb4"
-    },
-    "../copilot-instructions.md": {
-      "project_overview": "07dcb3e732c748cc1c71e38b9d2f3e570325f2c2bf036d5f02accf6571a092fa",
-      "directory_structure": "799d41fb36097027e1199a3095dd99d214c204f8dfd4f5fd63c0e0b25f17cecc",
-      "output_conventions": "6cb4b63c458e1470be57a41e49e3582acff45871f691f3fb6b3ae4c18de66896",
-      "agent_team": "5a327c13ff3a39ff15a8e027e918543c6042f04a66cbd76379c1debe908c8636",
-      "authority_hierarchy": "5ca16ab8402b9373f111ec96d2e4eb4324ea82c36aa4b5fafeb806921ed3aa01",
-      "constitutional_core": "8896ee5fe6cdad80af39a7de4b5a73f3da7d98efaf5f0b7db4f3fbc7b41a6f17",
-      "governed_workspace_term": "e42c6e6c9617ea537ff782508f2707cfd0730178b6e9be5d33f2fb99b483c4f1",
-      "source_repositories": "b10e007e80c76272b9e8a84eedb709a8810bbbf817756e1317fc50ab2c10e6cb",
-      "toolchain_group_rule": "b298e556b034532ccb790b7180c8ebf0d9034240d11f636e334ffbda126b425d",
-      "github_management_rule": "5adb88229e3a03eb767f756320f653d0e691b00e351cab8a0984ca4db54672d5",
-      "dev_merge_rule": "181ced5afc7d1e7e490eaf870d3bebf2e1fa0134a76b1187d335e6f169eba28b",
-      "session_work_rule": "b622a09dc0d10d9185e13e863087bc3c3d2d03e9c49ae83be81cc4ca67f02bba",
-      "tone_and_style": "e85bcf6dcef7ec02fae42945faad024377a611391f7a35765e6f38db86360043"
     },
     "orchestrator.agent.md": {
       "constitutional_core": "890cb796cf51428314facd54cde5c6cd4770cbfb49c88ee4afe26ab83b577870",
@@ -1064,6 +1022,12 @@
     },
     "agent-refactor.agent.md": {
       "content": "cbe2b3a725b226706c60501a2c98497238d1f1525bc7a9869745b84df0355a56"
+    },
+    "repo-liaison.agent.md": {
+      "purpose": "3fbb92fd50959544b241dc624b50587c47fe091290736a84fca34279e775b822",
+      "protocols": "f5baff88e626c275b102943fc47bae180ad1c8d906a2ccb073b062f28b56b310",
+      "output_format": "8410710a5a827f0725223fc581007cb419b7a9321823d4d674a31c25f67d1639",
+      "invariant_core": "566abaf425b891641e334e17ba9550e1627ab5a2edccba12a181c3e45ad04c5f"
     },
     "work-summarizer.agent.md": {
       "content": "142d15260961aeb169f7d3aaf4bb4f80fc7f181d79eb5a912becf8d2e8e9973f"
@@ -1145,6 +1109,10 @@
     "references/unix-philosophy-mapping.reference.md": {
       "content": "b6093cafc16f189eff8ad89250fbdf7ca1ab4935a868e1c08b0d9738ef06c0ee"
     },
+    "references/security-vulnerability-watch.reference.md": {
+      "threat_data": "82d1a658fefa55f8d6d8d0e3195277d93729583b89c4343ad4d38db2ffbc6723",
+      "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
+    },
     "references/security-linux-hardening.reference.md": {
       "linux_hardening": "5e21d4dda682e52b04a021fad5e3f9a2ddb244aad10afa8e5dd7c87d900c79a5",
       "operational_integration": "75dc3a601517f62f32dbe2e8522607fdd7338973847aebedd68c3bf8862cff8a"
@@ -1159,6 +1127,16 @@
     },
     "references/ai-bad-habits-watch.reference.md": {
       "content": "7cd164a25e954e7aacb751e18fd43fc17a91ee94e99c6497e98a0bb3219083e1"
+    },
+    "references/adjacent-repos.md": {
+      "registry_header": "a223c03e82b44dccf5a7b40c105bc459e9e6a7ca05d795a2cfbd0097ee7f5ea4",
+      "cross_orchestrator_coordination_log": "ef5dcca20d4a2a51a7724bbe176f9546c5b0281590a89f8a0312bf9155547ceb",
+      "retired_entries": "4ca30cab8d0e2bcc2b3d38a8775a062d2fbf3dac303dc8aac5c9ce0d4c4ea7ef"
+    },
+    "references/cross-agent-coordination.reference.md": {
+      "coordination_overview": "f6dbbe67d53f3f2870b5fb727dbd26146b3403ea2154d9f1187aa7af0132b815",
+      "bounded_listeners_security": "6a9d7a9ed42b9ae0f9bf2829ddd8c1a65372e331cc5e29d06f7a53f1b8eef922",
+      "project_coordination_notes": "cb0921a52ffeb844e9821c9621a075dd84a5b3f081488c331b64b821cf24e7e9"
     },
     "references/retrieval-integration.reference.md": {
       "content": "64287ba420232229e2fb24c72ff69cfd15c691557cadeb031a41c062da4bfda9"
@@ -1186,6 +1164,21 @@
       "review_protocol": "02cf50fba478fcc6202c2ffde432fbb02b7506c9784246ad66dbd71459959caf",
       "invariant_core": "22865343d5410a5b9f6bf746260ff712d050e3ef8c1427a60abd7f94bc5ec18e"
     },
+    "../copilot-instructions.md": {
+      "project_overview": "07dcb3e732c748cc1c71e38b9d2f3e570325f2c2bf036d5f02accf6571a092fa",
+      "directory_structure": "799d41fb36097027e1199a3095dd99d214c204f8dfd4f5fd63c0e0b25f17cecc",
+      "output_conventions": "6cb4b63c458e1470be57a41e49e3582acff45871f691f3fb6b3ae4c18de66896",
+      "agent_team": "5a327c13ff3a39ff15a8e027e918543c6042f04a66cbd76379c1debe908c8636",
+      "authority_hierarchy": "5ca16ab8402b9373f111ec96d2e4eb4324ea82c36aa4b5fafeb806921ed3aa01",
+      "constitutional_core": "8896ee5fe6cdad80af39a7de4b5a73f3da7d98efaf5f0b7db4f3fbc7b41a6f17",
+      "governed_workspace_term": "e42c6e6c9617ea537ff782508f2707cfd0730178b6e9be5d33f2fb99b483c4f1",
+      "source_repositories": "b10e007e80c76272b9e8a84eedb709a8810bbbf817756e1317fc50ab2c10e6cb",
+      "toolchain_group_rule": "b298e556b034532ccb790b7180c8ebf0d9034240d11f636e334ffbda126b425d",
+      "github_management_rule": "5adb88229e3a03eb767f756320f653d0e691b00e351cab8a0984ca4db54672d5",
+      "dev_merge_rule": "181ced5afc7d1e7e490eaf870d3bebf2e1fa0134a76b1187d335e6f169eba28b",
+      "session_work_rule": "b622a09dc0d10d9185e13e863087bc3c3d2d03e9c49ae83be81cc4ca67f02bba",
+      "tone_and_style": "e85bcf6dcef7ec02fae42945faad024377a611391f7a35765e6f38db86360043"
+    },
     "references/work-summary-spec.reference.md": {
       "content": "96232231a1f7c6bedf5f88786a47ade3b083b9863a26df30049c8de946d6f1bc"
     },
@@ -1200,6 +1193,9 @@
     },
     "references/instruction-authority.reference.md": {
       "content": "809833ad19b42a67a9bdbce637d71d1906c28c5646d3292249577341d33fbe1c"
+    },
+    "references/retrospective-remediation.reference.md": {
+      "content": "764e8e73bdde8d7ca628088d2e3474e41bc78a93b909a8df98a60663631b1eb4"
     },
     "references/cli-tool-discovery.reference.md": {
       "content": "5a5b553acd907c934b92e261dad5fed2acd720a79e724bf81d8806bb53fd2c26"
@@ -1391,7 +1387,7 @@
       "project_overview": "07dcb3e732c748cc1c71e38b9d2f3e570325f2c2bf036d5f02accf6571a092fa",
       "directory_structure": "799d41fb36097027e1199a3095dd99d214c204f8dfd4f5fd63c0e0b25f17cecc",
       "output_conventions": "6cb4b63c458e1470be57a41e49e3582acff45871f691f3fb6b3ae4c18de66896",
-      "agent_team": "5a327c13ff3a39ff15a8e027e918543c6042f04a66cbd76379c1debe908c8636",
+      "agent_team": "43d7cb1ffd576bb92c76926cd9660880c579552badf9789342fd43541db6e942",
       "authority_hierarchy": "5ca16ab8402b9373f111ec96d2e4eb4324ea82c36aa4b5fafeb806921ed3aa01",
       "constitutional_core": "8896ee5fe6cdad80af39a7de4b5a73f3da7d98efaf5f0b7db4f3fbc7b41a6f17",
       "governed_workspace_term": "e42c6e6c9617ea537ff782508f2707cfd0730178b6e9be5d33f2fb99b483c4f1",

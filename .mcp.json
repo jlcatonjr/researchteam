@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "agentteams-coord": {
+      "command": "agentteams",
+      "args": [
+        "--serve-mcp",
+        "coord",
+        "--project",
+        "."
+      ],
+      "env": {
+        "AGENTTEAMS_COORD_TEAM": "researchteam",
+        "AGENTTEAMS_COORD_ALLOW_POINTERS": "1",
+        "AGENTTEAMS_COORD_ENCRYPTION": "optional"
+      }
+    }
+  }
+}
