@@ -16,16 +16,16 @@ touching your research content.
 
 ```bash
 # base CLI only — layer-2 file sync, no agent regeneration
-pip install "researchteam @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.4"
+pip install "researchteam @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.5"
 
 # recommended — pulls agentteams in, enabling the layer-1 (agent-team) pass
-pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.4"
+pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.5"
 
 # adds agentteams' research extra (web search, curated-source rating, claim verification)
-pip install "researchteam[research] @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.4"
+pip install "researchteam[research] @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.5"
 ```
 
-These install the signed `v1.7.4` tag, the newest stable release (the 1.7 line, which pins agentteams `v1.7.6`).
+These install the signed `v1.7.5` tag, the newest stable release (the 1.7 line, which pins agentteams `v1.7.8`).
 A repository on an older line installs that line's newest tag instead (`v1.6.N` down to `v1.0.N`). For a verified install (a separate checkout of the tag, its
 signature checked with repository config neutralised), see researchteam `docs/CONTRIBUTING.md`, "Using researchteam".
 

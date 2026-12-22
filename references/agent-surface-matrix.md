@@ -85,6 +85,9 @@ Rules in an agent's notes reach only the surfaces that carry them: `adversarial`
 
 ## Skills by surface
 
-- antigravity: code-recall, concept-map, recall, referee-lookup, todo-from-plan, tool-pandoc
-- claude: code-recall, concept-map, recall, referee-lookup, todo-from-plan, tool-pandoc
-- codex: code-recall, concept-map, recall, referee-lookup, todo-from-plan, tool-pandoc
+- antigravity: agentteams-onboard, code-recall, concept-map, recall, referee-lookup, todo-from-plan, tool-pandoc
+- claude: agentteams-onboard, code-recall, concept-map, recall, referee-lookup, todo-from-plan, tool-pandoc
+- codex: agentteams-onboard, code-recall, concept-map, recall, referee-lookup, todo-from-plan, tool-pandoc
+- copilot: agentteams-onboard
+
+On some skill surfaces only: code-recall, concept-map, recall, referee-lookup, todo-from-plan, tool-pandoc.

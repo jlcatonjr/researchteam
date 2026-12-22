@@ -282,9 +282,9 @@ flowchart LR
     quality_auditor -->|"Route Corrections to Primary Producer"| primary_producer
     reference_manager -->|"Run Conflict Audit"| conflict_auditor
     reference_manager -->|"Return to Orchestrator"| orchestrator
-    repo_liaison -->|"Conflict Audit After Liaison Assessment"| conflict_auditor
+    repo_liaison -->|"Conflict Audit After Cross-Repo Change"| conflict_auditor
     repo_liaison -->|"Return to Orchestrator"| orchestrator
-    repo_liaison -->|"Security Review for Cross-Repo Coordination"| security
+    repo_liaison -->|"Security Review for Cross-Repo Write"| security
     research_analyst -->|"Adversarial Review"| adversarial
     research_analyst -->|"Return to Orchestrator"| orchestrator
     research_analyst -->|"Technical Validation"| technical_validator
@@ -438,9 +438,9 @@ digraph "ResearchTeam Agent Team" {
     "quality-auditor" -> "primary-producer" [style=solid, label="Route Corrections to Primary Producer"];
     "reference-manager" -> "conflict-auditor" [style=solid, label="Run Conflict Audit"];
     "reference-manager" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
-    "repo-liaison" -> "conflict-auditor" [style=solid, label="Conflict Audit After Liaison Assessment"];
+    "repo-liaison" -> "conflict-auditor" [style=solid, label="Conflict Audit After Cross-Repo Change"];
     "repo-liaison" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
-    "repo-liaison" -> "security" [style=solid, label="Security Review for Cross-Repo Coordination"];
+    "repo-liaison" -> "security" [style=solid, label="Security Review for Cross-Repo Write"];
     "research-analyst" -> "adversarial" [style=solid, label="Adversarial Review"];
     "research-analyst" -> "orchestrator" [style=solid, label="Return to Orchestrator"];
     "research-analyst" -> "technical-validator" [style=solid, label="Technical Validation"];
@@ -1359,7 +1359,7 @@ digraph "ResearchTeam Agent Team" {
       "source": "repo-liaison",
       "target": "conflict-auditor",
       "edge_type": "handoff",
-      "label": "Conflict Audit After Liaison Assessment"
+      "label": "Conflict Audit After Cross-Repo Change"
     },
     {
       "source": "repo-liaison",
@@ -1371,7 +1371,7 @@ digraph "ResearchTeam Agent Team" {
       "source": "repo-liaison",
       "target": "security",
       "edge_type": "handoff",
-      "label": "Security Review for Cross-Repo Coordination"
+      "label": "Security Review for Cross-Repo Write"
     },
     {
       "source": "research-analyst",

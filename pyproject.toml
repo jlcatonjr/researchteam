@@ -26,11 +26,11 @@ dependencies = []
 # moves both together (`--write-lock --sync-extras`).
 # `researchteam doctor` / the update preflight verify it is present and runnable at runtime.
 [project.optional-dependencies]
-update = ["agentteams @ git+https://github.com/jlcatonjr/agentteams@d56f4faa490ce73f02fb3afa1ac1582a580a5bf3"]
+update = ["agentteams @ git+https://github.com/jlcatonjr/agentteams@7f56fe62a336d37a90b71c03958a9d3debfd75c2"]
 # `agentteams.research` (web search, curated-source rating, dual-lens claim verification) — the
 # real, generalized implementation the on-the-fly-retrieval-profile.md / citation-claim-audit-
 # protocol.md docs describe. Pinned exactly like `update`.
-research = ["agentteams[research] @ git+https://github.com/jlcatonjr/agentteams@d56f4faa490ce73f02fb3afa1ac1582a580a5bf3"]
+research = ["agentteams[research] @ git+https://github.com/jlcatonjr/agentteams@7f56fe62a336d37a90b71c03958a9d3debfd75c2"]
 
 [project.scripts]
 researchteam = "researchteam.cli:main"

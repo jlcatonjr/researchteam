@@ -1,9 +1,9 @@
-<!-- AGENTTEAMS:BEGIN registry_header v=3 -->
+<!-- AGENTTEAMS:BEGIN registry_header v=2 -->
 # Adjacent Repository Registry — ResearchTeam
 
 This file is the authoritative registry of repositories adjacent to **ResearchTeam** whose agent infrastructure may be affected by — or may affect — activity in this project.
 
-Audited by `@repo-liaison` (read-only) and updated locally by `@agent-updater` / `@orchestrator`. Every cross-repository update must be recorded here.
+Maintained by `@repo-liaison`. Every cross-repository update must be recorded here.
 
 > **Path notation:** record repository paths with tilde (`~/`) notation (e.g. `~/repos/foo`), never absolute home-directory paths. The `@security` OPSEC rule flags home-directory prefixes in committed files, so an absolute path here becomes a standing scan finding.
 
