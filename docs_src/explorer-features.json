@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "package_dir": "researchteam",
+  "explorer_entry": "docs_src/landing/index.html",
+  "tabs": [
+    {
+      "id": "overview",
+      "label": "Overview",
+      "modules": [
+        "researchteam.cli",
+        "researchteam._init_cmd",
+        "researchteam._adopt",
+        "researchteam._personalize",
+        "researchteam._manifest",
+        "researchteam._notes"
+      ],
+      "cli_groups": ["init", "adopt", "personalize", "materialize"],
+      "promoted_release": "v1.7.0"
+    },
+    {
+      "id": "topology",
+      "label": "Workflow & Layers",
+      "modules": [
+        "researchteam.referee",
+        "researchteam.referee.core",
+        "researchteam.referee.run",
+        "researchteam._workflow_sync",
+        "researchteam._term_core_upstream"
+      ],
+      "cli_groups": ["referee"],
+      "promoted_release": "v1.7.0"
+    },
+    {
+      "id": "provenance",
+      "label": "Update & Provenance",
+      "modules": [
+        "researchteam._update_cmd",
+        "researchteam._doctor_cmd",
+        "researchteam._drift",
+        "researchteam._fetch",
+        "researchteam._frozen",
+        "researchteam._frozen_snapshot",
+        "researchteam._agentteams_provenance",
+        "researchteam._release"
+      ],
+      "cli_groups": ["update", "doctor"],
+      "promoted_release": "v1.7.0"
+    },
+    {
+      "id": "api",
+      "label": "CLI & API",
+      "modules": [
+        "researchteam.cli",
+        "researchteam.referee"
+      ],
+      "cli_groups": ["init", "update", "doctor", "adopt", "personalize", "materialize", "referee"],
+      "promoted_release": "v1.7.0"
+    },
+    {
+      "id": "docs",
+      "label": "Guides & Ecosystem",
+      "modules": [],
+      "cli_groups": ["claude_researchteam_bridge.sh"],
+      "promoted_release": "v1.7.0"
+    }
+  ],
+  "integrated_features": [
+    {
+      "feature": "agentteams-coord-message-bus",
+      "integrated_in_tab": "provenance",
+      "modules": [
+        "researchteam._agentteams_provenance",
+        "researchteam._workflow_sync"
+      ],
+      "notes": "Cross-repo provider-agnostic agentteams-coord Maildir bus (PQ-HPKE enc_version=3 + ML-DSA-87, C-4 inert-data discipline, Rule S-2 ~/ pointer handoffs) integrated into Update & Provenance and linked to agentteams/#/bus."
+    }
+  ]
+}

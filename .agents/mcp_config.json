@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "agentteams-coord": {
+    "agentteams-coord-researchteam": {
       "command": "agentteams",
       "args": [
         "--serve-mcp",
@@ -9,9 +9,7 @@
         "."
       ],
       "env": {
-        "AGENTTEAMS_COORD_TEAM": "researchteam",
-        "AGENTTEAMS_COORD_ALLOW_POINTERS": "1",
-        "AGENTTEAMS_COORD_ENCRYPTION": "optional"
+        "AGENTTEAMS_COORD_TEAM": "researchteam"
       }
     }
   }
