@@ -603,7 +603,7 @@ export const AUDIENCES = {
     summary:
       "Install researchteam[update] once, scaffold a repository with init, describe your topic in brief.json, and run mechanical citation, history, and term checks before compiling any manuscript.",
     snippet: `# 1. Install researchteam + agentteams Layer-1 extra
-pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.4"
+pip install "researchteam[update] @ git+https://github.com/jlcatonjr/researchteam.git@v1.7.5"
 
 # 2. Scaffold & verify toolchain health
 researchteam init my-research-project

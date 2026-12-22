@@ -5,6 +5,26 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.7.5 (tag `v1.7.5`, on `release/1.7`)
+
+Patch release of the 1.7 line (following `v1.7.4` and including PR #408's Explorer/API Doc Auto-Sync and `v1.7.7`
+pin): pins `agentteams` `v1.7.8` (`7f56fe62`) and re-renders all six agent surfaces explicitly under `agentteams 1.7.8`
+(bringing `v1.7.7`'s H1–H5 daemon/Mode 2B reliability, default-on coord, `feature_catalog`, `--onboard`, Message Bus
+Explorer tab, and unified CI dashboard plus `v1.7.8`'s Zero-Missed-Messages `coord wait` filters, `bus.db` optional
+ML-DSA-87 signing fix, and `launchd` `WorkingDirectory=/tmp`).
+
+### chore (agentteams 1.7.8 pin and 6-surface re-render)
+
+- **agentteams 1.7.8 pin.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, `scripts/term-index-core/PINNED.json`, `docs/term-index-protocol.md`, and
+  `tests/test_term_core_pin.py` move within the 1.7 line from `v1.7.7` (`d56f4faa`) / `v1.7.6` (`2e69ac7c`) to signed
+  tag `v1.7.8` (tag object `25168ace`, peeled commit `7f56fe62`), at `infrastructure-management`'s request
+  (`2026-W51-v178-researchteam-v175-build`, `directive-4b07d2ab961c788f`). The three copied term-index core files are
+  byte-identical. Pin review: `docs/release/pin-agentteams-v1.7.8.decision-spec.json`.
+- **Explicit 6-surface re-render.** Re-rendered `.github/agents` (`copilot-vscode`), `.claude/agents` (`claude`),
+  `.agents/agents` (`antigravity`), `.goose/recipes` (`goose`), `.codex/agents` (`codex`), and `.grok/agents` (`grok`)
+  explicitly under `agentteams` `1.7.8` (avoiding `--all-surfaces` duplicate `agents-md` detection in `.agents/`).
+
 ## 1.7.4 (tag `v1.7.4`, on `release/1.7`)
 
 Patch release of the 1.7 line (following `v1.7.3`, which was tagged at `46f7085` alongside `v1.7.2`): pins `agentteams`

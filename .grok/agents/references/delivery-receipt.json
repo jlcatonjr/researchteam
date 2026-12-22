@@ -1,11 +1,11 @@
 {
   "artifact_type": "delivery-receipt",
   "receipt_schema_version": "1.0",
-  "delivered_at": "2026-12-21T18:41:46Z",
+  "delivered_at": "2026-12-22T12:21:15Z",
   "project_name": "ResearchTeam",
   "framework": "grok",
-  "manifest_fingerprint": "aae590ac5fc6bf0f",
+  "manifest_fingerprint": "b9a0e6ae3d2621e0",
   "fingerprint_algo_version": 2,
   "output_dir": ".grok/agents",
-  "agentteams_version": "1.7.6"
+  "agentteams_version": "1.7.8"
 }
