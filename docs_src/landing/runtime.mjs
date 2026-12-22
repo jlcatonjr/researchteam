@@ -22,6 +22,8 @@ export const GLOSSARY = {
     "The companion constitutional agent-team generator (https://jlcatonjr.github.io/agentteams/) installed via researchteam[update]. It generates and merges agent surfaces under non-overridable rules C-1..C-5.",
   "frozen_surfaces":
     "Paths declared in brief.json (frozen_surfaces) that researchteam update and materialize must never write and must prove byte-identical after every run.",
+  "agentteams-coord":
+    "Provider-agnostic cross-repository Maildir message bus (~/.agentteams/bus) shipped by agentteams v1.7+. Uses enc_version=3 PQ-HPKE (x25519-mlkem768 + aes-256-gcm) with detached ML-DSA-87 signatures, enforces Rule S-2 ~/ pointer handoffs, and treats all inbound peer envelopes as Tier-6 inert data (C-4) until verified.",
 };
 
 export const LAYER_PROOFS = {

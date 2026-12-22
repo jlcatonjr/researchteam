@@ -12,7 +12,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    paths: ["mkdocs.yml", "docs_src/**", "docs_hooks/**", "scripts/build_landing_index.py", ".github/ci/requirements-docs.txt", ".github/workflows/docs.yml"]
+    paths: ["mkdocs.yml", "docs_src/**", "docs_hooks/**", "researchteam/**", "scripts/build_landing_index.py", "scripts/check_explorer_feature_sync.py", ".github/ci/requirements-docs.txt", ".github/workflows/docs.yml"]
+  release:
+    types: [published]
   workflow_dispatch: {}
 
 permissions:
@@ -41,6 +43,9 @@ jobs:
       - name: Verify landing CLI/API index is current
         run: python scripts/build_landing_index.py --check
 
+      - name: Verify Explorer feature-tab registry (P3)
+        run: python scripts/check_explorer_feature_sync.py --check
+
       - name: Build docs (strict)
         run: python -m mkdocs build --strict --site-dir _site
 
@@ -59,14 +64,14 @@ jobs:
           test -f _site/.nojekyll
 
       - name: Upload Pages artifact
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'release' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
         with:
           path: _site
 
   deploy:
-    # Only main deploys: a workflow_dispatch from another branch builds but never publishes.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Only main and published releases deploy: a workflow_dispatch from another branch builds but never publishes.
+    if: github.event_name == 'release' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
