@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-23",
+  "date": "2026-12-23",
+  "requesting_agent": "security",
+  "author": "security",
+  "key_id": "opr-2026-11",
+  "action_reviewed": "pin-agentteams-v1.7.9",
+  "verdict": "CONDITIONAL PASS",
+  "scope": "pin-agentteams-v1.7.9",
+  "conditions": "Pin = peeled commit of the signed tag v1.7.9 (tag object 250db4b398853ca681b638e3ee4ced15152f28e8, peeled 41dbfa6947881d3d6dc6fb463c0c08766cb50ef8), replacing v1.7.8 (7f56fe62a336d37a90b71c03958a9d3debfd75c2, merged to main in PR #409 / 45508e02) within the already operator-signed 1.7 line (release-line-agentteams-1.7, merged in PR #402 / 606bbae). Requested by infrastructure-management (2026-W52-v179-researchteam-v176-build, bus 20261223T164334Z-471e1aa3edcdb) under operator-signed management directive directive-742ba060f76a450d (scope: draft and test researchteam v1.7.6 pinning agentteams v1.7.9). Adopted inside the 14-day cooldown under the first-party toolchain group exemption (.agentteams/toolchain-group.json, scope s10-cooldown, sequence 5). Conditions: C1 signed-tag verification against the release key (agentteams --verify-toolchain-pin toolchain.lock and git tag -v); C2 known-vulnerability search via OSV/GHSA (including MAL-*) for agentteams 1.7.9 plus diff of agentteams pyproject.toml (v1.7.8..v1.7.9) confirming zero dependency changes; C3 latest-stable rule; C4 decisions log and toolchain-group file verify under agentteams 1.7.9 from a full clone, with the group file and its verify keys byte-identical on the default branch; C5 v1.7.8 commits not in v1.7.9 are accounted for (ancestry); C6 this decision spec; C7 CI green on the PR head; C8 explicit 6-surface render avoids --all-surfaces duplicate agents-md emission in .agents/, preserves hub protections and roster equality, and verifies F3 macOS CA fallback with SSL_CERT_FILE unset.",
+  "conditions_verified": "Agent session, 2026-12-23, from the main full clone of researchteam and local agentteams clone: C1 git tag -v with ~/.config/agentteams/allowed_signers confirms tag object 250db4b398853ca681b638e3ee4ced15152f28e8 and peeled commit 41dbfa6947881d3d6dc6fb463c0c08766cb50ef8 with good SSH signature from RSA release key SHA256:IPdnLwlFdHNhr7QGKVWU40BOKyYzv2u8qxP/qxnzTNM. C2 git diff 7f56fe62..41dbfa69 -- pyproject.toml in agentteams shows only version = \"1.7.8\" -> \"1.7.9\", comm_graph/** package-data inclusion, and browser pytest marker (zero dependency changes), and live OSV query (https://api.osv.dev/v1/query for agentteams 1.7.9) with SSL_CERT_FILE unset under ~/.local/pipx/venvs/agentteams/bin/python3.13 returned HTTP 200 {} (zero advisories, zero MAL-*). C3 v1.7.9 is the newest final signed tag on jlcatonjr/agentteams. C4 agentteams --verify-toolchain-group --output .github/agents exits 0 (sequence 5), agentteams --verify-toolchain-pin toolchain.lock --output .github/agents exits 0 under agentteams 1.7.9, and trust-root diff check against origin/main is empty. C5 git merge-base --is-ancestor v1.7.8 v1.7.9 is true. C6 this decision spec. C7 pending green CI on the PR head before merge. C8 explicit 6-surface render (.github/agents, .claude/agents, .agents/agents, .goose/recipes, .codex/agents, .grok/agents) updates all 6 surfaces to agentteams 1.7.9 with SSL_CERT_FILE unset and passes pytest, doctor, and validate.",
+  "evidence": "Scope: toolchain.lock, pyproject.toml (update and research extras), .github/agentteams-autosync-ref, scripts/term-index-core/PINNED.json, docs/term-index-protocol.md, tests/test_term_core_pin.py, docs/release-policy.md, CHANGELOG.md, docs/release/release-notes-v1.7.6.md; generated agent files re-rendered under 1.7.9 (.github/agents, .claude/agents, .agents/agents, .goose/recipes, .codex/agents, .grok/agents).",
+  "derives_from": "release-policy-1.0; release-line-agentteams-1.7; s10-first-party-releases-2026-11",
+  "effect_grants": "",
+  "effect_targets": "toolchain.lock; pyproject.toml; .github/agentteams-autosync-ref; scripts/term-index-core/PINNED.json",
+  "effect_relaxes": "",
+  "effect_destructive": "false",
+  "effect_cross_repo": "false",
+  "effect_bulk": "false"
+}

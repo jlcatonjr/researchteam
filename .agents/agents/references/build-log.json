@@ -1,6 +1,6 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.7.8",
+  "agentteams_version": "1.7.9",
   "agentteams_source": {
     "kind": "package",
     "commit": null,
@@ -8,7 +8,7 @@
     "dirty": null,
     "on_remote": null
   },
-  "generated_at": "2026-12-22T12:18:48.244546+00:00",
+  "generated_at": "2026-12-23T16:51:54.886194+00:00",
   "project_name": "ResearchTeam",
   "framework": "antigravity",
   "project_type": "research",
@@ -33,12 +33,10 @@
     "main-analysis",
     "conclusion"
   ],
-  "files_written": [
-    ".agents/skills/agentteams-onboard/SKILL.md"
-  ],
+  "files_written": [],
   "manual_required": 3,
   "template_hashes": {
-    "universal/orchestrator.template.md": "9726716ebf5adca8",
+    "universal/orchestrator.template.md": "d9082c263b921653",
     "universal/navigator.template.md": "6c9bb249108d693a",
     "universal/security.template.md": "3412bc3bfaee1a19",
     "universal/code-hygiene.template.md": "d0aec8bc4ecdddf6",
@@ -73,14 +71,14 @@
     "universal/security-linux-hardening.reference.template.md": "4845cf83b84615f4",
     "universal/security-macos-hardening.reference.template.md": "78fd2835ec2d8869",
     "universal/security-windows-hardening.reference.template.md": "5885668f48e4c295",
-    "universal/orchestrator-workflows.reference.template.md": "b12a29a9bfccb1d9",
+    "universal/orchestrator-workflows.reference.template.md": "3b9f7c587a51e4dd",
     "universal/security-rules-detail.reference.template.md": "435eb6ce7f20b2f1",
     "universal/security-infrastructure-layers.reference.template.md": "a8c241fdfac16f2b",
     "universal/ai-bad-habits-watch.reference.template.md": "3265a4ef0b7e5f7a",
     "universal/framework-watch.reference.template.md": "ca23bcc73afc2e2a",
     "universal/adjacent-repos.reference.template.md": "81744b71ebe8057a",
     "universal/cross-agent-coordination.reference.template.md": "c0994703e37f0339",
-    "universal/handoff-request.template.md": "abb7061efa305640",
+    "universal/handoff-request.template.md": "319cc31b4314f747",
     "universal/github-workflows-merge.reference.template.md": "ae42a053c497c1c6",
     "universal/branch-lifecycle.reference.template.md": "d066c3fce2d06e8a",
     "universal/work-summary-spec.reference.template.md": "d29ca7e680ad715d",
@@ -104,7 +102,7 @@
     "universal/retrieval-integration.reference.template.md": "dcc52c50f20039fc",
     "universal/retrieval-trigger-contract.reference.template.md": "34a8d42d21c79a63",
     "workstream-expert.template.md": "af5c3b474bd5cc7b",
-    "copilot-instructions.template.md": "ee92e95fb749e59b",
+    "copilot-instructions.template.md": "66150ebff034306f",
     "domain/content-enricher.template.md": "5395c3a1e385d1c5"
   },
   "output_files_map": [
@@ -607,19 +605,19 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "6811d4cd0b5a6121",
+  "manifest_fingerprint": "f8ac66f54625bb56",
   "fingerprint_algo_version": 2,
   "file_hashes": {
-    "../skills/agentteams-onboard/SKILL.md": "aa7ee71250194f74",
-    "references/security-vulnerability-watch.reference.md": "511a452f64991bda",
-    "references/security-vulnerability-watch.json": "8380785e5fc43b8e",
-    "references/orchestrator-workflows.reference.md": "835f14f3d0c4f89e",
-    "references/framework-watch.reference.md": "07052394c28067d0",
-    "references/cross-agent-coordination.reference.md": "82f720c7a3abbc28",
-    "orchestrator.md": "fec5d301dbbdb704",
+    "references/security-vulnerability-watch.reference.md": "e3a2e40b13869133",
+    "references/security-vulnerability-watch.json": "25ed3dd823c88c68",
+    "references/orchestrator-workflows.reference.md": "2d88646915c6dc3e",
+    "references/framework-watch.reference.md": "629d36f214d673cc",
+    "references/handoff-request.template.md": "319cc31b4314f747",
     "../skills/tool-pandoc/SKILL.md": "374c1a8840fa7001",
+    "references/cross-agent-coordination.reference.md": "82f720c7a3abbc28",
     "references/retrieval-integration.reference.md": "64287ba420232229",
     "references/retrieval-trigger-contract.reference.md": "5d7c73c524a48061",
+    "orchestrator.md": "fec5d301dbbdb704",
     "navigator.md": "521f5d52e8563cac",
     "security.md": "ca39f8cb35347536",
     "code-hygiene.md": "959a3cba9661b9e3",
@@ -662,12 +660,23 @@
     "content-enricher.md": "d012a130c82c6051",
     "../rules/agentteams-antigravity-runtime.md": "1a1ba122c060e443",
     "../rules/agentteams-orchestrator-bridge.md": "76d933af6bb4ed03",
+    "../skills/agentteams-onboard/SKILL.md": "aa7ee71250194f74",
     "references/pipeline-graph.md": "8ceca1ec14af245a"
   },
   "front_matter_baseline": {
-    "../skills/agentteams-onboard/SKILL.md": {
-      "name": "agentteams-onboard",
-      "description": "Guided onboarding and configuration wizard for agentteams. Walks the user through Quick Setup (recommended defaults, including default-on automated message bus) or the 6-group Full Guided Walkthrough using agentteams --list-features --json."
+    "references/handoff-request.template.md": {
+      "id": "YYYY-Www-<slug>",
+      "from": "<sender-team>",
+      "to": "<target-team>",
+      "date": "YYYY-MM-DD",
+      "target_branch": "<branch-or-worktree>",
+      "status": "open",
+      "updated_at": "YYYY-MM-DDTHH:MM:SSZ",
+      "events_file": "YYYY-Www-<slug>.events.jsonl"
+    },
+    "../skills/tool-pandoc/SKILL.md": {
+      "name": "tool-pandoc",
+      "description": "\"Pandoc operational reference in ResearchTeam \u2014 configuration, API surface, invocation, and verification. Consult when working with Pandoc.\""
     },
     "orchestrator.md": {
       "name": "orchestrator",
@@ -675,10 +684,6 @@
       "tools": "\n  - read_file\n  - edit_file\n  - write_file\n  - run_command\n  - invoke_subagent",
       "mainAgent": "true",
       "commandExecutionPolicy": "sandbox"
-    },
-    "../skills/tool-pandoc/SKILL.md": {
-      "name": "tool-pandoc",
-      "description": "\"Pandoc operational reference in ResearchTeam \u2014 configuration, API surface, invocation, and verification. Consult when working with Pandoc.\""
     },
     "navigator.md": {
       "name": "navigator",
@@ -874,29 +879,44 @@
     },
     "../rules/agentteams-orchestrator-bridge.md": {
       "trigger": "always_on"
+    },
+    "../skills/agentteams-onboard/SKILL.md": {
+      "name": "agentteams-onboard",
+      "description": "Guided onboarding and configuration wizard for agentteams. Walks the user through Quick Setup (recommended defaults, including default-on automated message bus) or the 6-group Full Guided Walkthrough using agentteams --list-features --json."
     }
   },
   "front_matter_baseline_version": 2,
   "fence_baseline": {
-    "../skills/agentteams-onboard/SKILL.md": {
-      "content": "9218e498f36463630b27f209e68959a05d1bb0fe48c85aa9a9b52f1c04a97d25"
-    },
     "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "6199903cffc925b6b8320927a10e7752968e06b15597d4a10453e41bfd9d0903",
+      "threat_data": "bdc2775afe1cd1f458bdd8607b80de319981b718c5479a80a30493b6d05f08c2",
       "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
     },
     "references/orchestrator-workflows.reference.md": {
-      "workflow_procedures": "7202033bdcc291e76920161430801d397d1f9104536fdb312ae3319cc54838e8"
+      "workflow_procedures": "e4f00626cae781cc4bd9463770ed5781ff47565ff9b389f69ad142a2635afac9"
     },
     "references/framework-watch.reference.md": {
-      "framework_data": "4e36be4296280d6b61d9df4ac9ca03fddb9451efb004b69e4e69875c399ee03f",
+      "framework_data": "e3bcebc4e3fe0e81ee28ac5fd5ea15272cce21070158f718b9ab8f221a499724",
       "operational_integration_process": "157d0f536d83f2a774e8b4520699ed625464572a33f1eb05f8e57498b91e1361",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
+    },
+    "references/handoff-request.template.md": {
+      "handoff_request_template": "de7ea3298e98c49a5d835674bd10501c6e6b6717c61ee2da4e23deb473cf3581"
+    },
+    "../skills/tool-pandoc/SKILL.md": {
+      "key_api_surface": "98446aeef126997088239164244a7a350b2354dcf0ab94a6368fe23b9b02e2c6",
+      "tool_api_surface": "39737c016dfbcddcaf56fc1547a67721374cd79a2e4a2b680bb30b7ad9e0a55c",
+      "output_interpretation": "c753df411c4c7bea1926314ff8f845c9e7d3d2defe490730f801183ef24c4670"
     },
     "references/cross-agent-coordination.reference.md": {
       "bilateral_handoff_protocol": "d689fc25c673c9e6e17f700d82eb4a1ff66d3714aa79879f2cdbc2542ae8216e",
       "bounded_listeners_security": "980fbda2cb2bd66dc9506b906281247004aafb7b0a00b46add5f147a38a4fd20",
       "project_coordination_notes": "cb0921a52ffeb844e9821c9621a075dd84a5b3f081488c331b64b821cf24e7e9"
+    },
+    "references/retrieval-integration.reference.md": {
+      "content": "64287ba420232229e2fb24c72ff69cfd15c691557cadeb031a41c062da4bfda9"
+    },
+    "references/retrieval-trigger-contract.reference.md": {
+      "content": "5d7c73c524a48061dafecc7259f3307cf0b1f3251ad82c1a786309ac0f030f1c"
     },
     "orchestrator.md": {
       "constitutional_core": "890cb796cf51428314facd54cde5c6cd4770cbfb49c88ee4afe26ab83b577870",
@@ -904,17 +924,6 @@
       "routing_table_rows": "29ef52d571a5cea62d7cef4c30ac02cad045620ba2dd586046bd9f667867b825",
       "update_compatibility_source_pack": "14e3cf0ea9be7230d6e34da789a9674b32b5a34f011d61202ef0a33a7af414d3",
       "available_workflows": "5107e3cd770b65c4effb2845aa89dabaa924f06dcb61fdcd27f6d7eae8df341d"
-    },
-    "../skills/tool-pandoc/SKILL.md": {
-      "key_api_surface": "98446aeef126997088239164244a7a350b2354dcf0ab94a6368fe23b9b02e2c6",
-      "tool_api_surface": "39737c016dfbcddcaf56fc1547a67721374cd79a2e4a2b680bb30b7ad9e0a55c",
-      "output_interpretation": "c753df411c4c7bea1926314ff8f845c9e7d3d2defe490730f801183ef24c4670"
-    },
-    "references/retrieval-integration.reference.md": {
-      "content": "64287ba420232229e2fb24c72ff69cfd15c691557cadeb031a41c062da4bfda9"
-    },
-    "references/retrieval-trigger-contract.reference.md": {
-      "content": "5d7c73c524a48061dafecc7259f3307cf0b1f3251ad82c1a786309ac0f030f1c"
     },
     "navigator.md": {
       "invariant_core": "b8cc59358e894d91018192def09886af7146bc439ffd36cb49c5a99b2e404cd2",
@@ -1110,6 +1119,9 @@
     },
     "../rules/agentteams-orchestrator-bridge.md": {
       "content": "8943565881353f7898fdadf676ef973f3a94f704e58b3bcde40a3af25c593550"
+    },
+    "../skills/agentteams-onboard/SKILL.md": {
+      "content": "9218e498f36463630b27f209e68959a05d1bb0fe48c85aa9a9b52f1c04a97d25"
     },
     "references/pipeline-graph.md": {
       "content": "8ceca1ec14af245a253438923cc4ef9908cc1d6a9487d06cf330bf9bc2867b51"

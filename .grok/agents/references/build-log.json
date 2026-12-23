@@ -1,6 +1,6 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.7.8",
+  "agentteams_version": "1.7.9",
   "agentteams_source": {
     "kind": "package",
     "commit": null,
@@ -8,7 +8,7 @@
     "dirty": null,
     "on_remote": null
   },
-  "generated_at": "2026-12-22T12:21:15.965593+00:00",
+  "generated_at": "2026-12-23T16:54:09.222199+00:00",
   "project_name": "ResearchTeam",
   "framework": "grok",
   "project_type": "research",
@@ -33,12 +33,10 @@
     "main-analysis",
     "conclusion"
   ],
-  "files_written": [
-    ".grok/skills/agentteams-onboard/SKILL.md"
-  ],
+  "files_written": [],
   "manual_required": 3,
   "template_hashes": {
-    "universal/orchestrator.template.md": "9726716ebf5adca8",
+    "universal/orchestrator.template.md": "d9082c263b921653",
     "universal/navigator.template.md": "6c9bb249108d693a",
     "universal/security.template.md": "3412bc3bfaee1a19",
     "universal/code-hygiene.template.md": "d0aec8bc4ecdddf6",
@@ -73,14 +71,14 @@
     "universal/security-linux-hardening.reference.template.md": "4845cf83b84615f4",
     "universal/security-macos-hardening.reference.template.md": "78fd2835ec2d8869",
     "universal/security-windows-hardening.reference.template.md": "5885668f48e4c295",
-    "universal/orchestrator-workflows.reference.template.md": "b12a29a9bfccb1d9",
+    "universal/orchestrator-workflows.reference.template.md": "3b9f7c587a51e4dd",
     "universal/security-rules-detail.reference.template.md": "435eb6ce7f20b2f1",
     "universal/security-infrastructure-layers.reference.template.md": "a8c241fdfac16f2b",
     "universal/ai-bad-habits-watch.reference.template.md": "3265a4ef0b7e5f7a",
     "universal/framework-watch.reference.template.md": "ca23bcc73afc2e2a",
     "universal/adjacent-repos.reference.template.md": "81744b71ebe8057a",
     "universal/cross-agent-coordination.reference.template.md": "c0994703e37f0339",
-    "universal/handoff-request.template.md": "abb7061efa305640",
+    "universal/handoff-request.template.md": "319cc31b4314f747",
     "universal/github-workflows-merge.reference.template.md": "ae42a053c497c1c6",
     "universal/branch-lifecycle.reference.template.md": "d066c3fce2d06e8a",
     "universal/work-summary-spec.reference.template.md": "d29ca7e680ad715d",
@@ -104,7 +102,7 @@
     "universal/retrieval-integration.reference.template.md": "dcc52c50f20039fc",
     "universal/retrieval-trigger-contract.reference.template.md": "34a8d42d21c79a63",
     "workstream-expert.template.md": "af5c3b474bd5cc7b",
-    "copilot-instructions.template.md": "ee92e95fb749e59b",
+    "copilot-instructions.template.md": "66150ebff034306f",
     "builder/team-builder-grok.template.md": "24d119ef09786754",
     "domain/content-enricher.template.md": "5395c3a1e385d1c5"
   },
@@ -614,18 +612,18 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "b9a0e6ae3d2621e0",
+  "manifest_fingerprint": "70e54ff46ecc4d5d",
   "fingerprint_algo_version": 2,
   "file_hashes": {
-    "../skills/agentteams-onboard/SKILL.md": "aa7ee71250194f74",
-    "references/security-vulnerability-watch.reference.md": "e185ff241cd389ab",
-    "references/security-vulnerability-watch.json": "1786679f95f7f082",
-    "references/orchestrator-workflows.reference.md": "2af299edc4ad8bc9",
-    "references/framework-watch.reference.md": "07052394c28067d0",
-    "references/cross-agent-coordination.reference.md": "82f720c7a3abbc28",
-    "orchestrator.md": "b45924163dc6125c",
+    "references/security-vulnerability-watch.reference.md": "961acb6e3a0c4c3e",
+    "references/security-vulnerability-watch.json": "b34c38e744fc55e3",
+    "references/orchestrator-workflows.reference.md": "fafe6274bef2c369",
+    "references/framework-watch.reference.md": "629d36f214d673cc",
+    "references/handoff-request.template.md": "319cc31b4314f747",
     "../skills/tool-pandoc/SKILL.md": "374c1a8840fa7001",
+    "references/cross-agent-coordination.reference.md": "82f720c7a3abbc28",
     "references/runtime-handoffs.json": "2c8c9321941118ca",
+    "orchestrator.md": "b45924163dc6125c",
     "navigator.md": "23d4b5f66ea422aa",
     "security.md": "0cc60fc5cf8d7e5b",
     "code-hygiene.md": "8c3acf7388289f8e",
@@ -672,12 +670,23 @@
     "content-enricher.md": "09b74d4f4d585f5f",
     "../hooks/README.md": "9868a0be11c489c5",
     "../rules/agentteams-grok-runtime.md": "005b9c98df687625",
+    "../skills/agentteams-onboard/SKILL.md": "aa7ee71250194f74",
     "references/pipeline-graph.md": "8ceca1ec14af245a"
   },
   "front_matter_baseline": {
-    "../skills/agentteams-onboard/SKILL.md": {
-      "name": "agentteams-onboard",
-      "description": "Guided onboarding and configuration wizard for agentteams. Walks the user through Quick Setup (recommended defaults, including default-on automated message bus) or the 6-group Full Guided Walkthrough using agentteams --list-features --json."
+    "references/handoff-request.template.md": {
+      "id": "YYYY-Www-<slug>",
+      "from": "<sender-team>",
+      "to": "<target-team>",
+      "date": "YYYY-MM-DD",
+      "target_branch": "<branch-or-worktree>",
+      "status": "open",
+      "updated_at": "YYYY-MM-DDTHH:MM:SSZ",
+      "events_file": "YYYY-Www-<slug>.events.jsonl"
+    },
+    "../skills/tool-pandoc/SKILL.md": {
+      "name": "tool-pandoc",
+      "description": "\"Pandoc operational reference in ResearchTeam \u2014 configuration, API surface, invocation, and verification. Consult when working with Pandoc.\""
     },
     "orchestrator.md": {
       "name": "Orchestrator \u2014 ResearchTeam",
@@ -685,10 +694,6 @@
       "tools": "Read, Edit, Write, Grep, Glob, Bash, Agent",
       "injectDefaultTools": "false",
       "mcpInheritance": "none"
-    },
-    "../skills/tool-pandoc/SKILL.md": {
-      "name": "tool-pandoc",
-      "description": "\"Pandoc operational reference in ResearchTeam \u2014 configuration, API surface, invocation, and verification. Consult when working with Pandoc.\""
     },
     "navigator.md": {
       "name": "Navigator \u2014 ResearchTeam",
@@ -897,24 +902,33 @@
       "tools": "Read, Edit, Write, Grep, Glob",
       "injectDefaultTools": "false",
       "mcpInheritance": "none"
+    },
+    "../skills/agentteams-onboard/SKILL.md": {
+      "name": "agentteams-onboard",
+      "description": "Guided onboarding and configuration wizard for agentteams. Walks the user through Quick Setup (recommended defaults, including default-on automated message bus) or the 6-group Full Guided Walkthrough using agentteams --list-features --json."
     }
   },
   "front_matter_baseline_version": 2,
   "fence_baseline": {
-    "../skills/agentteams-onboard/SKILL.md": {
-      "content": "9218e498f36463630b27f209e68959a05d1bb0fe48c85aa9a9b52f1c04a97d25"
-    },
     "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "4a470019b6643f7db8f4253c93676f07a0eb194532b0b778f5596ec5d9889632",
+      "threat_data": "bdc2775afe1cd1f458bdd8607b80de319981b718c5479a80a30493b6d05f08c2",
       "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
     },
     "references/orchestrator-workflows.reference.md": {
-      "workflow_procedures": "770c2875893bab2d817422d7c258fed5ce863133f016f3b3b75a22ac14b1b744"
+      "workflow_procedures": "e9f4e100c2c96e0c6618b6ede9975d4215a7a3415fff4f55cd4d391b008a7fda"
     },
     "references/framework-watch.reference.md": {
-      "framework_data": "4e36be4296280d6b61d9df4ac9ca03fddb9451efb004b69e4e69875c399ee03f",
+      "framework_data": "e3bcebc4e3fe0e81ee28ac5fd5ea15272cce21070158f718b9ab8f221a499724",
       "operational_integration_process": "157d0f536d83f2a774e8b4520699ed625464572a33f1eb05f8e57498b91e1361",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
+    },
+    "references/handoff-request.template.md": {
+      "handoff_request_template": "de7ea3298e98c49a5d835674bd10501c6e6b6717c61ee2da4e23deb473cf3581"
+    },
+    "../skills/tool-pandoc/SKILL.md": {
+      "key_api_surface": "98446aeef126997088239164244a7a350b2354dcf0ab94a6368fe23b9b02e2c6",
+      "tool_api_surface": "39737c016dfbcddcaf56fc1547a67721374cd79a2e4a2b680bb30b7ad9e0a55c",
+      "output_interpretation": "c753df411c4c7bea1926314ff8f845c9e7d3d2defe490730f801183ef24c4670"
     },
     "references/cross-agent-coordination.reference.md": {
       "bilateral_handoff_protocol": "d689fc25c673c9e6e17f700d82eb4a1ff66d3714aa79879f2cdbc2542ae8216e",
@@ -926,11 +940,6 @@
       "authority_hierarchy": "461a7ca343b3706e95d8cf54ac3307c4e790827744ca5e9200e531d1d5d4f631",
       "update_compatibility_source_pack": "6f4b68cbb4b8be12b44244114fccf7ced14cafd1cef9aa0237fa1786f6e3f63a",
       "available_workflows": "9446a7cb0ba2719c525c0d9e8e5545c27e604380670779425b7782b51c4a4e9f"
-    },
-    "../skills/tool-pandoc/SKILL.md": {
-      "key_api_surface": "98446aeef126997088239164244a7a350b2354dcf0ab94a6368fe23b9b02e2c6",
-      "tool_api_surface": "39737c016dfbcddcaf56fc1547a67721374cd79a2e4a2b680bb30b7ad9e0a55c",
-      "output_interpretation": "c753df411c4c7bea1926314ff8f845c9e7d3d2defe490730f801183ef24c4670"
     },
     "navigator.md": {
       "workstream_source_map": "552a7f33f6ea6ce73160e238fa18016bb11c4cc93dca53f57121f874f1ee0132",
@@ -1124,6 +1133,9 @@
     },
     "../rules/agentteams-grok-runtime.md": {
       "content": "005b9c98df687625eb92679c09854065364ce73bd19dfd113d2230bceb1dc47a"
+    },
+    "../skills/agentteams-onboard/SKILL.md": {
+      "content": "9218e498f36463630b27f209e68959a05d1bb0fe48c85aa9a9b52f1c04a97d25"
     },
     "references/pipeline-graph.md": {
       "content": "8ceca1ec14af245a253438923cc4ef9908cc1d6a9487d06cf330bf9bc2867b51"
