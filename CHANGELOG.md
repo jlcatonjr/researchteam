@@ -5,6 +5,25 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.7.6 (tag `v1.7.6`, on `release/1.7`)
+
+Patch release of the 1.7 line (following `v1.7.5`): pins `agentteams` `v1.7.9` (`41dbfa69`) and re-renders all six
+agent surfaces explicitly under `agentteams 1.7.9` (bringing M1 Layer 1 `comm_graph` + Dashboard Workflow Overlay, M2
+R1–R4 existing-agent discovery & multi-LS GUI routing, M3 VisualKnowledge U1–U6 cascade remediation, and M4 opt-in
+Playwright application-tester specialist template).
+
+### chore (agentteams 1.7.9 pin and 6-surface re-render)
+
+- **agentteams 1.7.9 pin.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, `scripts/term-index-core/PINNED.json`, `docs/term-index-protocol.md`, and
+  `tests/test_term_core_pin.py` move within the 1.7 line from `v1.7.8` (`7f56fe62`) to signed tag `v1.7.9` (tag
+  object `250db4b3`, peeled commit `41dbfa69`), at `infrastructure-management`'s request
+  (`2026-W52-v179-researchteam-v176-build`, `directive-742ba060f76a450d`). The three copied term-index core files are
+  byte-identical. Pin review: `docs/release/pin-agentteams-v1.7.9.decision-spec.json`.
+- **Explicit 6-surface re-render.** Re-rendered `.github/agents` (`copilot-vscode`), `.claude/agents` (`claude`),
+  `.agents/agents` (`antigravity`), `.goose/recipes` (`goose`), `.codex/agents` (`codex`), and `.grok/agents` (`grok`)
+  explicitly under `agentteams` `1.7.9` (avoiding `--all-surfaces` duplicate `agents-md` detection in `.agents/`).
+
 ## 1.7.5 (tag `v1.7.5`, on `release/1.7`)
 
 Patch release of the 1.7 line (following `v1.7.4` and including PR #408's Explorer/API Doc Auto-Sync and `v1.7.7`

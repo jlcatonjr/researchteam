@@ -1,6 +1,6 @@
 {
   "name": "researchteam",
-  "version": "1.7.5",
+  "version": "1.7.6",
   "description": "Agent-based research workflow framework with auto-updating infrastructure",
   "license": "MIT",
   "repo_url": "https://github.com/jlcatonjr/researchteam",
