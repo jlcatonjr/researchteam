@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "agentteams_version": "1.7.9",
+  "agentteams_version": "1.7.12",
   "agentteams_source": {
-    "kind": "package",
+    "kind": "local-snapshot",
     "commit": null,
     "branch": null,
     "dirty": null,
     "on_remote": null
   },
-  "generated_at": "2026-12-23T16:54:09.222199+00:00",
+  "generated_at": "2026-12-28T22:55:19.260451+00:00",
   "project_name": "ResearchTeam",
   "framework": "grok",
   "project_type": "research",
@@ -36,11 +36,11 @@
   "files_written": [],
   "manual_required": 3,
   "template_hashes": {
-    "universal/orchestrator.template.md": "d9082c263b921653",
+    "universal/orchestrator.template.md": "0e943bd3fc18db89",
     "universal/navigator.template.md": "6c9bb249108d693a",
     "universal/security.template.md": "3412bc3bfaee1a19",
     "universal/code-hygiene.template.md": "d0aec8bc4ecdddf6",
-    "universal/adversarial.template.md": "0c7b7cb909b089a0",
+    "universal/adversarial.template.md": "89597ce5f467579b",
     "universal/conflict-auditor.template.md": "4c726ff10e0ca2ec",
     "universal/conflict-resolution.template.md": "88624f165b7992e7",
     "universal/cleanup.template.md": "5d0a10ff9d951e62",
@@ -71,7 +71,7 @@
     "universal/security-linux-hardening.reference.template.md": "4845cf83b84615f4",
     "universal/security-macos-hardening.reference.template.md": "78fd2835ec2d8869",
     "universal/security-windows-hardening.reference.template.md": "5885668f48e4c295",
-    "universal/orchestrator-workflows.reference.template.md": "3b9f7c587a51e4dd",
+    "universal/orchestrator-workflows.reference.template.md": "f7d027f318d6a40e",
     "universal/security-rules-detail.reference.template.md": "435eb6ce7f20b2f1",
     "universal/security-infrastructure-layers.reference.template.md": "a8c241fdfac16f2b",
     "universal/ai-bad-habits-watch.reference.template.md": "3265a4ef0b7e5f7a",
@@ -90,7 +90,7 @@
     "universal/script-consolidation.reference.template.md": "cb4205d772d5ca45",
     "universal/sandbox-handoff.reference.template.md": "7bb925d48e933e2e",
     "universal/api-impact.reference.template.md": "b58b68a0cd1ff366",
-    "universal/operator-decision.reference.template.md": "690c03f3295acf19",
+    "universal/operator-decision.reference.template.md": "c7934091e6449be2",
     "universal/instruction-authority.reference.template.md": "eee7b900999f21f5",
     "universal/orchestrator-spawn-authority.reference.template.md": "8cfcefbde7fcdcf7",
     "universal/redteam-methodology.reference.template.md": "d1b709197363f8a7",
@@ -612,22 +612,23 @@
     "repo-liaison",
     "git-operations"
   ],
-  "manifest_fingerprint": "70e54ff46ecc4d5d",
+  "manifest_fingerprint": "001b536828ab6b1a",
   "fingerprint_algo_version": 2,
   "file_hashes": {
-    "references/security-vulnerability-watch.reference.md": "961acb6e3a0c4c3e",
-    "references/security-vulnerability-watch.json": "b34c38e744fc55e3",
-    "references/orchestrator-workflows.reference.md": "fafe6274bef2c369",
-    "references/framework-watch.reference.md": "629d36f214d673cc",
-    "references/handoff-request.template.md": "319cc31b4314f747",
+    "references/security-vulnerability-watch.reference.md": "b8fde898407229e2",
+    "references/security-vulnerability-watch.json": "574a8b993eb21243",
+    "references/orchestrator-workflows.reference.md": "bbfecc719f0a73c5",
+    "references/framework-watch.reference.md": "9ff603c9cfe6fa46",
+    "references/operator-decision.reference.md": "acbd7c20a506c8c8",
+    "orchestrator.md": "13aa75a7c3c83c88",
+    "adversarial.md": "e215f884e4a820e2",
+    "../skills/agentteams-onboard/SKILL.md": "588a63384613e0f3",
     "../skills/tool-pandoc/SKILL.md": "374c1a8840fa7001",
     "references/cross-agent-coordination.reference.md": "82f720c7a3abbc28",
     "references/runtime-handoffs.json": "2c8c9321941118ca",
-    "orchestrator.md": "b45924163dc6125c",
     "navigator.md": "23d4b5f66ea422aa",
     "security.md": "0cc60fc5cf8d7e5b",
     "code-hygiene.md": "8c3acf7388289f8e",
-    "adversarial.md": "bccb019ad846a9fb",
     "conflict-auditor.md": "a49ae87a26de5145",
     "conflict-resolution.md": "f258d3d167b58e06",
     "cleanup.md": "a1ddfb09f0045a22",
@@ -670,30 +671,30 @@
     "content-enricher.md": "09b74d4f4d585f5f",
     "../hooks/README.md": "9868a0be11c489c5",
     "../rules/agentteams-grok-runtime.md": "005b9c98df687625",
-    "../skills/agentteams-onboard/SKILL.md": "aa7ee71250194f74",
     "references/pipeline-graph.md": "8ceca1ec14af245a"
   },
   "front_matter_baseline": {
-    "references/handoff-request.template.md": {
-      "id": "YYYY-Www-<slug>",
-      "from": "<sender-team>",
-      "to": "<target-team>",
-      "date": "YYYY-MM-DD",
-      "target_branch": "<branch-or-worktree>",
-      "status": "open",
-      "updated_at": "YYYY-MM-DDTHH:MM:SSZ",
-      "events_file": "YYYY-Www-<slug>.events.jsonl"
-    },
-    "../skills/tool-pandoc/SKILL.md": {
-      "name": "tool-pandoc",
-      "description": "\"Pandoc operational reference in ResearchTeam \u2014 configuration, API surface, invocation, and verification. Consult when working with Pandoc.\""
-    },
     "orchestrator.md": {
       "name": "Orchestrator \u2014 ResearchTeam",
       "description": "\"Coordinates all agent operations for ResearchTeam: routes work to domain agents, enforces constitutional rules, and closes every multi-file session with a consistency check.\"",
       "tools": "Read, Edit, Write, Grep, Glob, Bash, Agent",
       "injectDefaultTools": "false",
       "mcpInheritance": "none"
+    },
+    "adversarial.md": {
+      "name": "Adversarial \u2014 ResearchTeam",
+      "description": "\"Presupposition critic: challenges the assumptions underlying any plan, proposal, or diagnosis produced by the agent team. Traces how justified changes in presuppositions cascade through dependent logic.\"",
+      "tools": "Read, Grep, Glob",
+      "injectDefaultTools": "false",
+      "mcpInheritance": "none"
+    },
+    "../skills/agentteams-onboard/SKILL.md": {
+      "name": "agentteams-onboard",
+      "description": "Guided onboarding and configuration wizard for agentteams. Walks the user through Quick Setup (recommended defaults, including default-on automated message bus) or the 6-group Full Guided Walkthrough using agentteams --list-features --json."
+    },
+    "../skills/tool-pandoc/SKILL.md": {
+      "name": "tool-pandoc",
+      "description": "\"Pandoc operational reference in ResearchTeam \u2014 configuration, API surface, invocation, and verification. Consult when working with Pandoc.\""
     },
     "navigator.md": {
       "name": "Navigator \u2014 ResearchTeam",
@@ -712,13 +713,6 @@
     "code-hygiene.md": {
       "name": "Code Hygiene \u2014 ResearchTeam",
       "description": "\"Read-only auditor that enforces modular architecture, file hygiene, script lifecycle, anti-sprawl rules, and agent documentation quality. Delegates removals to @cleanup; delegates structural extraction to @agent-refactor.\"",
-      "tools": "Read, Grep, Glob",
-      "injectDefaultTools": "false",
-      "mcpInheritance": "none"
-    },
-    "adversarial.md": {
-      "name": "Adversarial \u2014 ResearchTeam",
-      "description": "\"Presupposition critic: challenges the assumptions underlying any plan, proposal, or diagnosis produced by the agent team. Traces how justified changes in presuppositions cascade through dependent logic.\"",
       "tools": "Read, Grep, Glob",
       "injectDefaultTools": "false",
       "mcpInheritance": "none"
@@ -902,28 +896,36 @@
       "tools": "Read, Edit, Write, Grep, Glob",
       "injectDefaultTools": "false",
       "mcpInheritance": "none"
-    },
-    "../skills/agentteams-onboard/SKILL.md": {
-      "name": "agentteams-onboard",
-      "description": "Guided onboarding and configuration wizard for agentteams. Walks the user through Quick Setup (recommended defaults, including default-on automated message bus) or the 6-group Full Guided Walkthrough using agentteams --list-features --json."
     }
   },
   "front_matter_baseline_version": 2,
   "fence_baseline": {
     "references/security-vulnerability-watch.reference.md": {
-      "threat_data": "bdc2775afe1cd1f458bdd8607b80de319981b718c5479a80a30493b6d05f08c2",
+      "threat_data": "872f2141fb36d3679ad929783eda17fa776a4b7b501e358b458e96ebbc2dc300",
       "operational_integration_process": "d0f4bee8580d904734bf5622085cd2e48005c302778e24410f92b310603e1f8a"
     },
     "references/orchestrator-workflows.reference.md": {
-      "workflow_procedures": "e9f4e100c2c96e0c6618b6ede9975d4215a7a3415fff4f55cd4d391b008a7fda"
+      "workflow_procedures": "a10d7ca923107ffbb2a8607215aea69a706953db3914a51bc234f7c940f12002"
     },
     "references/framework-watch.reference.md": {
-      "framework_data": "e3bcebc4e3fe0e81ee28ac5fd5ea15272cce21070158f718b9ab8f221a499724",
+      "framework_data": "0042cdc9ae205a07f2c6faded2068db4be61045793dd7037314584e529d82406",
       "operational_integration_process": "157d0f536d83f2a774e8b4520699ed625464572a33f1eb05f8e57498b91e1361",
       "conformance_standard_check": "537d190f9ffb045d217e5a602dba6a0a5fafb21283aeaa0d28435edb5952c618"
     },
-    "references/handoff-request.template.md": {
-      "handoff_request_template": "de7ea3298e98c49a5d835674bd10501c6e6b6717c61ee2da4e23deb473cf3581"
+    "references/operator-decision.reference.md": {
+      "operator_decision": "0e43de2bd75af0b033b07f95e2b8becdab70e03b5e4b6d693d3fb3f266b2107a"
+    },
+    "orchestrator.md": {
+      "constitutional_core": "890cb796cf51428314facd54cde5c6cd4770cbfb49c88ee4afe26ab83b577870",
+      "authority_hierarchy": "461a7ca343b3706e95d8cf54ac3307c4e790827744ca5e9200e531d1d5d4f631",
+      "update_compatibility_source_pack": "6f4b68cbb4b8be12b44244114fccf7ced14cafd1cef9aa0237fa1786f6e3f63a",
+      "available_workflows": "97d4aad0ffba22c5e06a76a410bf353af1a48b8941a3b23bbf3227fa698374ac"
+    },
+    "adversarial.md": {
+      "content": "7151e77774ca0ecdab50a6d6456d298b35ff0858bd6395494486673acd40c3ea"
+    },
+    "../skills/agentteams-onboard/SKILL.md": {
+      "content": "4a81094ffd1a0b60b82b4ed975a0bf10e07ef5022c5c61caaecffe99a6f0a336"
     },
     "../skills/tool-pandoc/SKILL.md": {
       "key_api_surface": "98446aeef126997088239164244a7a350b2354dcf0ab94a6368fe23b9b02e2c6",
@@ -934,12 +936,6 @@
       "bilateral_handoff_protocol": "d689fc25c673c9e6e17f700d82eb4a1ff66d3714aa79879f2cdbc2542ae8216e",
       "bounded_listeners_security": "980fbda2cb2bd66dc9506b906281247004aafb7b0a00b46add5f147a38a4fd20",
       "project_coordination_notes": "cb0921a52ffeb844e9821c9621a075dd84a5b3f081488c331b64b821cf24e7e9"
-    },
-    "orchestrator.md": {
-      "constitutional_core": "890cb796cf51428314facd54cde5c6cd4770cbfb49c88ee4afe26ab83b577870",
-      "authority_hierarchy": "461a7ca343b3706e95d8cf54ac3307c4e790827744ca5e9200e531d1d5d4f631",
-      "update_compatibility_source_pack": "6f4b68cbb4b8be12b44244114fccf7ced14cafd1cef9aa0237fa1786f6e3f63a",
-      "available_workflows": "9446a7cb0ba2719c525c0d9e8e5545c27e604380670779425b7782b51c4a4e9f"
     },
     "navigator.md": {
       "workstream_source_map": "552a7f33f6ea6ce73160e238fa18016bb11c4cc93dca53f57121f874f1ee0132",
@@ -956,9 +952,6 @@
     },
     "code-hygiene.md": {
       "content": "7723f951628d392bdfc5b088c086b517c8b6893dc152bc0085e784c2e455c672"
-    },
-    "adversarial.md": {
-      "content": "7af756d7bbf3c3a0c25e801aca0cdbe49fafdd795c3622f0d70ec513ceb66266"
     },
     "conflict-auditor.md": {
       "typed_handoff_audit": "0e97b3282dea91447c619717973a880e003b1b4c139c12a06509b5525200187b",
@@ -1134,9 +1127,6 @@
     "../rules/agentteams-grok-runtime.md": {
       "content": "005b9c98df687625eb92679c09854065364ce73bd19dfd113d2230bceb1dc47a"
     },
-    "../skills/agentteams-onboard/SKILL.md": {
-      "content": "9218e498f36463630b27f209e68959a05d1bb0fe48c85aa9a9b52f1c04a97d25"
-    },
     "references/pipeline-graph.md": {
       "content": "8ceca1ec14af245a253438923cc4ef9908cc1d6a9487d06cf330bf9bc2867b51"
     }
@@ -1150,7 +1140,7 @@
       "content": "5996147c4b9d34304413b37a5c0d187748aa7b74fdc77c17fc94feba28b0b885"
     },
     ".grok/agents/adversarial.md": {
-      "content": "7af756d7bbf3c3a0c25e801aca0cdbe49fafdd795c3622f0d70ec513ceb66266"
+      "content": "7151e77774ca0ecdab50a6d6456d298b35ff0858bd6395494486673acd40c3ea"
     },
     ".grok/agents/agent-refactor.md": {
       "content": "cbe2b3a725b226706c60501a2c98497238d1f1525bc7a9869745b84df0355a56"
@@ -1228,7 +1218,7 @@
       "authority_hierarchy": "461a7ca343b3706e95d8cf54ac3307c4e790827744ca5e9200e531d1d5d4f631",
       "routing_table_rows": "871b2aa4cad0dee48a6c9a139e2a9f95892b4f5b1a02f107b307a914937fa9db",
       "update_compatibility_source_pack": "6f4b68cbb4b8be12b44244114fccf7ced14cafd1cef9aa0237fa1786f6e3f63a",
-      "available_workflows": "9446a7cb0ba2719c525c0d9e8e5545c27e604380670779425b7782b51c4a4e9f"
+      "available_workflows": "97d4aad0ffba22c5e06a76a410bf353af1a48b8941a3b23bbf3227fa698374ac"
     },
     ".grok/agents/output-compiler.md": {
       "content": "973c0762a5d2c40381f1261c4dc82877804370a5e0212938fb43fd70ed5e8a79"

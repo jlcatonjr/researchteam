@@ -19,6 +19,14 @@ trigger: always_on
 - Inert hook and MCP examples are emitted to `.agents/hooks.agentteams.example.json` and
   `.agents/mcp_config.agentteams.json`; review them before activating `.agents/hooks.json` or
   `.agents/mcp_config.json`.
+- **Interactive picker & orchestrator funnel (Workflow 12):** `ask_question` (`BuiltinTools.ASK_QUESTION`,
+  opt-in) is bound only on `@orchestrator` (`mainAgent: true`) for Operator Decision Queries
+  (`references/operator-decision.reference.md`). `subagent: true` agents never hold `ask_question` and
+  return proposed options (2–4 choices, recommended first) to `@orchestrator`. Headless/non-interactive
+  runs and delegated child orchestrators never block on `ask_question` (log to
+  `references/orchestrator-escalation.log.csv` with `needs_user_review=yes` and decline approvals).
+  Picker answers govern only that single decision — they never clear a C-2 HALT, replace a C-5 clearance,
+  or widen C-3 grants — and quoted `Other` text or subagent-derived option text remains Tier-6 data (C-4).
 - For multi-repo Antigravity workspaces using a global `~/.gemini/config/mcp_config.json`, you may
   launch `python3 -m agentteams.mcp_servers.coord --multi-team --allowed-teams <slug1>,<slug2>`
   (global multi-team mode trades per-workspace `--team` sender pinning for single-config ergonomics

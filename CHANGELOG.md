@@ -5,6 +5,28 @@ builds `1.0.0rc1`, and `v1.0.0` builds `1.0.0`. See `docs/release-policy.md`.
 
 ## Unreleased
 
+## 1.7.7 (tag `v1.7.7`, on `release/1.7`)
+
+Patch release of the 1.7 line (following `v1.7.6`): pins `agentteams` `v1.7.12` (`229dcf46`) and re-renders all six
+agent surfaces explicitly under `agentteams 1.7.12` (bringing `v1.7.10` sandboxed `secure-auto` & `DeterministicSecurityGate`,
+`v1.7.11` `message_bus` governance/`Verdict` & Explorer section tabs, and `v1.7.12` Google Antigravity `ask_question`
+interactive picker binding restricted to `orchestrator` / `mainAgent: true`, `interop_grant_check` hardening,
+`operator-decision.reference.md` Antigravity row, `agentteams-onboard` alignment, and Gemini/Antigravity docs).
+
+### chore (agentteams 1.7.12 pin and 6-surface re-render)
+
+- **agentteams 1.7.12 pin.** `toolchain.lock`, `pyproject.toml` (`update` and `research` extras),
+  `.github/agentteams-autosync-ref`, `scripts/term-index-core/PINNED.json`, `docs/term-index-protocol.md`, and
+  `tests/test_term_core_pin.py` move within the 1.7 line from `v1.7.9` (`41dbfa69`) to signed tag `v1.7.12` (tag
+  object `a929f4b5`, peeled commit `229dcf46`), at `infrastructure-management`'s request
+  (`2026-W53-agentteams-v1.7.12-fleet-cascade`, `directive-ef3fb4620c0f46a1`). The three copied term-index core files
+  are byte-identical. Pin review: `docs/release/pin-agentteams-v1.7.12.decision-spec.json`.
+- **Explicit 6-surface re-render.** Re-rendered `.github/agents` (`copilot-vscode`), `.claude/agents` (`claude`),
+  `.agents/agents` (`antigravity`), `.goose/recipes` (`goose`), `.codex/agents` (`codex`), and `.grok/agents` (`grok`)
+  explicitly under `agentteams` `1.7.12` (avoiding `--all-surfaces` duplicate `agents-md` detection in `.agents/`),
+  verifying `.agents/agents/orchestrator.md` declares `ask_question` + `mainAgent: true` while all `subagent: true`
+  files omit `ask_question`.
+
 ## 1.7.6 (tag `v1.7.6`, on `release/1.7`)
 
 Patch release of the 1.7 line (following `v1.7.5`): pins `agentteams` `v1.7.9` (`41dbfa69`) and re-renders all six
