@@ -144,12 +144,13 @@ Prints the CLI version and the contents of the `.researchteam` marker, or a note
 ## `doctor`
 
 ```
-researchteam doctor [--drift]
+researchteam doctor [--drift] [--run-worker-selftest]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--drift` | Also check drift that needs the network or agentteams: seeded files vs upstream at the pinned commit, and `--bridge-check` per bridge (rewrites the gitignored bridge-check reports) |
+| `--run-worker-selftest` | Opt-in: execute workspace `scripts/grok_x_worker.py --self-test` only after an exact SHA-256 match against `_manifest.py`, using `python -B -I` in a minimal allowlisted environment |
 
 Implementation: [`doctor`](api-reference/doctor.md).
 
@@ -198,6 +199,26 @@ exit `3`. The agent puts the question to the user and passes the answer back wit
 | 3 | An answer is needed and there is no terminal to ask in |
 
 Implementation: [`referee`](api-reference/referee.md).
+
+---
+
+## `x-discourse`
+
+Governed X-discourse literature and outreach review workspace lifecycle (`templates/x-discourse-review/CONTRACT.md`).
+
+```text
+researchteam x-discourse init PROJECT_SLUG [--projects-dir DIR] [--name NAME]
+                              [--hard-cap-usd FLOAT] [--template-dir DIR]
+                              [--worker-source PATH] [--require-worker] [--force] [--json]
+researchteam x-discourse verify WORKSPACE [--require-pass] [--json]
+researchteam x-discourse status WORKSPACE [--json]
+```
+
+| Subcommand | What it does |
+|---|---|
+| `init` | Materializes `templates/x-discourse-review/` into `<projects-dir>/<project-slug>/`, verifies any worker source against `_manifest.py`, and preserves user-owned `denylist.txt` and `bus/budget_ledger.json` |
+| `verify` | Statically verifies worker SHA-256 integrity, Rule 5 `.bib` segregation (`x.com/` / `twitter.com/` / mirrors), workspace credential/local-path leaks, and distinct Pass 1 / Pass 2 `AUDIT_LOG.md` sections (`--require-pass` requires both `PASS`) |
+| `status` | Prints a read-only summary of worker pin status, Pass 1 / Pass 2 audit states, and `bus/budget_ledger.json` spend vs. cap (failing closed on corrupt ledger JSON) |
 
 ---
 

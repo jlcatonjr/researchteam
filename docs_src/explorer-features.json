@@ -24,10 +24,12 @@
         "researchteam.referee",
         "researchteam.referee.core",
         "researchteam.referee.run",
+        "researchteam.x_discourse",
+        "researchteam.x_discourse.core",
         "researchteam._workflow_sync",
         "researchteam._term_core_upstream"
       ],
-      "cli_groups": ["referee"],
+      "cli_groups": ["referee", "x-discourse"],
       "promoted_release": "v1.7.0"
     },
     {
@@ -51,9 +53,10 @@
       "label": "CLI & API",
       "modules": [
         "researchteam.cli",
-        "researchteam.referee"
+        "researchteam.referee",
+        "researchteam.x_discourse"
       ],
-      "cli_groups": ["init", "update", "doctor", "adopt", "personalize", "materialize", "referee"],
+      "cli_groups": ["init", "update", "doctor", "adopt", "personalize", "materialize", "referee", "x-discourse"],
       "promoted_release": "v1.7.0"
     },
     {

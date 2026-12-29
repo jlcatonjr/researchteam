@@ -19,6 +19,8 @@ Static data that defines what researchteam owns in a derived repository: the ups
 | `UPSTREAM_REPO` | `"jlcatonjr/researchteam"` | Repository that `init` downloads and `update` fetches from. |
 | `UPSTREAM_BRANCH` | `"main"` | Default `--ref` for `init`, and the fallback ref when `.researchteam` records none. |
 | `BRIEF_PLACEHOLDER` | `"<YOUR PROJECT NAME>"` | The `project_name` written into a freshly scaffolded `brief.json`. `update` and `materialize` refuse the layer-1 agentteams pass while this string is still in `brief.json`. Must match `scaffold/brief.template.json`. |
+| `X_DISCOURSE_WORKER_RELPATH` | `"scripts/grok_x_worker.py"` | Workspace-relative path of the integrity-pinned X-discourse worker script materialized by `researchteam x-discourse init` and checked statically by `researchteam doctor`. |
+| `X_DISCOURSE_WORKER_SHA256` | *(64-hex SHA-256)* | Pinned SHA-256 digest of upstream `agentteams/data/x-discourse-worker.py`. `researchteam doctor` flags `DRIFT` on mismatch and `--run-worker-selftest` refuses execution unless this hash matches exactly. |
 
 ### Layer-2 managed files
 
