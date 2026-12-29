@@ -8,7 +8,7 @@ UPSTREAM_BRANCH = "main"
 # Verified statically by `researchteam doctor` and `researchteam x-discourse`; opt-in
 # `--run-worker-selftest` refuses to run unless the workspace worker matches this exact hash.
 X_DISCOURSE_WORKER_RELPATH = "scripts/grok_x_worker.py"
-X_DISCOURSE_WORKER_SHA256 = "cbc909e0064979a8baaaaa3587e1c5fbe96c9208f5e7509174cf0e2212cacc60"
+X_DISCOURSE_WORKER_SHA256 = "f89930329925513b2d5961901c545e95dbce5b079128a5cc062a68993a1ab80d"
 
 # Placeholder sentinel written into a freshly-scaffolded brief.json's project_name. `update` and
 # `materialize` refuse the layer-1 agentteams pass while this string is still present, so a user
