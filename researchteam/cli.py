@@ -193,9 +193,18 @@ def main() -> None:
         help="Also check drift that needs the network or agentteams: seeded files vs upstream at the "
         "pinned commit, and --bridge-check per bridge (rewrites the gitignored bridge-check reports)",
     )
+    doctor_p.add_argument(
+        "--run-worker-selftest",
+        action="store_true",
+        help="Opt-in: execute workspace scripts/grok_x_worker.py --self-test ONLY after an exact "
+        "SHA-256 match against _manifest.py, inside a key-scrubbed environment",
+    )
 
     from .referee import _cmd as _referee_cmd
     _referee_cmd.add_parser(sub)
+
+    from .x_discourse import _cmd as _x_discourse_cmd
+    _x_discourse_cmd.add_parser(sub)
 
     args = parser.parse_args()
 
@@ -248,11 +257,14 @@ def main() -> None:
     elif args.command == "doctor":
         root = _find_repo_root(require_marker=False)
         from ._doctor_cmd import run_doctor
-        run_doctor(root, drift=args.drift)
+        run_doctor(root, drift=args.drift, run_worker_selftest=args.run_worker_selftest)
 
     elif args.command == "referee":
         # Works from any directory: the catalog is package data and the user store is under the home folder.
         sys.exit(_referee_cmd.main(args))
+
+    elif args.command == "x-discourse":
+        sys.exit(_x_discourse_cmd.main(args))
 
 
 # ---------------------------------------------------------------------------

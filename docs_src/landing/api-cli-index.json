@@ -8,9 +8,9 @@
   "companion_url": "https://jlcatonjr.github.io/agentteams/",
   "stats": {
     "api_modules": 18,
-    "cli_commands": 9,
+    "cli_commands": 10,
     "bridge_commands": 39,
-    "total_symbols": 222
+    "total_symbols": 223
   },
   "modules": [
     {
@@ -72,7 +72,7 @@
         },
         {
           "name": "researchteam doctor",
-          "signature": "researchteam doctor [--drift]",
+          "signature": "researchteam doctor [--drift] [--run-worker-selftest]",
           "kind": "cli-cmd",
           "summary": "Implementation: doctor.",
           "doc_href": "./cli-reference/#doctor",
@@ -84,6 +84,14 @@
           "kind": "cli-cmd",
           "summary": "The template catalog and run checks of the Referee Simulation Protocol. The rules are in the catalog contract, researchteam/referee/catalog/CONTRACT.md.",
           "doc_href": "./cli-reference/#referee",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
+        },
+        {
+          "name": "researchteam x-discourse",
+          "signature": "researchteam x-discourse init PROJECT_SLUG [--projects-dir DIR] [--name NAME]",
+          "kind": "cli-cmd",
+          "summary": "Governed X-discourse literature and outreach review workspace lifecycle (templates/x-discourse-review/CONTRACT.md).",
+          "doc_href": "./cli-reference/#x-discourse",
           "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/cli.py"
         },
         {

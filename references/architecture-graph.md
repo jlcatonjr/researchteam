@@ -3,9 +3,9 @@
 
 > **Auto-generated.** Regenerated on every commit that touches the `researchteam` package. Do not edit manually — changes will be overwritten.
 
-- Modules mapped: **23**
-- Packages: **2**
-- Internal import edges: **46**
+- Modules mapped: **26**
+- Packages: **3**
+- Internal import edges: **51**
 - Distinct external dependencies: **1**
 
 ---
@@ -22,8 +22,9 @@ Inter-package import dependencies (module-level detail in the tables below).
 
 | Package | Modules | Depends on |
 | --- | --- | --- |
-| `researchteam` | 19 | `researchteam.referee` |
+| `researchteam` | 20 | `researchteam.referee`, `researchteam.x_discourse` |
 | `researchteam.referee` | 4 | — |
+| `researchteam.x_discourse` | 2 | `researchteam` |
 
 ---
 
@@ -43,25 +44,28 @@ Every module, coloured by package (full adjacency in the table below).
 | `researchteam.__main__` | `researchteam.cli` | — |
 | `researchteam._adopt` | `researchteam._init_cmd`, `researchteam._manifest`, `researchteam._personalize` | `researchteam._init_cmd` |
 | `researchteam._agentteams_provenance` | `researchteam._fetch` | `researchteam._frozen`, `researchteam._update_cmd` |
-| `researchteam._doctor_cmd` | `researchteam._drift`, `researchteam._fetch`, `researchteam._frozen`, `researchteam._manifest`, `researchteam._release`, `researchteam._update_cmd` | `researchteam.cli` |
+| `researchteam._doctor_cmd` | `researchteam._drift`, `researchteam._fetch`, `researchteam._frozen`, `researchteam._manifest`, `researchteam._release`, `researchteam._update_cmd`, `researchteam.x_discourse.core` | `researchteam.cli` |
 | `researchteam._drift` | `researchteam._personalize`, `researchteam._release` | `researchteam._doctor_cmd`, `researchteam._init_cmd`, `researchteam._update_cmd`, `researchteam.cli` |
 | `researchteam._fetch` | — | `researchteam._agentteams_provenance`, `researchteam._doctor_cmd`, `researchteam._init_cmd`, `researchteam._update_cmd`, `researchteam.cli` |
 | `researchteam._frozen` | `researchteam._agentteams_provenance` | `researchteam._doctor_cmd`, `researchteam._update_cmd` |
 | `researchteam._frozen_snapshot` | — | `researchteam._update_cmd` |
 | `researchteam._init_cmd` | `researchteam._adopt`, `researchteam._drift`, `researchteam._fetch`, `researchteam._manifest`, `researchteam._personalize` | `researchteam._adopt`, `researchteam.cli` |
-| `researchteam._manifest` | — | `researchteam._adopt`, `researchteam._doctor_cmd`, `researchteam._init_cmd`, `researchteam._personalize`, `researchteam._update_cmd`, `researchteam.cli` |
+| `researchteam._manifest` | — | `researchteam._adopt`, `researchteam._doctor_cmd`, `researchteam._init_cmd`, `researchteam._personalize`, `researchteam._update_cmd`, `researchteam.cli`, `researchteam.x_discourse.core` |
 | `researchteam._notes` | — | `researchteam._update_cmd` |
 | `researchteam._personalize` | `researchteam._manifest` | `researchteam._adopt`, `researchteam._drift`, `researchteam._init_cmd`, `researchteam._update_cmd`, `researchteam.cli` |
 | `researchteam._release` | — | `researchteam._doctor_cmd`, `researchteam._drift`, `researchteam._term_core_upstream`, `researchteam._update_cmd`, `researchteam.cli` |
 | `researchteam._term_core_upstream` | `researchteam._release` | `researchteam._update_cmd` |
 | `researchteam._update_cmd` | `researchteam._agentteams_provenance`, `researchteam._drift`, `researchteam._fetch`, `researchteam._frozen`, `researchteam._frozen_snapshot`, `researchteam._manifest`, `researchteam._notes`, `researchteam._personalize`, `researchteam._release`, `researchteam._term_core_upstream` | `researchteam._doctor_cmd`, `researchteam.cli` |
 | `researchteam._workflow_sync` | — | `researchteam.cli` |
-| `researchteam.cli` | `researchteam`, `researchteam._doctor_cmd`, `researchteam._drift`, `researchteam._fetch`, `researchteam._init_cmd`, `researchteam._manifest`, `researchteam._personalize`, `researchteam._release`, `researchteam._update_cmd`, `researchteam._workflow_sync`, `researchteam.referee._cmd` | `researchteam.__main__` |
+| `researchteam.cli` | `researchteam`, `researchteam._doctor_cmd`, `researchteam._drift`, `researchteam._fetch`, `researchteam._init_cmd`, `researchteam._manifest`, `researchteam._personalize`, `researchteam._release`, `researchteam._update_cmd`, `researchteam._workflow_sync`, `researchteam.referee._cmd`, `researchteam.x_discourse._cmd` | `researchteam.__main__` |
 | `researchteam.referee` | — | — |
 | `researchteam.referee._cmd` | `researchteam.referee.core`, `researchteam.referee.run` | `researchteam.cli` |
 | `researchteam.referee._index` | `researchteam.referee.core` | — |
 | `researchteam.referee.core` | — | `researchteam.referee._cmd`, `researchteam.referee._index`, `researchteam.referee.run` |
 | `researchteam.referee.run` | `researchteam.referee.core` | `researchteam.referee._cmd` |
+| `researchteam.x_discourse` | `researchteam.x_discourse.core` | — |
+| `researchteam.x_discourse._cmd` | `researchteam.x_discourse.core` | `researchteam.cli` |
+| `researchteam.x_discourse.core` | `researchteam._manifest` | `researchteam._doctor_cmd`, `researchteam.x_discourse`, `researchteam.x_discourse._cmd` |
 
 ---
 
@@ -86,7 +90,11 @@ flowchart LR
     class researchteam root
     researchteam_referee["researchteam.referee"]
     class researchteam_referee sub
+    researchteam_x_discourse["researchteam.x_discourse"]
+    class researchteam_x_discourse sub
     researchteam --> researchteam_referee
+    researchteam --> researchteam_x_discourse
+    researchteam_x_discourse --> researchteam
 ```
 
 ```dot
@@ -96,7 +104,10 @@ digraph "researchteam architecture" {
     edge [fontsize=9];
     "researchteam" [fillcolor="#e8eefb"];
     "researchteam.referee" [fillcolor="#eef6ee"];
+    "researchteam.x_discourse" [fillcolor="#eef6ee"];
     "researchteam" -> "researchteam.referee";
+    "researchteam" -> "researchteam.x_discourse";
+    "researchteam.x_discourse" -> "researchteam";
 }
 ```
 
@@ -162,7 +173,8 @@ digraph "researchteam architecture" {
         "researchteam._frozen",
         "researchteam._manifest",
         "researchteam._release",
-        "researchteam._update_cmd"
+        "researchteam._update_cmd",
+        "researchteam.x_discourse.core"
       ],
       "external": [],
       "repo_local": []
@@ -304,7 +316,8 @@ digraph "researchteam architecture" {
         "researchteam._release",
         "researchteam._update_cmd",
         "researchteam._workflow_sync",
-        "researchteam.referee._cmd"
+        "researchteam.referee._cmd",
+        "researchteam.x_discourse._cmd"
       ],
       "external": [],
       "repo_local": []
@@ -355,12 +368,50 @@ digraph "researchteam architecture" {
       ],
       "external": [],
       "repo_local": []
+    },
+    "researchteam.x_discourse": {
+      "package": "researchteam",
+      "path": "researchteam/x_discourse/__init__.py",
+      "is_package": true,
+      "imports_internal": [
+        "researchteam.x_discourse.core"
+      ],
+      "external": [],
+      "repo_local": []
+    },
+    "researchteam.x_discourse._cmd": {
+      "package": "researchteam.x_discourse",
+      "path": "researchteam/x_discourse/_cmd.py",
+      "is_package": false,
+      "imports_internal": [
+        "researchteam.x_discourse.core"
+      ],
+      "external": [],
+      "repo_local": []
+    },
+    "researchteam.x_discourse.core": {
+      "package": "researchteam.x_discourse",
+      "path": "researchteam/x_discourse/core.py",
+      "is_package": false,
+      "imports_internal": [
+        "researchteam._manifest"
+      ],
+      "external": [],
+      "repo_local": []
     }
   },
   "package_edges": [
     {
       "source": "researchteam",
       "target": "researchteam.referee"
+    },
+    {
+      "source": "researchteam",
+      "target": "researchteam.x_discourse"
+    },
+    {
+      "source": "researchteam.x_discourse",
+      "target": "researchteam"
     }
   ],
   "module_edges": [
@@ -407,6 +458,10 @@ digraph "researchteam architecture" {
     {
       "source": "researchteam._doctor_cmd",
       "target": "researchteam._update_cmd"
+    },
+    {
+      "source": "researchteam._doctor_cmd",
+      "target": "researchteam.x_discourse.core"
     },
     {
       "source": "researchteam._drift",
@@ -533,6 +588,10 @@ digraph "researchteam architecture" {
       "target": "researchteam.referee._cmd"
     },
     {
+      "source": "researchteam.cli",
+      "target": "researchteam.x_discourse._cmd"
+    },
+    {
       "source": "researchteam.referee._cmd",
       "target": "researchteam.referee.core"
     },
@@ -547,6 +606,18 @@ digraph "researchteam architecture" {
     {
       "source": "researchteam.referee.run",
       "target": "researchteam.referee.core"
+    },
+    {
+      "source": "researchteam.x_discourse",
+      "target": "researchteam.x_discourse.core"
+    },
+    {
+      "source": "researchteam.x_discourse._cmd",
+      "target": "researchteam.x_discourse.core"
+    },
+    {
+      "source": "researchteam.x_discourse.core",
+      "target": "researchteam._manifest"
     }
   ],
   "external_dependencies": [

@@ -1,0 +1,9 @@
+{
+  "project_slug": "{PROJECT_SLUG}",
+  "hard_cap_usd": {HARD_CAP_USD},
+  "max_output_tokens": 8192,
+  "denylist_path": "denylist.txt",
+  "budget_ledger_path": "bus/budget_ledger.json",
+  "content_authority": "tier-6-inert",
+  "non_citable_lead": true
+}

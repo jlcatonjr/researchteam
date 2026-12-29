@@ -17,6 +17,8 @@ tmp/
 
 # Python package build and virtual environment artifacts
 .venv/
+.venv-xsearch/
+**/.venv-xsearch/
 *.egg-info/
 dist/
 build/
