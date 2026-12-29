@@ -4,6 +4,12 @@ from pathlib import Path
 UPSTREAM_REPO = "jlcatonjr/researchteam"
 UPSTREAM_BRANCH = "main"
 
+# Pinned SHA-256 of agentteams/data/x-discourse-worker.py (Workstream A / Phase 1).
+# Verified statically by `researchteam doctor` and `researchteam x-discourse`; opt-in
+# `--run-worker-selftest` refuses to run unless the workspace worker matches this exact hash.
+X_DISCOURSE_WORKER_RELPATH = "scripts/grok_x_worker.py"
+X_DISCOURSE_WORKER_SHA256 = "cbc909e0064979a8baaaaa3587e1c5fbe96c9208f5e7509174cf0e2212cacc60"
+
 # Placeholder sentinel written into a freshly-scaffolded brief.json's project_name. `update` and
 # `materialize` refuse the layer-1 agentteams pass while this string is still present, so a user
 # cannot bake the placeholder identity into ~30 generated agent files by running generation before

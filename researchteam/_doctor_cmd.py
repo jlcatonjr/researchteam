@@ -18,7 +18,7 @@ from pathlib import Path
 _EPHEMERAL_MARKERS = ("/tmp/", "/private/tmp/", "-worktree", "scratchpad", "/var/folders/")
 
 
-def run_doctor(root: Path, drift: bool = False) -> None:
+def run_doctor(root: Path, drift: bool = False, run_worker_selftest: bool = False) -> None:
     problems = 0
 
     def ok(msg: str) -> None:
@@ -124,6 +124,9 @@ def run_doctor(root: Path, drift: bool = False) -> None:
 
     # --- 3d. frozen fences (offline; from the last update's shrink review report) -------
     _check_frozen_fences(root, ok, warn)
+
+    # --- 3d'. x-discourse workspaces (strictly static by default; opt-in selftest) ------
+    _check_x_discourse(root, ok, warn, fail, run_worker_selftest=run_worker_selftest)
 
     # --- 3e. seeded files + bridges (opt-in: network / agentteams) ---------------------
     if drift:
@@ -632,4 +635,131 @@ def _check_layer2_keep(root: Path, ok, warn, fail) -> None:
         warn(_keep_warning(risky))
     if ignored:
         warn(f"layer2_keep lists path(s) outside this profile's managed files: {', '.join(ignored)}.")
+
+
+def _gitignore_covers_x_discourse(root: Path) -> list[str]:
+    """Statically check that ``.gitignore`` ignores ``.venv-xsearch/`` and ``.env`` / ``.env.*`` / ``*.env``."""
+    gi = root / ".gitignore"
+    if not gi.is_file():
+        return [".gitignore missing (must ignore .venv-xsearch/ and .env / .env.* / *.env)"]
+    lines = {
+        ln.strip()
+        for ln in gi.read_text(encoding="utf-8", errors="replace").splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    }
+    missing: list[str] = []
+    if not (lines & {".venv-xsearch/", ".venv-xsearch", "**/.venv-xsearch/", "**/.venv-xsearch"}):
+        missing.append(".venv-xsearch/")
+    if not (lines & {".env", "**/.env"}) or "!.env" in lines:
+        missing.append(".env")
+    if not (lines & {".env.*", "**/.env.*"}):
+        missing.append(".env.*")
+    if not (lines & {"*.env", "**/*.env"}):
+        missing.append("*.env")
+    return missing
+
+
+def _check_x_discourse(root: Path, ok, warn, fail, *, run_worker_selftest: bool = False) -> None:
+    """Static-first governance checks for X-discourse workspaces.
+
+    By default this function NEVER executes workspace Python. Worker execution happens ONLY
+    when ``run_worker_selftest=True`` AND the worker's SHA-256 matches ``_manifest.py`` exactly,
+    inside a minimal allowlisted environment with ``python -B -I``.
+    """
+    from ._manifest import X_DISCOURSE_WORKER_RELPATH
+    from .x_discourse.core import (
+        check_audit_log,
+        check_bib_leakage,
+        check_worker_integrity,
+        check_workspace_leaks,
+        discover_x_discourse_workspaces,
+        run_worker_selftest as _exec_worker_selftest,
+    )
+
+    workspaces = discover_x_discourse_workspaces(root)
+    if not workspaces:
+        if run_worker_selftest:
+            warn("x-discourse: --run-worker-selftest requested, but no x-discourse workspaces were found.")
+        return
+
+    missing_gi = _gitignore_covers_x_discourse(root)
+    if missing_gi:
+        fail(
+            f"x-discourse .gitignore hygiene (Rules S-1/S-8): missing ignore pattern(s): {', '.join(missing_gi)}."
+        )
+    else:
+        ok("x-discourse .gitignore hygiene: .venv-xsearch/, .env, .env.*, and *.env are gitignored.")
+
+    for ws in workspaces:
+        try:
+            rel_ws = str(ws.relative_to(root))
+        except ValueError:
+            rel_ws = str(ws)
+
+        worker_path = ws / X_DISCOURSE_WORKER_RELPATH
+        status, actual = check_worker_integrity(worker_path)
+        if status == "ok":
+            ok(f"x-discourse ({rel_ws}): {X_DISCOURSE_WORKER_RELPATH} SHA-256 matches _manifest.py ({actual[:12]}…).")
+        elif status == "drift":
+            fail(
+                f"x-discourse ({rel_ws}): DRIFT — {X_DISCOURSE_WORKER_RELPATH} SHA-256 ({actual}) "
+                "does not match pinned _manifest.py hash."
+            )
+        elif status == "missing":
+            warn(f"x-discourse ({rel_ws}): {X_DISCOURSE_WORKER_RELPATH} not present.")
+        else:
+            warn(
+                f"x-discourse ({rel_ws}): {X_DISCOURSE_WORKER_RELPATH} present ({actual[:12]}…) "
+                "but _manifest.py X_DISCOURSE_WORKER_SHA256 is unset."
+            )
+
+        ws_leaks = check_workspace_leaks(ws)
+        if ws_leaks:
+            fail(
+                f"x-discourse ({rel_ws}): Rules S-1/S-8 credential or local-path leak "
+                f"({'; '.join(ws_leaks[:3])})."
+            )
+        else:
+            ok(f"x-discourse ({rel_ws}): zero XAI_API_KEY or machine-local path leaks in workspace files.")
+
+        bib_path = ws / "references" / "bibliography.bib"
+        leaks = check_bib_leakage(bib_path)
+        if leaks:
+            fail(
+                f"x-discourse ({rel_ws}): Rule 5 citation segregation breach — x.com/ or twitter.com/ "
+                f"found in references/bibliography.bib ({'; '.join(leaks[:3])})."
+            )
+        else:
+            ok(f"x-discourse ({rel_ws}): references/bibliography.bib free of x.com/ and twitter.com/ URLs.")
+
+        audit = check_audit_log(ws / "AUDIT_LOG.md")
+        if not audit["exists"]:
+            fail(f"x-discourse ({rel_ws}): AUDIT_LOG.md is missing.")
+        elif not audit["pass1_present"] or not audit["pass2_present"]:
+            missing_sections = []
+            if not audit["pass1_present"]:
+                missing_sections.append("Pass 1 Audit")
+            if not audit["pass2_present"]:
+                missing_sections.append("Pass 2 Audit")
+            fail(
+                f"x-discourse ({rel_ws}): AUDIT_LOG.md missing required double-audit section(s): "
+                f"{', '.join(missing_sections)}."
+            )
+        elif audit["pass1_status"] == "FAIL" or audit["pass2_status"] == "FAIL":
+            fail(
+                f"x-discourse ({rel_ws}): AUDIT_LOG.md recorded FAIL "
+                f"(Pass 1: {audit['pass1_status']}, Pass 2: {audit['pass2_status']})."
+            )
+        else:
+            ok(
+                f"x-discourse ({rel_ws}): AUDIT_LOG.md has Pass 1 ({audit['pass1_status']}) "
+                f"and Pass 2 ({audit['pass2_status']}) sections."
+            )
+
+        if run_worker_selftest:
+            passed, detail = _exec_worker_selftest(worker_path)
+            if passed:
+                ok(f"x-discourse ({rel_ws}): opt-in --run-worker-selftest PASSED (isolated -B -I, scrubbed env).")
+            else:
+                fail(f"x-discourse ({rel_ws}): {detail}")
 
