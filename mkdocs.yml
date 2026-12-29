@@ -64,6 +64,7 @@ nav:
       - personalize: api-reference/personalize.md
       - doctor: api-reference/doctor.md
       - referee: api-reference/referee.md
+      - x-discourse: api-reference/x-discourse.md
       - drift: api-reference/drift.md
       - frozen surfaces: api-reference/frozen.md
       - frozen AGENTS.md snapshot: api-reference/frozen-snapshot.md

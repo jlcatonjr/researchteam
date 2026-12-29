@@ -20,7 +20,8 @@ Reference for the `researchteam` package and its helper scripts.
 | [`_adopt`](adopt.md) | `researchteam init --adopt`: scaffold around an existing directory without overwriting a file |
 | [`_workflow_sync`](workflow-sync.md) | `researchteam workflow-sync`: update a workflow (autosync, or the opt-in validate workflow) from its scaffold, keeping the repository's `on:` block |
 | [`_personalize`](personalize.md) | `researchteam personalize`: render `README.md` / `CLAUDE.md` header from `brief.json` |
-| [`_doctor_cmd`](doctor.md) | `researchteam doctor`: toolchain health and drift report |
+| [`_doctor_cmd`](doctor.md) | `researchteam doctor`: toolchain health, drift report, and static-first X-discourse checks |
+| [`x_discourse`](x-discourse.md) | `researchteam x-discourse`: governed X-discourse review workspaces and Pass 1 / Pass 2 double-audit verification |
 
 ## Safety and drift
 

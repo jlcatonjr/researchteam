@@ -220,6 +220,8 @@ researchteam x-discourse status WORKSPACE [--json]
 | `verify` | Statically verifies worker SHA-256 integrity, Rule 5 `.bib` segregation (`x.com/` / `twitter.com/` / mirrors), workspace credential/local-path leaks, and distinct Pass 1 / Pass 2 `AUDIT_LOG.md` sections (`--require-pass` requires both `PASS`) |
 | `status` | Prints a read-only summary of worker pin status, Pass 1 / Pass 2 audit states, and `bus/budget_ledger.json` spend vs. cap (failing closed on corrupt ledger JSON) |
 
+Implementation: [`x-discourse`](api-reference/x-discourse.md).
+
 ---
 
 ## `--version`
