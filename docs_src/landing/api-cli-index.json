@@ -7,10 +7,10 @@
   "site_url": "https://jlcatonjr.github.io/researchteam/",
   "companion_url": "https://jlcatonjr.github.io/agentteams/",
   "stats": {
-    "api_modules": 18,
+    "api_modules": 19,
     "cli_commands": 10,
     "bridge_commands": 39,
-    "total_symbols": 223
+    "total_symbols": 242
   },
   "modules": [
     {
@@ -953,7 +953,7 @@
       "module": "researchteam._doctor_cmd",
       "slug": "doctor",
       "group": "Commands",
-      "role": "researchteam doctor: toolchain health and drift report",
+      "role": "researchteam doctor: toolchain health, drift report, and static-first X-discourse checks",
       "doc_href": "./api-reference/doctor/",
       "source_path": "researchteam/_doctor_cmd.py",
       "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_doctor_cmd.py",
@@ -981,6 +981,169 @@
           "summary": "Check 9 above. When fail is None, the leftover-bridge-agent finding is reported through warn instead.",
           "doc_href": "./api-reference/doctor/",
           "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/_doctor_cmd.py"
+        }
+      ]
+    },
+    {
+      "module": "researchteam.x_discourse",
+      "slug": "x-discourse",
+      "group": "Commands",
+      "role": "researchteam x-discourse: governed X-discourse review workspaces and Pass 1 / Pass 2 double-audit verification",
+      "doc_href": "./api-reference/x-discourse/",
+      "source_path": "researchteam/x_discourse/core.py",
+      "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py",
+      "symbols": [
+        {
+          "name": "PROJECT_SLUG_RE",
+          "signature": "PROJECT_SLUG_RE",
+          "kind": "constant",
+          "summary": "Compiled regex ^[a-z0-9][a-z0-9_-]{0,63}$ for project slugs.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "validate_project_slug",
+          "signature": "validate_project_slug(slug) -> str",
+          "kind": "function",
+          "summary": "Fail-closed slug validation; raises XDiscourseError on invalid input.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "validate_project_name",
+          "signature": "validate_project_name(name) -> str",
+          "kind": "function",
+          "summary": "Rejects multiline, empty, or non-printable display names to prevent heading/BibTeX injection.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "validate_hard_cap_usd",
+          "signature": "validate_hard_cap_usd(cap) -> float",
+          "kind": "function",
+          "summary": "Validates hard_cap_usd as a finite float strictly in (0, 100.0].",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "sha256_file",
+          "signature": "sha256_file(path) -> str",
+          "kind": "function",
+          "summary": "Streaming lowercase hex SHA-256 of a file.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "resolve_template_dir",
+          "signature": "resolve_template_dir(repo_root) -> Path",
+          "kind": "function",
+          "summary": "Locates templates/x-discourse-review/ containing CONTRACT.md.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "resolve_worker_source",
+          "signature": "resolve_worker_source(explicit_path) -> Path \\| None",
+          "kind": "function",
+          "summary": "Locates upstream agentteams/data/x-discourse-worker.py.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "init_workspace",
+          "signature": "init_workspace(...) -> dict",
+          "kind": "function",
+          "summary": "Materializes templates/x-discourse-review/, copies integrity-pinned scripts/grok_x_worker.py (refusing SHA-256 mismatch and symlinks), and preserves user-owned denylist.txt and bus/budget_ledger.json.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "check_worker_integrity",
+          "signature": "check_worker_integrity(worker_path, expected_sha256) -> tuple[str, str]",
+          "kind": "function",
+          "summary": "Static SHA-256 check returning (\"ok\" | \"missing\" | \"unpinned\" | \"drift\", actual).",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "check_bib_leakage",
+          "signature": "check_bib_leakage(bib_path) -> list[str]",
+          "kind": "function",
+          "summary": "Scans references/bibliography.bib for x.com, twitter.com, t.co, and mirror URLs (collapsing BibTeX bracing/line wraps while avoiding false positives on unrelated domains).",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "check_workspace_leaks",
+          "signature": "check_workspace_leaks(workspace) -> list[str]",
+          "kind": "function",
+          "summary": "Statically scans workspace files for XAI_API_KEY assignments and machine-local home paths.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "check_audit_log",
+          "signature": "check_audit_log(audit_log_path) -> dict",
+          "kind": "function",
+          "summary": "Verifies distinct Pass 1 and Pass 2 sections (stripping fenced code blocks) and checks both Status and Final Closeout Verdict without masking FAIL.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "discover_x_discourse_workspaces",
+          "signature": "discover_x_discourse_workspaces(root) -> list[Path]",
+          "kind": "function",
+          "summary": "Statically discovers workspaces containing bus/xsearch.config.json or bus/x-discourse-provenance.json.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "scrub_env",
+          "signature": "scrub_env(env) -> dict[str, str]",
+          "kind": "function",
+          "summary": "Minimal allowlist (PATH, LANG, LC_, TMPDIR/TEMP/TMP, SYSTEMROOT/WINDIR) stripping all API keys, tokens, and loader/Python injection variables.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "run_worker_selftest",
+          "signature": "run_worker_selftest(worker_path, ...) -> tuple[bool, str]",
+          "kind": "function",
+          "summary": "Opt-in only: refuses unless worker SHA-256 matches _manifest.X_DISCOURSE_WORKER_SHA256 exactly, then runs python -B -I <worker> --self-test in scrub_env().",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "verify_workspace",
+          "signature": "verify_workspace(workspace, ...) -> dict",
+          "kind": "function",
+          "summary": "Static governance and double-audit verification for one workspace.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "XDiscourseError",
+          "signature": "XDiscourseError",
+          "kind": "exception",
+          "summary": "Fail-closed validation or governance refusal; _cmd prints it and exits 2.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "add_parser",
+          "signature": "add_parser(sub) -> None",
+          "kind": "function",
+          "summary": "Adds x-discourse (init, verify, status) to the CLI parser.",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
+        },
+        {
+          "name": "main",
+          "signature": "main(args) -> int",
+          "kind": "function",
+          "summary": "Dispatches a parsed x-discourse command (0 ok, 1 verification finding, 2 refusal/usage error).",
+          "doc_href": "./api-reference/x-discourse/",
+          "source_url": "https://github.com/jlcatonjr/researchteam/blob/main/researchteam/x_discourse/core.py"
         }
       ]
     },
